@@ -49,7 +49,6 @@ def advisor_request(request):
 
     response = client.models.generate_content(
         model="gemini-3.1-flash-lite-preview",
-        # contents= Prompt + "\n\n Student question:\n" + content
         contents=(
             Prompt
             + "\n\nAvailable Courses:\n"

@@ -1,9 +1,0 @@
-langchain
-langchain-community
-ollama
-PyPDF2
-fastapi
-uvicorn
-click
-pydantic
-python-dotenv
