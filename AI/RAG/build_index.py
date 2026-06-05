@@ -48,13 +48,13 @@ def build_course_index(document_path: str, db_output_name: str = "faiss_campus_h
         print(f"❌ {error_msg}")
         return {"status": "error", "message": error_msg}
 
-# --- Local Verification Test ---
-if __name__ == "__main__":
-    # Simulate a backend team executing an upload hook
-    upload_sample = "Chapter-3-1.pdf"
+# # --- Local Verification Test ---
+# if __name__ == "__main__":
+#     # Simulate a backend team executing an upload hook
+#     upload_sample = "Chapter-3-1.pdf"
     
-    pipeline_result = build_course_index(upload_sample)
+#     pipeline_result = build_course_index(upload_sample)
     
-    print("\n================ PIPELINE RETURN METRICS ================")
-    print(pipeline_result)
-    print("=========================================================")
+#     print("\n================ PIPELINE RETURN METRICS ================")
+#     print(pipeline_result)
+#     print("=========================================================")
