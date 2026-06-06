@@ -1,0 +1,53 @@
+﻿Starting a Gradle Daemon, 1 incompatible and 1 stopped Daemons could not be reused, use --status for details
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugResValues
+> Task :app:checkDebugAarMetadata
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:parseDebugLocalResources
+> Task :app:mergeDebugResources
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:processDebugManifestForPackage
+> Task :app:processDebugResources
+> Task :app:compileDebugKotlin
+.\gradlew : e: 
+file:///C:/Users/Arrm/Desktop/proj/campus-hub/app/src/main/java/com/example/campus/book/ui/BookReaderScreen.kt:41:26 
+Overload resolution ambiguity between candidates:
+At line:1 char:67
++ ... ograms\Android Studio\jbr"; .\gradlew compileDebugKotlin 2>&1 | Out-F ...
++                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (e: file:///C:/U...een candidates::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>
+val LocalLifecycleOwner: ProvidableCompositionLocal<LifecycleOwner>
+e: 
+file:///C:/Users/Arrm/Desktop/proj/campus-hub/app/src/main/java/com/example/campus/book/ui/BookReaderScreen.kt:41:46 
+Unresolved reference 'current'.
+e: file:///C:/Users/Arrm/Desktop/proj/campus-hub/app/src/main/java/com/example/campus/ui/theme/Theme.kt:67:22 Argument 
+type mismatch: actual type is 'kotlin.text.Typography', but 'androidx.compose.material3.Typography' was expected.
+
+> Task :app:compileDebugKotlin FAILED
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':app:compileDebugKotlin'.
+> A failure occurred while executing 
+org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights.
+> Get more help at https://help.gradle.org.
+
+BUILD FAILED in 2m 8s
+14 actionable tasks: 14 executed
