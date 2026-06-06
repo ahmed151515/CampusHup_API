@@ -13,3 +13,10 @@ DATABASES = {
         "NAME": ":memory:",  # In-memory database for speed
     }
 }
+
+# Use in-memory channel layer so WebSocket tests don't need Redis
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels.layers.InMemoryChannelLayer",
+    }
+}

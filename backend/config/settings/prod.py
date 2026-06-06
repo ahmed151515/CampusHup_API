@@ -31,3 +31,18 @@ CACHES = {
 
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Prod: Redis-backed channel layer (uses same REDIS_URL as the cache)
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels_redis.core.RedisChannelLayer",
+        "CONFIG": {
+            "hosts": [getenv("REDIS_URL", "redis://127.0.0.1:6379")],
+        },
+    }
+}
+
+# Prod: restrict CORS to known front-end origins
+CORS_ALLOWED_ORIGINS = [
+    "https://campus-hup-api--ahmedarafa20044.replit.app",
+]

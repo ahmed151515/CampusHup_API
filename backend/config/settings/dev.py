@@ -17,3 +17,13 @@ SIMPLE_JWT["ACCESS_TOKEN_LIFETIME"] = timedelta(days=30)
 # (sheets/ is a sibling of the assignments app folder)
 MEDIA_ROOT = BASE_DIR
 MEDIA_URL = "/media/"
+
+# Dev: in-memory channel layer (no Redis needed locally)
+CHANNEL_LAYERS = {
+    "default": {
+        "BACKEND": "channels.layers.InMemoryChannelLayer",
+    }
+}
+
+# Dev: allow all origins so file:// and localhost can call the API freely
+CORS_ALLOW_ALL_ORIGINS = True
