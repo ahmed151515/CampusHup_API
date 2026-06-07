@@ -4,7 +4,7 @@ from rest_framework.exceptions import PermissionDenied
 from rest_framework.permissions import IsAuthenticated
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema
 from drf_spectacular.types import OpenApiTypes
-
+from rest_framework.pagination import PageNumberPagination
 from .models import ChatGroup, ChatMessage
 from .serializers import ChatGroupSerializer, ChatMessageSerializer
 
@@ -43,6 +43,10 @@ class ChatGroupListView(generics.ListAPIView):
         )
 
 
+class ChatMessagePagination(PageNumberPagination):
+    page_size = 50
+
+
 @extend_schema(
     summary="List messages for a course chat group",
     description=(
@@ -66,6 +70,7 @@ class ChatMessageListView(generics.ListAPIView):
 
     serializer_class = ChatMessageSerializer
     permission_classes = [IsAuthenticated]
+    pagination_class = ChatMessagePagination
 
     def get_queryset(self):
         course_code = self.kwargs["course_code"]
