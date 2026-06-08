@@ -1,7 +1,7 @@
 { pkgs }: {
   deps = [
     pkgs.vim
-    pkgs.python314
+    pkgs.python313
     pkgs.uv
     pkgs.file
     pkgs.gcc
