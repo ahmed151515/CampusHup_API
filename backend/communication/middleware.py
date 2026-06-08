@@ -39,7 +39,7 @@ def _get_user(token_key: str):
         validated = AccessToken(token_key)
         college_id = validated["college_id"]
         return User.objects.get(college_id=college_id)
-    except InvalidToken, TokenError, User.DoesNotExist, KeyError:
+    except (InvalidToken, TokenError, User.DoesNotExist, KeyError):
         return None
 
 
