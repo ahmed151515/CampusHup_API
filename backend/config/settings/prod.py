@@ -43,6 +43,7 @@ CHANNEL_LAYERS = {
 }
 
 # Prod: restrict CORS to known front-end origins
-CORS_ALLOWED_ORIGINS = [
-    "https://campus-hup-api--ahmedarafa20044.replit.app",
-]
+# CORS_ALLOWED_ORIGINS = [
+#     "https://campus-hup-api--ahmedarafa20044.replit.app",
+# ]
+CORS_ALLOW_ALL_ORIGINS = True
