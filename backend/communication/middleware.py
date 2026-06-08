@@ -30,7 +30,7 @@ from rest_framework_simplejwt.tokens import AccessToken
 
 
 @database_sync_to_async
-def _get_user(token_key: str):
+def _get_user(token_key):
     """Validate the access token and return the corresponding User or None."""
     from django.contrib.auth import get_user_model
 
