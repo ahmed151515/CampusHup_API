@@ -35,7 +35,6 @@ class UserSerializer(serializers.ModelSerializer):
             "email",
             # "date_joined",
         ]
-
         extra_kwargs = {
             "college_id": {"required": True},
             "first_name": {"required": True},
@@ -85,7 +84,6 @@ class FacultySerializer(UserSerializer):
     class Meta(UserSerializer.Meta):
         model = User
         fields = UserSerializer.Meta.fields + ["faculty_profile"]
-        read_only_fields = ["id"]
 
     def update(self, instance, validated_data):
         profile_data = validated_data.pop("faculty_profile", None)
