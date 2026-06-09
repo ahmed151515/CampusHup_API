@@ -24,7 +24,7 @@ CACHES = {
         "OPTIONS": {
             "CLIENT_CLASS": "django_redis.client.DefaultClient",
         },
-        "TIMEOUT": 60,
+        "TIMEOUT": 5000,
     }
 }
 
@@ -37,7 +37,15 @@ CHANNEL_LAYERS = {
     "default": {
         "BACKEND": "channels_redis.core.RedisChannelLayer",
         "CONFIG": {
-            "hosts": [getenv("REDIS_URL", "redis://127.0.0.1:6379")],
+            "hosts": [
+                {
+                    "address": getenv("REDIS_URL", "redis://127.0.0.1:6379"),
+                    "socket_timeout": 30,
+                    "socket_connect_timeout": 10,
+                    "retry_on_timeout": True,
+                    "health_check_interval": 25,  # keeps the connection alive
+                }
+            ],
         },
     }
 }

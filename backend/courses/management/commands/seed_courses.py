@@ -31,7 +31,7 @@ class Command(BaseCommand):
             return
 
         data = {
-            "course_code": "CS101",
+            "course_code": "cs101",
             "course_name": "Introduction to Computer Science",
             "description": "Basic concepts of programming and computer science.",
             "credit_hours": 3,
@@ -50,10 +50,10 @@ class Command(BaseCommand):
             self.stdout.write(self.style.WARNING(f"course error: {e}"))
 
     def seed_course_faculty(self):
-        course = Course.objects.filter(course_code="CS101").first()
+        course = Course.objects.filter(course_code="cs101").first()
         faculty = FacultyProfile.objects.filter(user__college_id="dr001").first()
         if not course or not faculty:
-            self.stdout.write(self.style.ERROR("Course CS101 or Faculty dr001 not found."))
+            self.stdout.write(self.style.ERROR("Course cs101 or Faculty dr001 not found."))
             return
 
         data = {
@@ -63,15 +63,15 @@ class Command(BaseCommand):
         }
         try:
             CourseFaculty.objects.update_or_create(course=course, faculty=faculty, defaults=data)
-            self.print_data({"course_code": "CS101", "faculty_id": "dr001", "role": "lecturer"}, "course faculty")
+            self.print_data({"course_code": "cs101", "faculty_id": "dr001", "role": "lecturer"}, "course faculty")
         except Exception as e:
             self.stdout.write(self.style.WARNING(f"course faculty error: {e}"))
 
     def seed_enrollment(self):
-        course = Course.objects.filter(course_code="CS101").first()
+        course = Course.objects.filter(course_code="cs101").first()
         student = StudentProfile.objects.filter(user__college_id="2022030001").first()
         if not course or not student:
-            self.stdout.write(self.style.ERROR("Course CS101 or Student 2022030001 not found."))
+            self.stdout.write(self.style.ERROR("Course cs101 or Student 2022030001 not found."))
             return
 
         data = {
@@ -81,12 +81,12 @@ class Command(BaseCommand):
         }
         try:
             Enrollment.objects.update_or_create(student=student, course=course, defaults=data)
-            self.print_data({"student_id": "2022030001", "course_code": "CS101", "status": "active"}, "enrollment")
+            self.print_data({"student_id": "2022030001", "course_code": "cs101", "status": "active"}, "enrollment")
         except Exception as e:
             self.stdout.write(self.style.WARNING(f"enrollment error: {e}"))
 
     def seed_timetable(self):
-        course = Course.objects.filter(course_code="CS101").first()
+        course = Course.objects.filter(course_code="cs101").first()
         faculty = FacultyProfile.objects.filter(user__college_id="dr001").first()
         if not course or not faculty:
             return
@@ -102,7 +102,7 @@ class Command(BaseCommand):
         }
         try:
             Timetable.objects.update_or_create(course=course, faculty=faculty, day_of_week="Mon", defaults=data)
-            self.print_data({"course_code": "CS101", "faculty_id": "dr001", "day": "Mon"}, "timetable")
+            self.print_data({"course_code": "cs101", "faculty_id": "dr001", "day": "Mon"}, "timetable")
         except Exception as e:
             self.stdout.write(self.style.WARNING(f"timetable error: {e}"))
 

@@ -547,7 +547,7 @@
           </div>
           <div>
             <label>API Base URL</label>
-            <input id="apiUrl" type="text" value="http://127.0.0.1:8000" />
+            <input id="apiUrl" type="text" value="https://campus-hup-api--ahmedarafa20044.replit.app" />
           </div>
           <button class="fetch-btn" id="fetchGroupsBtn" onclick="fetchGroups()">
             ⟳ &nbsp;Fetch My Chat Groups
@@ -616,6 +616,8 @@
     let ws = null;
     let currentCourse = null;
     let myCollegeId = null;
+    let nextHistoryUrl = null;
+    let isLoadingHistory = false;
 
     // ─── Status helpers ───────────────────────────────────────────────
     function setStatus(state, text) {
@@ -659,17 +661,60 @@
     }
 
     // ─── Load history via REST ────────────────────────────────────────
-    async function loadHistory(courseCode) {
+    async function loadHistory(courseCode, isLoadMore = false) {
       const token = document.getElementById('tokenInput').value.trim();
       const base = document.getElementById('apiUrl').value.trim().replace(/\/$/, '');
+      const url = isLoadMore ? nextHistoryUrl : `${base}/api/v1/chat/${courseCode}/messages/`;
+
+      if (!url) return;
+      if (isLoadingHistory) return;
+      isLoadingHistory = true;
+
       try {
-        const r = await fetch(`${base}/api/v1/chat/${courseCode}/messages/`, {
+        const r = await fetch(url, {
           headers: { Authorization: `Bearer ${token}` }
         });
         if (!r.ok) return;
-        const msgs = await r.json();
-        msgs.reverse().forEach(m => appendMessage(m, true));
-      } catch (_) { }
+        const data = await r.json();
+
+        // Remove existing "Load older messages" button if any
+        const loadMoreBtn = document.getElementById('loadMoreHistoryBtn');
+        if (loadMoreBtn) loadMoreBtn.remove();
+
+        const msgs = data.results || [];
+        nextHistoryUrl = data.next || null;
+
+        // Remember scroll height to restore scroll position afterwards
+        const msgContainer = document.getElementById('messages');
+        const oldScrollHeight = msgContainer.scrollHeight;
+
+        // Insert history messages at the top. Since the API returns newest first,
+        // inserting them at the top in that order will naturally sort them oldest-to-newest in the DOM.
+        msgs.forEach(m => insertMessage(m, true, true));
+
+        // If there's a next page, prepend a "Load older messages" button at the top
+        if (nextHistoryUrl) {
+          const btn = document.createElement('button');
+          btn.id = 'loadMoreHistoryBtn';
+          btn.className = 'fetch-btn';
+          btn.style.margin = '10px 0';
+          btn.style.width = '100%';
+          btn.innerHTML = '↑ Load older messages';
+          btn.onclick = () => loadHistory(courseCode, true);
+          msgContainer.insertBefore(btn, msgContainer.firstChild);
+        }
+
+        // Adjust scroll position
+        if (isLoadMore) {
+          msgContainer.scrollTop = msgContainer.scrollHeight - oldScrollHeight;
+        } else {
+          msgContainer.scrollTop = msgContainer.scrollHeight;
+        }
+      } catch (e) {
+        console.error("Failed to load history:", e);
+      } finally {
+        isLoadingHistory = false;
+      }
     }
 
     // ─── Connect ──────────────────────────────────────────────────────
@@ -689,6 +734,7 @@
       if (ws) ws.close();
 
       currentCourse = course;
+      nextHistoryUrl = null;
       clearMessages();
 
       const wsBase = base.replace(/^http/, 'ws');
@@ -712,7 +758,7 @@
       ws.onmessage = (e) => {
         const data = JSON.parse(e.data);
         if (data.error) { sysMsg(`⚠ ${data.error}`); return; }
-        appendMessage(data, false);
+        insertMessage(data, false, false);
       };
 
       ws.onerror = () => {
@@ -722,9 +768,21 @@
 
       ws.onclose = (e) => {
         setStatus('disconnected', 'Disconnected');
-        document.getElementById('roomSub').textContent = `Closed (code ${e.code})`;
+        let reason = `Closed (code ${e.code})`;
+        if (e.code === 4001) {
+          reason = 'Authentication failed (4001)';
+          sysMsg('✕ Authentication failed. Please check/refresh your token.');
+        } else if (e.code === 4003) {
+          reason = 'Access denied (4003)';
+          sysMsg('✕ Access Denied: You are not a member of this chat group.');
+        } else if (e.code === 4004) {
+          reason = 'Not found (4004)';
+          sysMsg('✕ Error: Chat room not found for this course.');
+        } else {
+          sysMsg(`— Disconnected (${e.code})`);
+        }
+        document.getElementById('roomSub').textContent = reason;
         setInputEnabled(false);
-        sysMsg(`— Disconnected (${e.code})`);
       };
     }
 
@@ -766,6 +824,7 @@
       el.innerHTML = '';
     }
 
+    // Append system message to the bottom
     function sysMsg(text) {
       const el = document.getElementById('messages');
       const div = document.createElement('div');
@@ -775,11 +834,16 @@
       el.scrollTop = el.scrollHeight;
     }
 
-    function appendMessage(data, isHistory) {
+    function insertMessage(data, atTop = false, isHistory = false) {
       // Try to figure out our own college_id from the token the first time
       if (!myCollegeId) {
         try {
-          const payload = JSON.parse(atob(document.getElementById('tokenInput').value.trim().split('.')[1]));
+          let base64Url = document.getElementById('tokenInput').value.trim().split('.')[1];
+          let base64 = base64Url.replace(/-/g, '+').replace(/_/g, '/');
+          let jsonPayload = decodeURIComponent(window.atob(base64).split('').map(function(c) {
+              return '%' + ('00' + c.charCodeAt(0).toString(16)).slice(-2);
+          }).join(''));
+          const payload = JSON.parse(jsonPayload);
           myCollegeId = payload.college_id;
         } catch (_) { }
       }
@@ -799,20 +863,34 @@
       }
 
       div.innerHTML = `
-      ${metaHtml}
-      <div class="bubble">${escHtml(data.content)}</div>
-      <div class="msg-time">${time}</div>
-    `;
-      el.appendChild(div);
-      el.scrollTop = el.scrollHeight;
+        ${metaHtml}
+        <div class="bubble">${escHtml(data.content)}</div>
+        <div class="msg-time">${time}</div>
+      `;
+
+      if (atTop) {
+        // Find if there is a "Load older messages" button
+        const loadMoreBtn = document.getElementById('loadMoreHistoryBtn');
+        if (loadMoreBtn && loadMoreBtn.nextSibling) {
+          el.insertBefore(div, loadMoreBtn.nextSibling);
+        } else if (loadMoreBtn) {
+          el.appendChild(div);
+        } else {
+          el.insertBefore(div, el.firstChild);
+        }
+      } else {
+        el.appendChild(div);
+        el.scrollTop = el.scrollHeight;
+      }
     }
 
     function highlightGroup(code) {
       document.querySelectorAll('.group-item').forEach(el => {
-        el.classList.toggle('active', el.querySelector('.code')?.textContent === code);
+        el.classList.toggle('active', el.querySelector('.code')?.textContent?.toUpperCase() === code?.toUpperCase());
       });
     }
 
+    // HTML escape utility
     function escHtml(str) {
       return str.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
     }
