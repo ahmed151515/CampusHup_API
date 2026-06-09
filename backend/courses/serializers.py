@@ -19,6 +19,10 @@ class CourseSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = ["id", "created_at", "updated_at", "created_by"]
 
+        extra_kwargs = {
+            "department": {"required": False},
+        }
+
 
 class EnrollmentSerializer(serializers.ModelSerializer):
     student_name = serializers.CharField(
