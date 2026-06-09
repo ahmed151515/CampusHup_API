@@ -45,3 +45,7 @@ build = [
   "-c",
   "cd backend && uv sync --locked && uv run python manage.py migrate --noinput && uv run python manage.py collectstatic --noinput",
 ]
+
+[userenv]
+
+[userenv.shared]
