@@ -14,6 +14,7 @@ import sys
 from datetime import timedelta
 from pathlib import Path
 from os import getenv
+import os
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -201,6 +202,8 @@ CACHES = {
 LOGS_DIR = BASE_DIR / "logs"
 LOGS_DIR.mkdir(exist_ok=True)
 
+IS_REPLIT = os.getenv("REPL_ID") is not None  # Replit always sets this env var
+
 LOGGING = {
     "version": 1,
     "disable_existing_loggers": False,
@@ -210,54 +213,57 @@ LOGGING = {
             "style": "{",
             "datefmt": "%Y-%m-%d %H:%M:%S",
         },
-        "simple": {
-            "format": "{levelname} {message}",
-            "style": "{",
-        },
     },
     "handlers": {
         "console": {
             "class": "logging.StreamHandler",
             "formatter": "verbose",
         },
-        "error_file": {
-            "class": "logging.handlers.RotatingFileHandler",
-            "filename": str(LOGS_DIR / "errors.log"),
-            "maxBytes": 5 * 1024 * 1024,  # 5 MB
-            "backupCount": 5,
-            "level": "ERROR",
-            "formatter": "verbose",
-        },
-        "request_file": {
-            "class": "logging.handlers.RotatingFileHandler",
-            "filename": str(LOGS_DIR / "requests.log"),
-            "maxBytes": 10 * 1024 * 1024,  # 10 MB
-            "backupCount": 5,
-            "level": "INFO",
-            "formatter": "verbose",
-        },
+        **(
+            {}
+            if IS_REPLIT
+            else {
+                "error_file": {
+                    "class": "logging.handlers.RotatingFileHandler",
+                    "filename": str(LOGS_DIR / "errors.log"),
+                    "maxBytes": 5 * 1024 * 1024,
+                    "backupCount": 5,
+                    "level": "ERROR",
+                    "formatter": "verbose",
+                },
+                "request_file": {
+                    "class": "logging.handlers.RotatingFileHandler",
+                    "filename": str(LOGS_DIR / "requests.log"),
+                    "maxBytes": 10 * 1024 * 1024,
+                    "backupCount": 5,
+                    "level": "INFO",
+                    "formatter": "verbose",
+                },
+            }
+        ),
     },
     "loggers": {
-        # Root Django logger — captures all unhandled errors
         "django": {
-            "handlers": ["console", "error_file"],
+            "handlers": ["console"],
             "level": "WARNING",
             "propagate": False,
         },
-        # DB query errors
         "django.db.backends": {
-            "handlers": ["error_file"],
+            "handlers": ["console"],
             "level": "ERROR",
             "propagate": False,
         },
-        # Request/response middleware logger
         "api.requests": {
-            "handlers": ["console", "request_file"],
+            "handlers": ["console"],
             "level": "INFO",
             "propagate": False,
         },
     },
 }
 
-# Register custom request-logging middleware (after authentication so user is available)
+# Add file handlers when not on Replit
+if not IS_REPLIT:
+    LOGGING["loggers"]["django"]["handlers"].append("error_file")
+    LOGGING["loggers"]["django.db.backends"]["handlers"].append("error_file")
+    LOGGING["loggers"]["api.requests"]["handlers"].append("request_file")
 MIDDLEWARE += ["config.middleware.RequestLoggingMiddleware"]
