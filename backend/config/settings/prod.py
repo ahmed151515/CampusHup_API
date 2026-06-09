@@ -4,7 +4,7 @@ import dj_database_url
 DEBUG = False
 
 ALLOWED_HOSTS = ["*"]  # change later
-
+CSRF_TRUSTED_ORIGINS = ["https://campus-hup-api--ahmedarafa20044.replit.app"]
 DATABASES = {
     "default": dj_database_url.parse(
         getenv("DATABASE_URL"), conn_max_age=600, conn_health_checks=True
