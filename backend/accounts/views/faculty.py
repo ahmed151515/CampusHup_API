@@ -96,8 +96,15 @@ class FacultyViewSet(viewsets.ModelViewSet):
         ).select_related("faculty_profile")
 
     def perform_create(self, serializer):
-        data = serializer.validated_data
-        user = User.objects.create_faculty(data.copy())
+        from ..models import Department
+
+        data = serializer.validated_data.copy()
+        if "department" not in data:
+            dept, _ = Department.objects.get_or_create(
+                code="03", defaults={"name": "cs"}
+            )
+            data["department"] = dept
+        user = User.objects.create_faculty(data)
         return user
 
     def perform_destroy(self, instance):

@@ -25,19 +25,14 @@ class FacultyProfileSerializer(serializers.ModelSerializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
-    department = serializers.PrimaryKeyRelatedField(
-        queryset=Department.objects.all(),
-        required=True,
-    )
-
     class Meta:
         model = User
         fields = [
             "college_id",
+            "department",
             "first_name",
             "last_name",
             "email",
-            "department",
             # "date_joined",
         ]
 

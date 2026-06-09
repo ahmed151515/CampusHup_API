@@ -6,7 +6,11 @@ from rest_framework.permissions import IsAuthenticated
 
 from ..permissions import CourseAccessPermission
 from ..models import Course
-from ..serializers import CourseSerializer, EnrollmentSerializer, CourseFacultySerializer
+from ..serializers import (
+    CourseSerializer,
+    EnrollmentSerializer,
+    CourseFacultySerializer,
+)
 
 
 @extend_schema_view(
@@ -39,22 +43,30 @@ class CourseViewSet(viewsets.ModelViewSet):
         if not user.is_authenticated:
             return Course.objects.none()
 
-        role = getattr(user, 'role', None)
-        if role == 'admin':
+        role = getattr(user, "role", None)
+        if role == "admin":
             return qs
-        elif role == 'faculty':
-            if hasattr(user, 'faculty_profile'):
+        elif role == "faculty":
+            if hasattr(user, "faculty_profile"):
                 return qs.filter(faculty_assignments__faculty=user.faculty_profile)
             return Course.objects.none()
-        elif role == 'student':
-            if hasattr(user, 'student_profile'):
+        elif role == "student":
+            if hasattr(user, "student_profile"):
                 return qs.filter(enrollments__student=user.student_profile)
             return Course.objects.none()
 
         return Course.objects.none()
 
     def perform_create(self, serializer):
-        serializer.save(created_by=self.request.user)
+        from accounts.models import Department
+
+        if "department" not in serializer.validated_data:
+            dept, _ = Department.objects.get_or_create(
+                code="03", defaults={"name": "cs"}
+            )
+            serializer.save(created_by=self.request.user, department=dept)
+        else:
+            serializer.save(created_by=self.request.user)
 
     @extend_schema(
         tags=["courses"],
@@ -108,7 +120,9 @@ class CourseViewSet(viewsets.ModelViewSet):
             # Check if this specific person is already assigned to this course
             if course.faculty_assignments.filter(faculty=faculty).exists():
                 return Response(
-                    {"detail": "This faculty member is already assigned to this course."},
+                    {
+                        "detail": "This faculty member is already assigned to this course."
+                    },
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
