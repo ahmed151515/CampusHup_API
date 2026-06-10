@@ -55,3 +55,4 @@ CHANNEL_LAYERS = {
 #     "https://campus-hup-api--ahmedarafa20044.replit.app",
 # ]
 CORS_ALLOW_ALL_ORIGINS = True
+DEBUG = True
