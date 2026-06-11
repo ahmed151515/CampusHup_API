@@ -15,6 +15,10 @@ SPECTACULAR_SETTINGS["SERVERS"] = [
         "url": "https://campus-hup-api--ahmedarafa20044.replit.app",
         "description": "Production",
     },
+    {
+        "url": "http://127.0.0.1:8000/",
+        "description": "Local",
+    },
 ]
 
 CACHES = {

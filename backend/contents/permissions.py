@@ -8,6 +8,20 @@ Both reuse the same logic as attendances.permissions so the same
 permission classes are kept in sync without duplication.
 """
 
-from attendances.permissions import IsFacultyOfCourse, IsEnroll  # noqa: F401
+from attendances.permissions import (
+    IsFacultyOfCourse,
+    IsEnroll,
+    IsAdmin,
+    permissions,
+    IsFacultyOrAdmin,
+)  # noqa: F401
 
-__all__ = ["IsFacultyOfCourse", "IsEnroll"]
+
+class IsFacultyOrAdminOrEnroll(permissions.BasePermission):
+    def has_permission(self, request, view):
+
+        return (
+            IsAdmin().has_permission(request, view)
+            or IsFacultyOfCourse().has_permission(request, view)
+            or IsEnroll().has_permission(request, view)
+        )
