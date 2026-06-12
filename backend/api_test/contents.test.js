@@ -111,6 +111,20 @@ export async function run(ctx) {
     record("GET /contents/999999/ → 404", res.status, 404, body);
   }
 
+  // PUT title (faculty)
+  if (ctx.contentId) {
+    const form = new FormData();
+    form.append("title", "PUT Title");
+    form.append("file", new Blob([minimalPdfBuffer()], { type: "application/pdf" }), "test.pdf");
+    const res  = await fetch(`${BASE_URL}/api/v1/${cc}/contents/${ctx.contentId}/`, {
+      method:  "PUT",
+      headers: multipartAuthHeaders(ctx.facultyTokens.access),
+      body:    form,
+    });
+    const body = await parseBody(res);
+    record(`PUT /contents/${ctx.contentId}/`, res.status, 200, body);
+  }
+
   // PATCH title (faculty)
   if (ctx.contentId) {
     const form = new FormData();

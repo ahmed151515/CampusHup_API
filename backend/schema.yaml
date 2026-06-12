@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Campus Hub API
-  version: 1.0.0 (v1)
+  version: 1.0.0
   description: Campus Hub Backend API
 paths:
   /api/schema/:
@@ -826,8 +826,8 @@ paths:
   /api/v1/{course_code}/contents/:
     get:
       operationId: api_v1_contents_list
-      description: Returns all PDF materials for the course. **Access:** Enrolled
-        students only.
+      description: Returns all PDF materials for the course. **Access:** Admin, faculty
+        assigned to this course, or enrolled students.
       summary: List course materials
       parameters:
       - in: path
@@ -851,12 +851,12 @@ paths:
                   $ref: '#/components/schemas/Material'
           description: ''
         '403':
-          description: Forbidden – not an enrolled student.
+          description: Forbidden – not an admin, assigned faculty, or enrolled student.
     post:
       operationId: api_v1_contents_create
       description: Upload a new PDF material for the course. Only PDF files are accepted
         (validated by extension and MIME type). A thumbnail is generated automatically
-        from the first page. **Access:** Faculty assigned to this course only.
+        from the first page. **Access:** Admin or faculty assigned to this course.
       summary: Upload a PDF material
       parameters:
       - in: path
@@ -895,11 +895,12 @@ paths:
         '400':
           description: Validation error (non-PDF, oversized, corrupted, etc.).
         '403':
-          description: Forbidden – not faculty of this course.
+          description: Forbidden – not an admin or faculty of this course.
   /api/v1/{course_code}/contents/{id}/:
     get:
       operationId: api_v1_contents_retrieve
-      description: Returns a single PDF material. **Access:** Enrolled students only.
+      description: Returns a single PDF material. **Access:** Admin, faculty assigned
+        to this course, or enrolled students.
       summary: Retrieve a single material
       parameters:
       - in: path
@@ -926,13 +927,13 @@ paths:
                 $ref: '#/components/schemas/Material'
           description: ''
         '403':
-          description: Forbidden – not an enrolled student.
+          description: Forbidden – not an admin, assigned faculty, or enrolled student.
         '404':
           description: Material not found.
     put:
       operationId: api_v1_contents_update
       description: Full replacement of the material record. File re-validation is
-        applied. **Access:** Faculty of this course.
+        applied. **Access:** Admin or faculty of this course.
       summary: Replace a material (full update)
       parameters:
       - in: path
@@ -976,13 +977,13 @@ paths:
         '400':
           description: Validation error.
         '403':
-          description: Forbidden – not faculty of this course.
+          description: Forbidden – not an admin or faculty of this course.
         '404':
           description: Material not found.
     patch:
       operationId: api_v1_contents_partial_update
       description: Update one or more fields. If a new file is provided it is re-validated.
-        **Access:** Faculty of this course.
+        **Access:** Admin or faculty of this course.
       summary: Partially update a material
       parameters:
       - in: path
@@ -1026,13 +1027,13 @@ paths:
         '400':
           description: Validation error.
         '403':
-          description: Forbidden – not faculty of this course.
+          description: Forbidden – not an admin or faculty of this course.
         '404':
           description: Material not found.
     delete:
       operationId: api_v1_contents_destroy
       description: Permanently deletes the material (and its stored file on S3). **Access:**
-        Faculty of this course.
+        Admin or faculty of this course.
       summary: Delete a material
       parameters:
       - in: path
@@ -1055,7 +1056,7 @@ paths:
         '204':
           description: Deleted successfully.
         '403':
-          description: Forbidden – not faculty of this course.
+          description: Forbidden – not an admin or faculty of this course.
         '404':
           description: Material not found.
   /api/v1/{course_code}/quiz/:
@@ -1133,7 +1134,7 @@ paths:
 
         Views are thin: authentication + permission checks + delegation to model methods.
         All business logic lives in QuizSubmission model methods.
-      summary: Retrieve a quiz with its questions
+      summary: Retrieve a quiz with its questions (starts timer for students)
       parameters:
       - in: path
         name: course_code
@@ -1297,48 +1298,6 @@ paths:
               schema:
                 $ref: '#/components/schemas/QuizDetail'
           description: ''
-  /api/v1/{course_code}/quiz/{id}/start/:
-    post:
-      operationId: api_v1_quiz_start_create
-      description: |-
-        Student starts a quiz. Creates a QuizSubmission and records started_at.
-        Idempotent — multiple calls return the same submission without error.
-      summary: Start a quiz (records start time)
-      parameters:
-      - in: path
-        name: course_code
-        schema:
-          type: string
-        required: true
-      - in: path
-        name: id
-        schema:
-          type: string
-        required: true
-      tags:
-      - quiz
-      requestBody:
-        content:
-          application/json:
-            schema:
-              $ref: '#/components/schemas/QuizDetail'
-          application/x-www-form-urlencoded:
-            schema:
-              $ref: '#/components/schemas/QuizDetail'
-          multipart/form-data:
-            schema:
-              $ref: '#/components/schemas/QuizDetail'
-        required: true
-      security:
-      - jwtAuth: []
-      - BearerAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/QuizDetail'
-          description: ''
   /api/v1/{course_code}/quiz/{id}/submissions/:
     get:
       operationId: api_v1_quiz_submissions_retrieve
@@ -1374,7 +1333,7 @@ paths:
         Student submits answers. Delegates all logic to QuizSubmission.submit().
 
         Handles edge cases:
-        - Submit without calling /start/ first → auto-records started_at.
+        - Submit without viewing quiz first → 400 (timer never started).
         - Already submitted → 400.
         - Time expired → 400.
         - Partial answers → accepted.
@@ -3483,3 +3442,5 @@ components:
 servers:
 - url: https://campus-hup-api--ahmedarafa20044.replit.app
   description: Production
+- url: http://127.0.0.1:8000/
+  description: Local

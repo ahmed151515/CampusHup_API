@@ -52,6 +52,24 @@ export async function run(ctx) {
     record("GET /courses/NONEXISTENT/ → 404", res.status, 404, body);
   }
 
+  // PUT
+  {
+    const res  = await fetch(`${BASE_URL}/api/v1/courses/${ctx.courseCode}/`, {
+      method:  "PUT",
+      headers: authHeaders(ctx.adminTokens.access),
+      body:    JSON.stringify({
+        course_code:  ctx.courseCode,
+        course_name:  "Integration Test Course PUT",
+        description:  "PUT by integration test suite",
+        credit_hours: 3,
+        department:   dept,
+        semester:     1,
+      }),
+    });
+    const body = await parseBody(res);
+    record(`PUT /courses/${ctx.courseCode}/`, res.status, 200, body);
+  }
+
   // PATCH
   {
     const res  = await fetch(`${BASE_URL}/api/v1/courses/${ctx.courseCode}/`, {
@@ -133,5 +151,29 @@ export async function run(ctx) {
     });
     const body = await parseBody(res);
     record("Duplicate enroll → 400", res.status, 400, body);
+  }
+
+  // DELETE test on a temporary course (to avoid deleting the seeded one)
+  {
+    const tempCourseCode = `TMP${Date.now()}`.slice(0, 10);
+    // Create
+    await fetch(`${BASE_URL}/api/v1/courses/`, {
+      method:  "POST",
+      headers: authHeaders(ctx.adminTokens.access),
+      body:    JSON.stringify({
+        course_code:  tempCourseCode,
+        course_name:  "Temp Course",
+        description:  "To be deleted",
+        credit_hours: 3,
+        department:   dept,
+        semester:     1,
+      }),
+    });
+    // Delete
+    const res = await fetch(`${BASE_URL}/api/v1/courses/${tempCourseCode}/`, {
+      method:  "DELETE",
+      headers: authHeaders(ctx.adminTokens.access),
+    });
+    record(`DELETE /courses/${tempCourseCode}/ (temporary course)`, res.status, 204, null);
   }
 }

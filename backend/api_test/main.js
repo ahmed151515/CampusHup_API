@@ -10,7 +10,7 @@
 //    - Node 18+  (built-in fetch + FormData)
 //    - Optional: npm install form-data  (not used; we use built-in FormData)
 // ============================================================
-import { login, PERSONAS, printReport } from "./config.js";
+import { login, PERSONAS, printReport, record, BASE_URL } from "./config.js";
 
 import { run as runAuth        } from "./auth.test.js";
 import { run as runAccounts    } from "./accounts.test.js";
@@ -43,6 +43,13 @@ async function main() {
     console.error("  💥  FATAL: Could not log in –", err.message);
     console.error("  Make sure the server is running and credentials are correct.");
     process.exit(1);
+  }
+
+  // ── Schema ────────────────────────────────────────────────
+  {
+    console.log("\n===== SCHEMA =====");
+    const res = await fetch(`${BASE_URL}/api/schema/?format=json`);
+    record("GET /api/schema/", res.status, 200, await res.json().catch(() => null));
   }
 
   // ── Run modules sequentially ──────────────────────────────
