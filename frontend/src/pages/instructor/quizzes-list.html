@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> Quizzes List </title>
+    <link rel="stylesheet" href="../../styles/pages/subjects.css">
+    <link rel="stylesheet" href="../../styles/pages/quiz.css">
+    <link rel="stylesheet" href="../../styles/mainMalak.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Work+Sans:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+    
+</head>
+<body>
+    <style>
+        .sideBar {
+            width: 250px;
+            min-width: 250px;
+            height: 100vh;
+            margin-top: 10px;
+        }
+        .sideBar-item {
+            width: auto;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 20px;
+            padding-left: 20px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        #blue-sideBar {
+            background-image: url("../assets/images/sideBar-background.svg");
+            background-size: 90% auto;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-color: #36A5C5;
+        }
+        #blue-sideBar p {
+            color: white;
+        }
+        .sideBar-item p {
+            margin: 1px;
+            color: #a0a0a0;
+            font-weight: 400;
+        }
+th:last-child,
+td:last-child {
+    min-width: 220px;
+    white-space: nowrap;
+    text-align: center;
+}
+
+td button {
+    border: none;
+    outline: none;
+    background: none;
+    padding: 6px 12px;
+    margin: 0 3px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    color: #fff;
+    transition: all 0.3s ease;
+}
+
+td button:hover {
+    transform: translateY(-2px);
+    opacity: 0.9;
+}
+
+td button:nth-child(1) {
+    background-color: #43a8c5;
+}
+
+td button:nth-child(2) {
+    background-color: #FF5A5F;
+}
+
+td button:nth-child(3) {
+    background-color: #00B894;
+}
+
+@media (max-width: 768px) {
+    th:last-child,
+    td:last-child {
+        min-width: 180px;
+    }
+
+    td button {
+        padding: 5px 8px;
+        font-size: 11px;
+        margin: 0 2px;
+    }
+}
+    </style>
+    <section class="container-fluid">
+        <section class="row">
+            <aside class="col-2 ">
+                <div class="logo d-inline pe-2 ">
+                    <img  src="../../assets/images/1 26.png" alt="Logo Campus Hub">
+                </div>
+                <h6 class="text-capitalize fw-bold d-inline ps-2"> campus hub </h6>
+                <section class="sideBar pt-4">
+        <div class="sideBar-item ">
+          <img
+            src="../../assets/images/dashBoardIcon.svg"
+            alt=""
+          />
+          <p>Dashboard</p>
+        </div>
+        <div class="sideBar-item">
+          <img src="../../assets/images/student_darkIcon.svg" alt="" />
+          <p>Student</p>
+        </div>
+        
+        <div class="sideBar-item">
+          <img
+            src="../../assets/images/Community_lighIcont.svg"
+            alt="Community"
+          />
+          <p>Community</p>
+        </div>
+        <div class="sideBar-item">
+          <img src="../../assets/images/logOut.svg" alt="Logout" />
+          <p>Logout</p>
+        </div>
+      </section>
+            </aside>
+            <main class="col-10">
+                <header>
+                    <div class="container">
+                        <div class="row pt-3">
+                            <div class="col-10">
+                                <div class="logo-side-bar d-inline-block pe-4">
+                                    <img src="../../assets/icons/Icon.png" alt="Side Bar Icon">
+                                </div>
+                                <div class="search-input d-inline-block">
+                                    <img src="../../assets/icons/search.png" alt="Search Icon">
+                                    <input id="inputSearch" name="searchValue" type="search" placeholder="Search" class="py-1 px-5">
+                                </div>
+                            </div>
+                            <div class="col-2">
+                                <div class="user d-inline-block pe-4">
+                                    <img class="officerImg" src="../../assets/images/officer 5.png" alt="User Icon">
+                                </div>
+                                <div class=" user-info d-inline-block pb-4">
+                                    <h6 class="name text-capitalize mb-0"> john smith </h6>
+                                    <span class="role text-capitalize"> instructor </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+                <h5 class="text-capitalize py-3 fw-bold"> quizzes </h5>
+                <div class="cardBg p-4">
+                    <div class="row pb-3">
+                        <div class="d-grid d-md-flex justify-content-md-end">
+                            <div class="d-inline-block ps-5 pe-4">
+                                <img src="../../assets/icons/setting-3.png" alt="Setting Icon">
+                            </div>
+                            <div class="search-input d-inline-block">
+                                <img src="../../assets/icons/search.png" alt="Search Icon">
+                                <input id="inputSearch" name="searchValue" type="search" placeholder="Search by Name or Roll" class="py-1 px-5">
+                            </div>
+                        </div>
+                    </div>
+                    <table class="table text-center">
+    <thead>
+        <tr>
+             <th>No.</th>
+    <th>Title</th>
+    <th>Questions</th>
+    <th>Description</th>
+    <th>Duration</th>
+    <th>Actions</th>
+        </tr>
+    </thead>
+    <tbody>
+        </tbody>
+</table>
+                </div>
+                <footer>
+                    <div class="d-grid gap-2 d-md-flex justify-content-md-end align-middle">
+                        <a href="quiz-per-subject.html">
+                            <button class="border-0 fw-bold text-capitalize my-4 py-3 px-5">
+                                <svg class="pe-2" width="34" height="32" viewBox="0 0 25 26" fill="none">
+                                    <path d="M17.5273 12.5509H7.2168" stroke="white" stroke-linecap="round"/>
+                                    <path d="M12.3729 17.7805V7.32135" stroke="white" stroke-linecap="round"/>
+                                    <path fill-rule="evenodd" clip-rule="evenodd" d="M12.373 23.01C18.0674 23.01 22.6836 18.3273 22.6836 12.5509C22.6836 6.7745 18.0674 2.0918 12.373 2.0918C6.67869 2.0918 2.0625 6.7745 2.0625 12.5509C2.0625 18.3273 6.67869 23.01 12.373 23.01Z" stroke="white"/>
+                                </svg>
+                                add quiz
+                            </button>
+                        </a>
+                    </div>
+                </footer>
+            </main>
+        </section>
+    </section>
+    <script src="../../js/auth.js"></script>
+    <script src="../../js/layout/sidebar.js"></script>
+    <script src="../../assets/bootstrap/js/bootstrap.bundle.js"></script>
+    <!-- <script src="../../js/utils/navigation.js"></script> -->
+    <script src="../../js/utils.js"></script>
+    <!-- <script src="../../js/auth.js"></script> -->
+    <script src="../../js/modules/instructor/quizzes-list.js"></script>
+<script src="../../js/modules/tables.js"></script>
+    <script src="../../js/user-profile.js"></script>
+    <script src="../../js/modules/shared/dashboard.js"></script>
+</body>
+</html>

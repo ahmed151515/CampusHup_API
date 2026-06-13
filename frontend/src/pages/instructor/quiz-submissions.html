@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Submissions List</title>
+    <link rel="stylesheet" href="../../styles/main.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            font-family: "Poppins", sans-serif !important;
+        }
+         
+        button {
+            background-color: white !important;
+            border: rgb(222, 222, 222) 2px solid !important;
+            color: rgb(64, 64, 64) !important;
+            cursor: pointer;
+        }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        th { background-color: #D1D1D1 !important; }
+        .hidden-by-search { display: none !important; }
+
+        .content, 
+        .instructorInfo_section, 
+        .instructorInfo_content {
+            overflow: visible !important;
+        }
+
+        .students-table {
+            overflow: visible !important;
+        }
+
+        .students-table tr {
+            position: relative;
+        }
+
+        .students-table td {
+            position: relative !important;
+            overflow: visible !important;
+        }
+
+        .subjects-counts {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #43a8c5;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 52px;
+            position: relative;
+            cursor: pointer;
+            width: fit-content;
+            gap: 8px;
+        }
+
+        .subjects-counts img {
+            width: 16px;
+            filter: brightness(0) invert(1);
+        }
+
+        .subjects-counts p {
+            margin: 0;
+            font-size: 14px;
+            color: white;
+        }
+
+        .subjects-tooltip {
+            visibility: hidden;
+            opacity: 0;
+            width: 180px;
+            background-color: #43a8c5;
+            color: #fff;
+            text-align: left;
+            border-radius: 10px;
+            padding: 12px;
+            position: absolute;
+            z-index: 99999 !important;
+            bottom: 135%; 
+            left: 50%;
+            transform: translateX(-50%);
+            transition: opacity 0.3s, visibility 0.3s;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+            pointer-events: none;
+        }
+
+        .subjects-tooltip::after {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            margin-left: -8px;
+            border-width: 8px;
+            border-style: solid;
+            border-color: #43a8c5 transparent transparent transparent;
+        }
+
+        .subjects-counts:hover .subjects-tooltip {
+            visibility: visible !important;
+            opacity: 1 !important;
+        }
+
+        .subjects-tooltip ul {
+            list-style: disc;
+            margin: 0;
+            padding-left: 15px;
+        }
+
+        .subjects-tooltip li {
+            font-size: 12px;
+            margin-bottom: 3px;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="nav">
+        <div class="logo">
+            <img src="../../assets/images/1 26.svg" />
+            <p>Campus Hub</p>
+        </div>
+        <div class="topBar">
+            <img class="option" src="../../assets/images/Icon.svg">
+            <div class="Info">
+                <img class="officerImg" src="../../assets/images/officer 6.png" alt="">
+                <div class="InstructorInfo">
+                    <p class="name">John Smith</p>
+                    <p class="role">Instructor</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="content">
+       <section class="sideBar">
+    
+    <div class="sideBar-item">
+    <img
+            src="../../assets/images/dashBoardIcon.svg"
+            alt=""
+          />
+          <p>Dashboard</p>
+        </div>
+        <div class="sideBar-item" >
+          <img src="../../assets/images/student_darkIcon.svg" alt="" />
+          <p>Student</p>
+        </div>
+        <div class="sideBar-item">
+          <img
+            src="../../assets/images/Community_lighIcont.svg"
+            alt="Community"
+          />
+          <p>Community</p>
+        </div>
+        <div class="sideBar-item">
+          <img src="../../assets/images/logOut.svg" alt="Logout" />
+          <p>Logout</p>
+    </div>
+  </section>
+
+        <section class="instructorInfo_section">
+            <div class="add_button">
+                <p>Submissions</p>
+            </div>
+            
+            <div class="instructorInfo_content">
+                <div class="basic_info2">
+                    <p style="color: black;">All Submissions List</p>
+                    <input type="search" placeholder="Search by name or roll">
+                </div>
+                <table class="students-table">
+                    <thead>
+                        
+                    </thead>
+                   <tbody>
+
+                   </tbody>
+                </table>
+                <br>
+            </div>
+        </section>
+    </div>
+
+    <script src="../../js/utils/campus-hub.js"></script>
+    <script src="../../js/layout/sidebar.js"></script>
+    <script src="../../js/modules/instructor/submission-list.js"></script>
+    <script src="../../js/utils/pagination.js"></script>
+    <script src="../../js/components/instructor/search.js"></script>
+    <!-- <script src="../../js/layout/sidebar-instructor.js"></script> -->
+     <script src="../../js/user-profile.js"></script>
+</body>
+</html>

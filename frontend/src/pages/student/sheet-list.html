@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> Sheets List </title>
+    <link rel="stylesheet" href="../../styles/pages/subjects.css">
+    <link rel="stylesheet" href="../../styles/pages/quiz.css">
+    <link rel="stylesheet" href="../../styles/mainMalak.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+    href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Work+Sans:ital,wght@0,100..900;1,100..900&display=swap"
+    rel="stylesheet"
+    />
+</head>
+<body>
+    <style>
+      .sidebar-bottom {
+        padding: 12px 0 20px;
+        border-top: 1px solid #f0f0f0;
+      }
+
+      .sideBar {
+        width: 226px !important;
+        height: 100vh;
+        margin-top: 10px;
+        position: relative !important;
+        right: 6% !important;
+      }
+
+      .sideBar-item {
+        width: auto;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 20px;
+        padding-left: 25px;
+        cursor: pointer;
+        white-space: nowrap;
+        padding: 10px;
+      }
+
+      #blue-sideBar {
+        background-image: url("../assets/images/sideBar-background.svg");
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        background-size: 90% auto;
+        background-color: #36a5c5;
+      }
+
+      #blue-sideBar p {
+        color: white;
+      }
+
+      .sideBar-item p {
+        margin: 1px;
+        color: grey;
+        font-weight: 400;
+      }
+    </style>
+    <section class="container-fluid">
+        <section class="row">
+            <aside class="col-2">
+                <div class="logo d-inline pe-2">
+                    <img src="../../assets/images/1 26.png" alt="Logo Campus Hub">
+                </div>
+                <h6 class="text-capitalize fw-bold d-inline ps-2"> campus hub </h6>
+                <section class="sideBar">
+            <div class="sideBar-item" data-page="dashboard">
+              <img src="../../assets/images/student_darkIcon.svg" alt="" />
+               <p>Dashboard</p>
+            </div>
+            <div class="sideBar-item" data-page="grades">
+              <img src="../../assets/images/gradesIcon.svg" alt="" />
+              <p>Grades</p>
+            </div>
+            <div
+              class="sideBar-item"
+              
+              data-page="material-tree"
+            >
+              <img src="../../assets/images/materialTree.svg" alt="" />
+              <p>Material tree</p>
+            </div>
+            <div class="sideBar-item"  data-page="schedule">
+              <img src="../../assets/images/scheduleIcon.svg" alt="" />
+              <p>Schedule</p>
+            </div>
+            <div class="sideBar-item"  data-page="registration">
+              <img src="../../assets/images/subjectRegistration.svg" alt="" />
+              <p>Subject Registration</p>
+            </div>
+            <div class="sideBar-item"  data-page="community">
+              <img src="../../assets/images/Community_lighIcont.svg" alt="" />
+              <p>Community</p>
+            </div>
+            <div class="sideBar-item" data-page="logout">
+              <img src="../../assets/images/logOut.svg" alt="" />
+              <p>Logout</p>
+            </div>
+          </section>
+            </aside>
+            <main class="col-10">
+                <header>
+                    <div class="container">
+                        <div class="row pt-3">
+                            <div class="col-10">
+                                <div class="logo-side-bar d-inline-block pe-4">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="27" height="25" viewBox="0 0 27 25" fill="none">
+                                        <g opacity="0.898019">
+                                            <path d="M3.72949 6.5625H20.2295V7.9375H3.72949V6.5625ZM3.72949 12.0625H20.2295V13.4375H3.72949V12.0625ZM3.72949 17.5625H20.2295V18.9375H3.72949V17.5625Z" fill="#202224"/>
+                                        </g>
+                                    </svg>
+                                </div>
+                                <div class="search-input d-inline-block">
+                                    <img src="../../assets/icons/search.png" alt="Search Icon">
+                                    <input id="inputSearch" name="searchValue" type="search" placeholder="Search" class="py-1 px-5">
+                                </div>
+                            </div>
+                             <div class="col-2 px-3">
+                  <div class="d-flex align-items-center gap-2">
+                    <div class="user">
+                      <img
+                        src="../../assets/images/officer 5.png"
+                        alt="User Icon"
+                      />
+                    </div>
+
+                    <div class="user-info">
+                      <h6 class="user-display-name text-capitalize mb-0">
+                        Loading...
+                      </h6>
+                      <span class="user-display-role text-capitalize">
+                       Loading...
+                      </span>
+                    </div>
+                  </div>
+                </div>
+                        </div>
+                    </div>
+                </header>
+                <h5 class="text-capitalize py-3 fw-bold"> sheets </h5>
+                <div class="cardBg p-4">
+                    <div class="row pb-3">
+                        <div class="d-grid d-md-flex justify-content-md-end">
+                            <div class="d-inline-block ps-5 pe-4">
+                                <img src="../../assets/icons/setting-3.png" alt="Setting Icon">
+                            </div>
+                            <div class="search-input d-inline-block">
+                                <img src="../../assets/icons/search.png" alt="Search Icon">
+                                <input id="inputSearch" name="searchValue" type="search" placeholder="Search by Name or Roll" class="py-1 px-5">
+                            </div>
+                        </div>
+                    </div>
+                    <table class="table text-center">
+                        <thead>
+                            <tr class="text-capitalize">
+                                <th> no </th>
+                                <th> sheet name </th>
+                                <th> instructor name </th>
+                                
+                                <th> ends in </th>
+                                <th> action </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="text-capitalize">
+                                <td> 01 </td>
+                                <td> sheet number 1 </td>
+                                <td> 12/12/2025 </td>
+                                <td> 15/12/2025 </td>
+                                <td>
+                                    delivered
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="30" viewBox="0 0 32 30" fill="none">
+                                        <path d="M24.0003 11.333H20.1699C19.4267 11.333 19.0551 11.333 18.715 11.2052C18.3749 11.0774 18.0952 10.8327 17.5359 10.3433L15.7981 8.8227C15.2388 8.3333 14.9591 8.0886 14.619 7.9608C14.2789 7.83301 13.9073 7.83301 13.1641 7.83301H10.667C8.78137 7.83301 7.83857 7.83301 7.25278 8.41879C6.66699 9.00458 6.66699 9.94739 6.66699 11.833V20.1663C6.66699 22.052 6.66699 22.9948 7.25278 23.5806C7.83857 24.1663 8.78138 24.1663 10.667 24.1663H24.0003C25.8859 24.1663 26.8288 24.1663 27.4145 23.5806C28.0003 22.9948 28.0003 22.052 28.0003 20.1663V15.333C28.0003 13.4474 28.0003 12.5046 27.4145 11.9188C26.8288 11.333 25.8859 11.333 24.0003 11.333Z" stroke="#A0A0A0" stroke-width="2"/>
+                                        <path d="M12.6318 16.6589L15.9652 19.5755L22.6318 13.7422" stroke="#A0A0A0" stroke-width="2"/>
+                                        <path d="M26 10V3.68269L22 1H13.2C12.0799 1 11.5198 1 11.092 1.21799C10.7157 1.40973 10.4097 1.71569 10.218 2.09202C10 2.51984 10 3.0799 10 4.2V7.23077" stroke="#A0A0A0" stroke-width="2" stroke-linejoin="round"/>
+                                        <path d="M20 1V4.4C20 4.96005 20 5.24008 20.109 5.45399C20.2049 5.64215 20.3578 5.79513 20.546 5.89101C20.7599 6 21.0399 6 21.6 6H26" stroke="#A0A0A0" stroke-width="2" stroke-linejoin="round"/>
+                                    </svg>
+                                </td>
+                                <td>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                                        <path d="M11 2H9C4 2 2 4 2 9V15C2 20 4 22 9 22H15C20 22 22 20 22 15V13" stroke="#AAADAD" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M16.0399 3.02025L8.15988 10.9003C7.85988 11.2003 7.55988 11.7903 7.49988 12.2203L7.06988 15.2303C6.90988 16.3203 7.67988 17.0803 8.76988 16.9303L11.7799 16.5003C12.1999 16.4403 12.7899 16.1403 13.0999 15.8403L20.9799 7.96025C22.3399 6.60025 22.9799 5.02025 20.9799 3.02025C18.9799 1.02025 17.3999 1.66025 16.0399 3.02025Z" stroke="#AAADAD" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M14.9102 4.15039C15.5802 6.54039 17.4502 8.41039 19.8502 9.09039" stroke="#AAADAD" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                    <img class="ps-2" src="../../assets/icons/Group 30060.png" alt="">
+                                </td>
+                            </tr>
+                            <tr class="text-capitalize">
+                                <td> 01 </td>
+                                <td> sheet number 1 </td>
+                                <td> 12/12/2025 </td>
+                                <td> 15/12/2025 </td>
+                                <td>
+                                    not delivered
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="32" height="30" viewBox="0 0 32 30" fill="none">
+                                        <path d="M24.0003 11.333H20.1699C19.4267 11.333 19.0551 11.333 18.715 11.2052C18.3749 11.0774 18.0952 10.8327 17.5359 10.3433L15.7981 8.8227C15.2388 8.3333 14.9591 8.0886 14.619 7.9608C14.2789 7.83301 13.9073 7.83301 13.1641 7.83301H10.667C8.78137 7.83301 7.83857 7.83301 7.25278 8.41879C6.66699 9.00458 6.66699 9.94739 6.66699 11.833V20.1663C6.66699 22.052 6.66699 22.9948 7.25278 23.5806C7.83857 24.1663 8.78138 24.1663 10.667 24.1663H24.0003C25.8859 24.1663 26.8288 24.1663 27.4145 23.5806C28.0003 22.9948 28.0003 22.052 28.0003 20.1663V15.333C28.0003 13.4474 28.0003 12.5046 27.4145 11.9188C26.8288 11.333 25.8859 11.333 24.0003 11.333Z" stroke="#A0A0A0" stroke-width="2"/>
+                                        <path d="M26 10V3.68269L22 1H13.2C12.0799 1 11.5198 1 11.092 1.21799C10.7157 1.40973 10.4097 1.71569 10.218 2.09202C10 2.51984 10 3.0799 10 4.2V7.23077" stroke="#A0A0A0" stroke-width="2" stroke-linejoin="round"/>
+                                        <path d="M20 1V4.4C20 4.96005 20 5.24008 20.109 5.45399C20.2049 5.64215 20.3578 5.79513 20.546 5.89101C20.7599 6 21.0399 6 21.6 6H26" stroke="#A0A0A0" stroke-width="2" stroke-linejoin="round"/>
+                                        <path d="M13.3849 20.4583L21.3014 14M21.3013 20.4583L13.3848 14" stroke="#A0A0A0" stroke-width="2"/>
+                                    </svg>
+                                </td>
+                                <td>
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none">
+                                        <path d="M11 2H9C4 2 2 4 2 9V15C2 20 4 22 9 22H15C20 22 22 20 22 15V13" stroke="#AAADAD" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M16.0399 3.02025L8.15988 10.9003C7.85988 11.2003 7.55988 11.7903 7.49988 12.2203L7.06988 15.2303C6.90988 16.3203 7.67988 17.0803 8.76988 16.9303L11.7799 16.5003C12.1999 16.4403 12.7899 16.1403 13.0999 15.8403L20.9799 7.96025C22.3399 6.60025 22.9799 5.02025 20.9799 3.02025C18.9799 1.02025 17.3999 1.66025 16.0399 3.02025Z" stroke="#AAADAD" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>
+                                        <path d="M14.9102 4.15039C15.5802 6.54039 17.4502 8.41039 19.8502 9.09039" stroke="#AAADAD" stroke-width="1.5" stroke-miterlimit="10" stroke-linecap="round" stroke-linejoin="round"/>
+                                    </svg>
+                                    <img class="ps-2" src="../../assets/icons/Group 30060.png" alt="">
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <footer class=" d-grid d-md-flex pt-3 ">
+                        <div class="col">
+                            <div class="btnEnd">
+                                <button class="text-capitalize fw-semibold py-2 px-4 ms-5"> previous </button>
+                            </div>
+                        </div>
+                        <div class="col text-center">
+                            <span> Page 1 of 12 </span>
+                        </div>
+                        <div class="col text-end">
+                            <div class="btnEnd">
+                                <button class="text-capitalize fw-semibold py-1 px-4 me-5"> next </button>
+                            </div>
+                        </div>
+                    </footer>
+                </div>
+            </main>
+        </section>
+    </section>
+    <script src="../../js/utils/campus-hub.js"></script>
+  <script src="../../js/layout/sidebar.js"></script>
+    <script src="../../js/utils.js"></script>
+    <script src="../../js/services/load-services.js"></script>
+    <!-- <script src="../../js/auth.js"></script> -->
+    <script src="../../js/utils/student-access.js"></script>
+    <!-- <script src="../../js/utils/content-catalog.js"></script> -->
+    <!-- <script src="../../js/modules/instructor/sheets-state.js"></script> -->
+    <!-- <script src="../../js/modules/student/content-lists.js"></script> -->
+    <!-- <script src="../../js/modules/student/nav.js"></script> -->
+    <!-- <script src="../../js/nav.js"></script> -->
+    <!-- <script src="../../js/modules/tables.js"></script> -->
+    <script src="../../js/user-profile.js"></script>
+    <script src="../../js/modules/student/sheet-list.js"></script>
+</body>
+</html>

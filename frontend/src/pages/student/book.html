@@ -1,0 +1,496 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Books</title>
+    <link rel="stylesheet" href="../../styles/main.css" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Work+Sans:ital,wght@0,100..900;1,100..900&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <style>
+      .custom-toolbar {
+        background: #ffffff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 8px 16px;
+        border-radius: 8px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        min-width: 600px;
+        position: relative;
+        border: 1px solid #e0e0e0;
+      }
+      .pages-section {
+        display: flex;
+        align-items: center;
+        gap: 20px;
+      }
+      .page-text {
+        font-size: 13px;
+        color: #3c4043;
+      }
+      .nav-btn {
+        background: none;
+        border: none;
+        color: #5f6368;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        padding: 4px;
+      }
+      .zoom-capsule {
+        display: flex;
+        align-items: center;
+        background-color: #f1f3f4;
+        border-radius: 10px;
+        padding: 2px 4px;
+        position: absolute;
+        right: 12px;
+      }
+      .zoom-btn {
+        background: none;
+        border: none;
+        color: #5f6368;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        padding: 2px;
+      }
+      .zoom-btn .material-icons {
+        font-size: 18px;
+      }
+      .divider {
+        width: 1px;
+        height: 14px;
+        background-color: #dadce0;
+        margin: 0 4px;
+      }
+      .instructorInfo_content {
+        width: 100%;
+        min-height: 600px !important;
+        height: auto !important;
+        background-color: white;
+        border-radius: 10px;
+        padding: 0;
+        overflow: hidden;
+        display: flex;
+      }
+      .material-catalog {
+        width: 280px;
+        flex-shrink: 0;
+        border-right: 1px solid #e8e8e8;
+        padding: 16px;
+        overflow-y: auto;
+        max-height: 600px;
+        background: #fafafa;
+      }
+      .material-viewer {
+        flex: 1;
+        padding: 24px;
+        overflow: auto;
+        max-height: 600px;
+      }
+      .subject-filter-wrap {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        margin-left: auto;
+      }
+      .subject-filter-wrap select {
+        padding: 6px 12px;
+        border-radius: 20px;
+        border: 1px solid #ccc;
+        font-size: 13px;
+        background: #fff;
+        min-width: 160px;
+      }
+      .subject-block {
+        margin-bottom: 18px;
+      }
+      .subject-block h4 {
+        margin: 0 0 8px;
+        font-size: 13px;
+        font-weight: 600;
+        color: #36a5c5;
+        text-transform: capitalize;
+      }
+      .material-item {
+        display: block;
+        width: 100%;
+        text-align: left;
+        padding: 10px 12px;
+        margin-bottom: 6px;
+        border: 1px solid #e8e8e8;
+        border-radius: 8px;
+        background: #fff;
+        cursor: pointer;
+        font-size: 13px;
+        color: #333;
+      }
+      .material-item:hover,
+      .material-item.active {
+        border-color: #36a5c5;
+        background: #e8f6fa;
+      }
+      .material-item small {
+        display: block;
+        color: #888;
+        font-size: 11px;
+        margin-top: 4px;
+      }
+      .viewer-empty {
+        color: #666;
+        line-height: 1.6;
+        padding: 24px;
+      }
+      .viewer-meta {
+        margin-bottom: 16px;
+        padding-bottom: 12px;
+        border-bottom: 1px solid #eee;
+      }
+      .viewer-meta h3 {
+        margin: 0 0 6px;
+        color: #333;
+        font-size: 18px;
+      }
+      .viewer-meta p {
+        margin: 0;
+        font-size: 13px;
+        color: #666;
+      }
+      .material-viewer iframe {
+        width: 100%;
+        min-height: 520px;
+        border: none;
+        border-radius: 8px;
+      }
+    </style>
+    <div class="nav">
+      <div class="logo">
+        <img src="../../assets/images/1 26.svg" alt="" />
+        <p>Campus Hub</p>
+      </div>
+      <div class="topBar">
+        <img class="option" src="../../assets/images/Icon.svg" alt="" />
+        <div class="Info">
+          <img
+            class="officerImg"
+            src="../../assets/images/officer 6.png"
+            alt=""
+          />
+          <div class="InstructorInfo">
+            <p class="name">John Smith</p>
+            <p class="role">Student</p>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="content">
+      <section class="sideBar">
+        <div class="sideBar-item">
+          <img
+            src="../../assets/images/student_darkIcon.svg"
+            alt="Information"
+          />
+          <p>Dashboard</p>
+        </div>
+        <div class="sideBar-item">
+          <img src="../../assets/images/materialTree.svg" alt="Material tree" />
+          <p>Material tree</p>
+        </div>
+        <div class="sideBar-item">
+          <img
+            src="../../assets/images/subjectRegistration.svg"
+            alt="Subject Registration"
+          />
+          <p>Subject Registration</p>
+        </div>
+        <div class="sideBar-item">
+          <img
+            src="../../assets/images/Community_lighIcont.svg"
+            alt="Community"
+          />
+          <p>Community</p>
+        </div>
+        <div class="sideBar-item">
+          <img src="../../assets/images/logOut.svg" alt="Logout" />
+          <p>Logout</p>
+        </div>
+      </section>
+      <section class="instructorInfo_section">
+        <div class="add_button">
+          <p>Book</p>
+          
+        </div>
+        <div class="custom-toolbar">
+          <div class="pages-section">
+            <button type="button" class="nav-btn" id="prevBookBtn" aria-label="Previous book">
+              <span class="material-icons">chevron_left</span>
+            </button>
+            <span class="page-text" id="viewerLabel">Select a book</span>
+            <button type="button" class="nav-btn" id="nextBookBtn" aria-label="Next book">
+              <span class="material-icons">chevron_right</span>
+            </button>
+          </div>
+          <div class="zoom-capsule">
+            <button type="button" class="zoom-btn" id="zoomOutBtn" aria-label="Zoom out">
+              <span class="material-icons">remove</span>
+            </button>
+            <div class="divider"></div>
+            <button type="button" class="zoom-btn" id="zoomInBtn" aria-label="Zoom in">
+              <span class="material-icons">add</span>
+            </button>
+          </div>
+        </div>
+        <link
+          href="https://fonts.googleapis.com/icon?family=Material+Icons"
+          rel="stylesheet"
+        />
+        <br />
+        <div class="instructorInfo_content">
+          
+          <div id="materialViewer" class="material-viewer" aria-label="Book preview"></div>
+        </div>
+      </section>
+    </div>
+    <script src="../../js/utils/campus-hub.js"></script>
+  <script src="../../js/layout/sidebar.js"></script>
+    <script src="../../js/services/load-services.js"></script>
+    <script src="../../js/auth.js"></script>
+    <script src="../../js/modules/student/books.js"></script>
+    <!-- <script src="../../js/utils/student-access.js"></script> -->
+    <!-- <script src="../../js/utils/navigation.js"></script> -->
+    <!-- <script src="../../js/layout/sidebar-student.js"></script> -->
+    <script src="../../js/user-profile.js"></script>
+    <script>
+      (function () {
+        const catalogEl = document.getElementById('materialCatalog');
+        const viewerEl = document.getElementById('materialViewer');
+        const subjectFilter = document.getElementById('subjectFilter');
+        const viewerLabel = document.getElementById('viewerLabel');
+        const params = new URLSearchParams(window.location.search);
+
+        let zoomLevel = 100;
+        let flatBooks = [];
+        let activeBookId = null;
+
+        function escapeHtml(value) {
+          return String(value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+        }
+
+        function getSubjects() {
+          try {
+            const list = JSON.parse(localStorage.getItem('allSubjects') || '[]');
+            return Array.isArray(list) ? list : [];
+          } catch {
+            return [];
+          }
+        }
+
+        function subjectLabel(subject) {
+          return (subject.name || subject.subjectName || subject.code || '').trim();
+        }
+
+        function getBooks() {
+          if (window.InstructorBooksState) {
+            return InstructorBooksState.getBooks();
+          }
+          try {
+            const raw = JSON.parse(localStorage.getItem('instructorBooks') || '[]');
+            return Array.isArray(raw) ? raw : [];
+          } catch {
+            return [];
+          }
+        }
+
+        function formatDate(value) {
+          if (!value) return '—';
+          const d = new Date(value);
+          if (Number.isNaN(d.getTime())) return String(value);
+          const day = String(d.getDate()).padStart(2, '0');
+          const month = String(d.getMonth() + 1).padStart(2, '0');
+          return `${day}/${month}/${d.getFullYear()}`;
+        }
+
+        function uploaderName(createdBy) {
+          if (!createdBy) return 'Instructor';
+          return createdBy.displayName || createdBy.username || 'Instructor';
+        }
+
+        function resolveSubjectForBook(book) {
+    const normalize = (str) => String(str || "").toLowerCase().replace(/\s+/g, '');
+
+    let rawSubject = book.subject || book.subjectTitle || "";
+    
+    
+    const urlSubject = params.get('subject');
+    if (urlSubject) return urlSubject.trim();
+
+    return rawSubject.trim();
+}
+
+        function groupBooksBySubject(books) {
+          const groups = new Map();
+          getSubjects().forEach((sub) => {
+            const label = subjectLabel(sub);
+            if (label) groups.set(label, []);
+          });
+          if (!groups.has('General')) groups.set('General', []);
+
+          books.forEach((book) => {
+            const key = resolveSubjectForBook(book);
+            if (!groups.has(key)) groups.set(key, []);
+            groups.get(key).push(book);
+          });
+          return groups;
+        }
+
+        function populateSubjectFilter(groups) {
+          const current = subjectFilter.value;
+          subjectFilter.innerHTML = '<option value="">All courses</option>';
+          groups.forEach((_, name) => {
+            const opt = document.createElement('option');
+            opt.value = name;
+            opt.textContent = name;
+            subjectFilter.appendChild(opt);
+          });
+          const preferred =
+            params.get('subject') ||
+            (() => {
+              try {
+                const meta = JSON.parse(localStorage.getItem('studentViewDocument') || 'null');
+                if (meta?.subject) return meta.subject;
+                if (meta?.title && /-\s*book$/i.test(meta.title)) {
+                  return meta.title.replace(/-\s*book$/i, '').trim();
+                }
+              } catch {
+                return '';
+              }
+              return '';
+            })();
+          if (preferred && groups.has(preferred)) {
+            subjectFilter.value = preferred;
+          } else if (current && groups.has(current)) {
+            subjectFilter.value = current;
+          }
+        }
+
+        function renderCatalog(groups) {
+          const filter = subjectFilter.value;
+          catalogEl.innerHTML = '';
+
+          groups.forEach((items, subjectName) => {
+            if (filter && subjectName !== filter) return;
+            if (!items.length) return;
+
+            const block = document.createElement('div');
+            block.className = 'subject-block';
+            block.innerHTML = `<h4>${escapeHtml(subjectName)}</h4>`;
+
+            items.forEach((book) => {
+              const btn = document.createElement('button');
+              btn.type = 'button';
+              btn.className = 'material-item' + (book.id === activeBookId ? ' active' : '');
+              btn.dataset.bookId = book.id;
+              btn.innerHTML = `
+                ${escapeHtml(book.title || book.name || 'Untitled book')}
+                <small>${escapeHtml(uploaderName(book.createdBy))} · ${escapeHtml(formatDate(book.createdAt))}</small>`;
+              btn.addEventListener('click', () => openBook(book));
+              block.appendChild(btn);
+            });
+
+            catalogEl.appendChild(block);
+          });
+
+          if (!catalogEl.children.length) {
+            catalogEl.innerHTML =
+              '<p class="viewer-empty">No books uploaded for this course yet.</p>';
+          }
+        }
+
+        function openBook(book) {
+    if (!book) return;
+
+    activeBookId = book.id;
+    
+    let fileUrl = '';
+    if (book.file instanceof File || book.file instanceof Blob) {
+        fileUrl = URL.createObjectURL(book.file);
+    } else {
+        fileUrl = book.file || book.content || '';
+    }
+
+    const content = fileUrl; 
+
+
+    let html = ``;
+
+    if (content) {
+        html += `<iframe src="${content}" style="width:100%; height:600px; border:none;"></iframe>`;
+    } else {
+        html += '<p class="viewer-empty">هذا الكتاب لا يحتوي على ملف للعرض.</p>';
+    }
+
+    viewerEl.innerHTML = html;
+}
+        function navigateBook(step) {
+          const filter = subjectFilter.value;
+          const pool = flatBooks.filter((b) => !filter || resolveSubjectForBook(b) === filter);
+          if (!pool.length) return;
+          let index = pool.findIndex((b) => b.id === activeBookId);
+          if (index === -1) index = 0;
+          index = (index + step + pool.length) % pool.length;
+          openBook(pool[index]);
+        }
+
+        function filterBooksForStudent(books) {
+          if (!window.StudentAccess) return books;
+          const student = StudentAccess.getCurrentStudent();
+          if (!student) return books;
+          return books.filter((book) => {
+            const course = resolveSubjectForBook(book);
+            return course && StudentAccess.isRegisteredInCourse(course, student);
+          });
+        }
+
+        async function init() {
+    const db = await new Promise(resolve => {
+        const req = indexedDB.open("CampusHubDB", 2);
+        req.onsuccess = (e) => resolve(e.target.result);
+    });
+
+    const books = await new Promise(resolve => {
+        const tx = db.transaction('books', 'readonly');
+        tx.objectStore('books').getAll().onsuccess = (ev) => resolve(ev.target.result || []);
+    });
+
+    flatBooks = books;
+
+    const urlParams = new URLSearchParams(window.location.search);
+    const targetBookId = urlParams.get('bookId');
+    const targetBook = flatBooks.find(b => String(b.id) === String(targetBookId));
+
+    if (targetBook) {
+                openBook(targetBook);
+        
+        viewerLabel.textContent = targetBook.title;
+    } else {
+        viewerEl.innerHTML = '<p class="viewer-empty">الكتاب غير موجود.</p>';
+    }
+}
+
+        document.addEventListener('DOMContentLoaded', init);
+      })();
+    </script>
+  </body>
+</html>

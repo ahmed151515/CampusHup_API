@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> Admin Login </title>
+    <link rel="stylesheet" href="../../styles/pages/login.css">
+    <link rel="stylesheet" href="../../styles/mainMalak.css">
+</head>
+<body>
+    <main>
+        <section class="login">
+            <div class="container-fluid">
+                <div class="row justify-content-center align-items-center">
+                    <div class="col-6 login-sidebar">
+                        <div class="m-5 pt-5">
+                            <div class="welcome-header">
+                                <h5>Welcome to</h5>
+                                <h6 class="text-capitalize text-center mb-5 fw-bold">campus hub</h6>
+                            </div>
+                            <div class="text-center">
+                                <img src="../../assets/images/Frame.png" alt="Brand Campus Hub">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="login-card text-center">
+                            <div>
+                                <img src="../../assets/images/1 26.png" alt="Logo Campus Hub">
+                            </div>
+                            <div class="login-card-text">
+                                <h4 class="fw-semibold">Log in to your account</h4>
+                                <p>Welcome back! Please enter your details.</p>
+                                <form action="#">
+                                    <div class="row justify-content-center">
+                                        <div class="w-50 text-start">
+                                            <label for="InputuserName" class="form-label text-capitalize">user name</label>
+                                            <input class="form-control" type="text" id="InputuserName" placeholder="Enter your user name" required>
+                                        </div>
+                                    </div>
+                                    <div class="row justify-content-center mt-3">
+                                        <div class="w-50 text-start">
+                                            <label for="Inputpassword" class="form-label text-capitalize">password</label>
+                                            <input class="form-control fw-bold" type="password" id="Inputpassword" placeholder="........" minlength="2" maxlength="15" required>
+                                        </div>
+                                    </div>
+                                    <div class="row justify-content-evenly my-3 mx-4">
+                                        <div class="col-2 form-check w-25">
+                                            <input type="checkbox" id="Inputcheckbox" class="form-check-input float-none">
+                                            <label for="Inputcheckbox" class="form-check-label text-capitalize fw-semibold">remember me</label>
+                                        </div>
+                                        <div class="col-2">
+                                            <a href="#" class="fw-semibold">Forgot password</a>
+                                        </div>
+                                    </div>
+                                    <div class="sign-in">
+                                        <input class="text-center text-light w-50 border-0" type="submit" value="Sign in">
+                                        <p class="pt-2">Don’t have an account? <span class="fw-semibold">Sign up</span></p>
+                                    </div>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+    <div id="login-loader" class="loader-container loader-hidden">
+    <img src="../../assets/images/1 26.svg" class="loader-logo" alt="Loading...">
+</div>
+    <script src="../../assets/bootstrap/js/bootstrap.bundle.js"></script>
+    <script src="../../js/utils.js"></script>
+    <script src="../../js/services/load-services.js"></script>
+    <script src="../../js/auth.js"></script>
+</body>
+</html>

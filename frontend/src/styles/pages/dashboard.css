@@ -1,0 +1,78 @@
+.card{
+    box-shadow: 0 0 31px 3px rgba(44, 50, 63, 0.02);
+    .card-body{
+        span{
+            font-size: 14px;
+            color: rgba(128, 129, 145, 1);
+        }
+        h6{
+            font-size: 22px;
+        }
+    }
+}
+
+.card{
+    overflow: hidden;
+    border-radius: 10px;
+    .calendar{
+        color: rgba(93, 102, 121, 1);
+        border-radius: 4px;
+        border: 1px solid rgba(208, 211, 217, 1);
+    }
+    .circle-1{
+        width: 15px;
+        height: 15px;
+        border-radius: 50%;
+        background-image: linear-gradient(to top, #817AF3 0% , #74B0FA 48% , #79D0F1 100%);
+    }
+    .circle-2{
+        background-image: linear-gradient(to top, #46A46C 0% , #51CC5D 48% , #57DA65 100%);
+    }
+    .circle-1 + span{
+        font-size: 12px;
+        color: rgba(102, 112, 133, 1);
+    }
+    .chart{
+        width: 79%;
+        canvas{
+            position: relative;
+            right: 5%;
+            width: 620px !important;
+        }
+    }
+    .radial-Chart{
+        position: relative;
+        img{
+            position: absolute;
+            top: 105px;
+            left: 145px;
+        }
+    }
+    .see-view{
+        font-size: 14px;
+        color: rgba(15, 80, 170, 1);
+    }
+    table{
+        border: 1px solid rgba(240, 241, 243, 1) !important;
+        thead{
+            th{
+                color: rgba(93, 102, 121, 1);
+            }
+        }
+        tbody{
+            td{
+                color: rgba(102, 102, 102, 1);
+            }
+        }
+    }
+    .information{
+        margin-bottom: 40px;
+        .info{
+            .info-text{
+                span{
+                    color: rgba(153, 153, 153, 1);
+                }
+            }
+        }
+    }
+}

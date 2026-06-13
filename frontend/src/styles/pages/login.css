@@ -1,0 +1,58 @@
+.login {
+    .login-sidebar {
+        min-height: 100vh;
+        background-color: #DFF2FE;
+    }
+    .welcome-header {
+        h5 {
+            color: #4891B4;
+        }
+        h6 {
+            color: #054A52;
+        }
+    }
+}
+
+.login {
+    .login-card-text {
+        h4 {
+            color: #2B2F38;
+        }
+        p {
+            color: #667085;
+            font-size: var(--font-12);
+        }
+        form {
+            div {
+                label {
+                    color: #48505E;
+                }
+            }
+            .form-check {
+                font-size: var(--font-12);
+            }
+            div a {
+                font-size: var(--font-12);
+            }
+            .sign-in {
+                input {
+                    border-radius: 8px;
+                    padding: 7px;
+                    background-color: #0084D1;
+                }
+                p {
+                    font-size: var(--font-12);
+                    span {
+                        color: #1366D9;
+                        cursor: pointer;
+                    }
+                }
+            }
+        }
+    }
+}
+
+input:focus {
+    border-color: #cddce5  !important;
+    box-shadow: 0 0 0 3px rgb(72 145 188 / 20%) !important;
+}

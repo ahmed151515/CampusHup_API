@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title> Quiz Per Subject </title>
+    <link rel="stylesheet" href="../../styles/pages/subjects.css">
+    <link rel="stylesheet" href="../../styles/pages/quiz.css">
+    <link rel="stylesheet" href="../../styles/pages/login.css">
+    <link rel="stylesheet" href="../../styles/mainMalak.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Work+Sans:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+    
+</head>
+<body>
+    <style>
+        .sideBar {
+            width: 250px;
+            min-width: 250px;
+            height: 100vh;
+            margin-top: 10px;
+        }
+        .sideBar-item {
+            width: auto;
+            height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 20px;
+            padding-left: 20px;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+        #blue-sideBar {
+            background-image: url("../assets/images/sideBar-background.svg");
+            background-size: 90% auto;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-color: #36A5C5;
+        }
+        #blue-sideBar p {
+            color: white;
+        }
+        .sideBar-item p {
+            margin: 1px;
+            color: #a0a0a0;
+            font-weight: 400;
+        }
+    </style>
+    <section class="container-fluid">
+        <section class="row">
+            <aside class="col-2">
+                <div class="logo d-inline pe-2">
+                    <img src="../../assets/images/1 26.png" alt="Logo Campus Hub">
+                </div>
+                <h6 class="text-capitalize fw-bold d-inline ps-2"> campus hub </h6>
+                 <section class="sideBar pt-4">
+        <div class="sideBar-item ">
+          <img
+            src="../../assets/images/dashBoardIcon.svg"
+            alt=""
+          />
+          <p>Dashboard</p>
+        </div>
+        <div class="sideBar-item">
+          <img src="../../assets/images/student_darkIcon.svg" alt="" />
+          <p>Student</p>
+        </div>
+        <div class="sideBar-item">
+          <img
+            src="../../assets/images/Community_lighIcont.svg"
+            alt="Community"
+          />
+          <p>Community</p>
+        </div>
+        <div class="sideBar-item">
+          <img src="../../assets/images/logOut.svg" alt="Logout" />
+          <p>Logout</p>
+        </div>
+      </section>
+            </aside>
+            <main class="col-10">
+                <header>
+                    <div class="container">
+                        <div class="row pt-3">
+                            <div class="col-10">
+                                <div class="logo-side-bar d-inline-block pe-4">
+                                    <img src="../../assets/icons/Icon.png" alt="Side Bar Icon">
+                                </div>
+                                <div class="search-input d-inline-block">
+                                    <img src="../../assets/icons/search.png" alt="Search Icon">
+                                    <input id="inputSearch" name="searchValue" type="search" placeholder="Search" class="py-1 px-5">
+                                </div>
+                            </div>
+                            <div class="col-2">
+                                <div class="user d-inline-block pe-4">
+                                    <img class="officerImg" src="../../assets/images/officer 5.png" alt="User Icon">
+                                </div>
+                                <div class="user-info d-inline-block pb-4">
+                                    <h6 class="name text-capitalize mb-0"> john smith </h6>
+                                    <span class="role text-capitalize"> instructor </span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </header>
+                <div class="btns my-3 d-grid gap-2 d-md-flex justify-content-md-end">
+                    <button class="border-0 px-4 py-2"id="btn-cancel"> cancel </button>
+                    <button class="border-0 px-4 py-2" id="btn-reset"> reset </button>
+                    <button class="btnSave border-0 px-4 py-2" id="btn-save"> save </button>
+                </div>
+                <div class="cardBg p-4">
+    <div class="row justify-content-evenly">
+        <div class="col-4">
+            <label for="Inputcheckbox" class="text-center text-capitalize d-block mb-3"> starts in </label>
+            <input id="quiz-start-date" class="form-check-input quiz-inp p-4 w-100" type="text" placeholder="DD/MM/YYYY">
+        </div>
+        <div class="col-4">
+            <label for="Inputcheckbox" class="text-center text-capitalize d-block mb-3"> ends in </label>
+            <input id="quiz-end-date" class="form-check-input quiz-inp p-4 w-100" type="text" placeholder="DD/MM/YYYY">
+        </div>
+
+        <div class="col-3">
+            <label for="InputDuration" class="text-center text-capitalize d-block mb-3"> duration (min) </label>
+            <input id="quiz-duration" class="form-check-input quiz-inp p-4 w-100" type="text" placeholder="e.g. 30">
+        </div>
+
+        <div class="col-11 mt-4">
+            <label for="InputDescription" class="text-center text-capitalize d-block mb-3"> description </label>
+            <input id="quiz-description" class="form-check-input quiz-inp p-4 w-100" type="text" placeholder="Enter quiz description">
+        </div>
+
+       
+        
+    <div class="cardBg p-4 shadow-sm" style="border-radius: 15px;">
+    <div class="question-block mt-4 p-4" style="background: #f8f9fa; border-radius: 12px; border: 1px solid #e9ecef;">
+        <h6 id="question-title" class="fw-bold mb-3" style="color: #36A5C5;">Question 1</h6>
+        
+        <div id="editor" class="editor-content p-3 w-100 rounded-3 mb-3 bg-white" contenteditable="true" style="border: 1px solid #ced4da; min-height: 80px;"></div>
+
+        <div class="row g-3">
+            <div class="col-6"><input type="text" class="form-control p-3" placeholder="Choice 1"></div>
+            <div class="col-6"><input type="text" class="form-control p-3" placeholder="Choice 2"></div>
+            <div class="col-6"><input type="text" class="form-control p-3" placeholder="Choice 3"></div>
+            <div class="col-6"><input type="text" class="form-control p-3" placeholder="Choice 4"></div>
+        </div>
+
+        <div class="row mt-3">
+            <div class="col-4">
+                <input type="number" class="form-control p-3" placeholder="Marks (e.g. 5)">
+            </div>
+            <div class="col-8">
+                <select class="form-select p-3">
+                    <option selected>Select Correct Choice</option>
+                    <option value="1">Choice 1</option>
+                    <option value="2">Choice 2</option>
+                    <option value="3">Choice 3</option>
+                    <option value="4">Choice 4</option>
+                </select>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+        
+    <footer>
+        <div class="d-grid gap-2 d-md-flex justify-content-md-end align-middle">
+            <button class="border-0 fw-bold text-capitalize my-4 py-3 px-5" id="add-question-btn">
+                <svg class="pe-2" width="34" height="32" viewBox="0 0 25 26" fill="none">
+                    <path d="M17.5273 12.5509H7.2168" stroke="white" stroke-linecap="round"/>
+                    <path d="M12.3729 17.7805V7.32135" stroke="white" stroke-linecap="round"/>
+                    <path fill-rule="evenodd" clip-rule="evenodd" d="M12.373 23.01C18.0674 23.01 22.6836 18.3273 22.6836 12.5509C22.6836 6.7745 18.0674 2.0918 12.373 2.0918C6.67869 2.0918 2.0625 6.7745 2.0625 12.5509C2.0625 18.3273 6.67869 23.01 12.373 23.01Z" stroke="white"/>
+                </svg>
+                add new question
+            </button>
+        </div>
+    </footer>
+</div>
+            </main>
+        </section>
+    </section>
+    
+    <script src="../../js/layout/sidebar.js"></script>
+    <script src="../../js/utils.js"></script>
+    <!-- <script src="../../js/auth.js"></script> -->
+    <!-- <script src="../../js/nav.js"></script> -->
+    <script src="../../js/utils/navigation.js"></script>
+    <script src="../../js/modules/quiz.js"></script>
+    <script src="../../js/user-profile.js"></script>
+    <script src="../../js/modules/shared/dashboard.js"></script>
+</body>
+</html>

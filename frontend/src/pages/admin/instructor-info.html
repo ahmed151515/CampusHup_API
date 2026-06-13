@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Instructor — Add New Instructor</title>
+    <link rel="stylesheet" href="../../styles/Ahmed_R/instructor-info.css" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:ital,opsz,wght@0,14..32,100..900;1,14..32,100..900&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Work+Sans:ital,wght@0,100..900;1,100..900&display=swap" rel="stylesheet">
+
+  </head>
+  <body>
+    <style>
+        .nav {
+  width: auto;
+  height: 90px;
+  padding: 10px;
+  display: flex;
+  gap: 30px;
+}
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.logo p {
+  margin: 0%;
+  font-weight: bold;
+  font-size: 14px;
+}
+.topBar {
+  display: flex;
+  margin: auto;
+  padding-left: 4%;
+  flex-grow: 1;
+  align-items: center;
+  justify-content: space-between;
+}
+.sideBar {
+  width: 260px;
+  height: 100vh;
+  margin-top: 10px;
+}
+.sideBar-item {
+  width: auto;
+  height: 50px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 20px;
+  padding-left: 25px;
+  cursor: pointer;
+  white-space: nowrap;
+ 
+}
+#blue-sideBar {
+  background-image: url("../assets/images/sideBar-background.svg");
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  background-size: 90% auto;
+  background-color: #36A5C5;
+  
+}
+#blue-sideBar p {
+  color: white;
+}
+.sideBar-item p {
+  margin: 1px;
+  color: var(--grey-color);
+}
+.subjects-chips {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 15px;
+}
+
+.chip {
+  cursor: pointer;
+}
+
+.chip input { display: none; } 
+
+.chip span {
+  padding: 8px 16px;
+  border: 1px solid #36A5C5;
+  border-radius: 20px;
+  color: #36A5C5;
+  transition: all 0.3s;
+  display: inline-block;
+}
+
+.chip input:checked + span {
+  background-color: #36A5C5;
+  color: white;
+}
+    </style>
+    <div class="app">
+      <aside class="sidebar" aria-label="Main navigation">
+        <div class="sidebar-brand">
+          <div class="logo">
+            <img src="../../assets/images/1 26.svg" />
+            <p>Campus Hub</p>
+        </div>
+        </div>
+        <div class="sidebar-divider" role="presentation"></div>
+        <div class="sideBar-item">
+            
+            <img src="../../assets/images/dashBoardIcon.svg" alt="">
+            <p>Dashboard</p>
+        </div>
+        <div class="sideBar-item" id="blue-sideBar">
+            
+            <img src="../../assets/images/instructorIcon.svg" alt="">
+            <p>Instructor</p>
+        </div>
+        <div class="sideBar-item"  >
+            <img src="../../assets/images/student_darkIcon.svg" alt="">
+            <p>Student</p>
+        </div>
+        <div class="sideBar-item">
+            <img src="../../assets/images/Community_lighIcont.svg" alt="">
+            <p>Community</p>
+        </div>
+        <div class="sideBar-item" >
+            <img src="../../assets/images/subject_darkIcon.svg" alt="">
+            <p>Subjects</p>
+        </div>
+        <div class="sideBar-item">
+            <img src="../../assets/images/logOut.svg" alt="">
+            <p>Logout</p>
+        </div>
+      </aside>
+
+      <div class="shell">
+        <header class="top-bar">
+          <div class="top-bar-inner">
+            <button type="button" class="menu-toggle" aria-label="Open menu">☰</button>
+            <div class="search-wrap">
+              <span class="search-icon" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <circle cx="11" cy="11" r="7" />
+                  <path d="M21 21l-4.35-4.35" />
+                </svg>
+              </span>
+              <input type="search" id="globalSearch" placeholder="Search" autocomplete="off" />
+            </div>
+            <div class="top-actions">
+              <button type="button" class="icon-pill" aria-label="Notifications">
+              </button>
+              
+              <div class="profile-chip">
+                 <img src="../../assets/images/officer 5.png" alt="User Icon" style="width: 40px; height: 40px; border-radius: 50%;">
+                <div class="user-info profile-text">
+                  <strong class="user-display-name">Jone Aly</strong>
+                  <span class="user-display-role">Admin</span>
+                </div>
+                <span class="caret muted" aria-hidden="true">▾</span>
+              </div>
+            </div>
+          </div>
+        </header>
+
+        <main class="main">
+          <div class="page-head">
+            <h1 class="page-title">Add New Instructor</h1>
+            <div class="page-actions">
+              <button type="button" class="btn btn-ghost" id="btnCancel">Cancel</button>
+              <button type="button" class="btn btn-ghost" id="btnReset">Reset</button>
+              <button type="button" class="btn btn-primary" id="btnSave">save</button>
+            </div>
+          </div>
+
+          <form class="instructor-form" id="instructorForm" novalidate>
+            <section class="card card-main">
+              <div class="instructor-tab-header" role="presentation">
+                <span class="instructor-tab-title">Basic Information</span>
+                <div class="instructor-tab-rule">
+                  <span class="instructor-tab-accent" aria-hidden="true"></span>
+                </div>
+              </div>
+
+              
+               
+
+                <div class="fields fields-basic">
+                  <div class="field-row">
+    <label class="field">
+        <span class="label">First Name</span>
+        <input type="text" name="first_name" required />
+    </label>
+    <label class="field">
+        <span class="label">Last Name</span>
+        <input type="text" name="last_name" required />
+    </label>
+</div>
+<div class="field-row">
+    <label class="field">
+        <span class="label">Email</span>
+        <input type="email" name="email" required />
+    </label>
+   <label class="field">
+            <span class="label">Department</span>
+            <input type="text" name="department" required />
+        </label>
+</div>
+<div class="field-row">
+    <label class="field">
+        <span class="label">College ID</span>
+        <input type="text" name="college_id" required />
+    </label>
+</div>
+                </div>
+              
+            </section>
+
+            
+          </form>
+         
+        </main>
+      </div>
+    </div>
+
+    <script src="../../js/utils/campus-hub.js"></script>
+    <script src="../../js/user-profile.js"></script>
+    <script src="../../js/services/load-services.js"></script>
+    <script src="../../js/utils/navigation.js"></script>
+    <script src="../../js/layout/sidebar.js"></script>
+    <script src="../../js/modules/instructor.js"></script>
+  </body>
+</html>

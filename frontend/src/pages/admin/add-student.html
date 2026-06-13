@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Campus Hub — Add New Student</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+        font-family: "Poppins", sans-serif !important;
+      }
+
+      body {
+        background: #f0f2f5;
+        display: flex;
+        height: 100vh;
+        overflow: hidden;
+        font-weight: 400;
+      }
+
+      .sidebar {
+        width: 220px;
+        background: #fff;
+        display: flex;
+        flex-direction: column;
+        border-right: 1px solid #e8e8e8;
+        flex-shrink: 0;
+      }
+
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 20px 20px;
+      }
+
+      .brand-name {
+        font-size: 14px;
+        font-weight: 600;
+        color: #222;
+      }
+
+      nav {
+        flex: 1;
+        padding: 8px 0;
+      }
+
+      .sideBar-item {
+        width: auto;
+        height: 50px;
+        display: flex;
+        align-items: center;
+        justify-content: flex-start;
+        gap: 20px;
+        padding-left: 25px;
+        cursor: pointer;
+        white-space: nowrap;
+      }
+
+      #blue-sideBar {
+        background-color: #36A5C5;
+      }
+
+      #blue-sideBar p {
+        color: white;
+      }
+
+      .sideBar-item p {
+        margin: 1px;
+        color: #666;
+        font-size: 14px;
+      }
+
+      .main {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+      }
+
+      .topbar {
+        background: #fff;
+        border-bottom: 1px solid #e8e8e8;
+        display: flex;
+        align-items: center;
+        padding: 0 24px;
+        height: 60px;
+        gap: 16px;
+      }
+
+      .hamburger {
+        background: none;
+        border: none;
+        cursor: pointer;
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 4px;
+      }
+
+      .hamburger span {
+        width: 20px;
+        height: 2px;
+        background: #555;
+        display: block;
+        border-radius: 2px;
+      }
+
+      .search-bar {
+        display: flex;
+        align-items: center;
+        background: #f5f5f5;
+        border-radius: 20px;
+        padding: 8px 16px;
+        gap: 8px;
+        width: 280px;
+      }
+
+      .search-bar svg {
+        width: 15px;
+        height: 15px;
+        color: #999;
+        flex-shrink: 0;
+      }
+
+      .search-bar input {
+        background: none;
+        border: none;
+        outline: none;
+        font-size: 13px;
+        color: #555;
+        width: 100%;
+      }
+
+      .topbar-right {
+        margin-left: auto;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+
+      .profile {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        cursor: pointer;
+      }
+
+      .avatar {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #f97316, #ef4444);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        overflow: hidden;
+        position: relative;
+      }
+
+      .avatar::before {
+        content: '';
+        position: absolute;
+        width: 14px;
+        height: 14px;
+        background: #fff;
+        border-radius: 50%;
+        top: 7px;
+      }
+
+      .avatar::after {
+        content: '';
+        position: absolute;
+        width: 22px;
+        height: 12px;
+        background: #fff;
+        border-radius: 50% 50% 0 0;
+        bottom: -2px;
+      }
+
+      .profile-meta strong {
+        display: block;
+        font-size: 13px;
+        color: #222;
+        line-height: 1.3;
+      }
+
+      .profile-meta small {
+        font-size: 11px;
+        color: #888;
+      }
+
+      .page {
+        flex: 1;
+        overflow-y: auto;
+        padding: 28px 32px;
+      }
+
+      .page-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 24px;
+      }
+
+      .page-header h1 {
+        font-size: 20px;
+        font-weight: 600;
+        color: #1a1a1a;
+      }
+
+      .actions {
+        display: flex;
+        gap: 10px;
+      }
+
+      .btn {
+        padding: 8px 22px;
+        border-radius: 6px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        border: none;
+        transition: all 0.15s;
+      }
+
+      .btn-light {
+        background: #fff;
+        color: #444;
+        border: 1px solid #ddd;
+      }
+
+      .btn-light:hover {
+        background: #f5f5f5;
+      }
+
+      .btn-primary {
+        background: #3ab5c6;
+        color: #fff;
+      }
+
+      .btn-primary:hover {
+        background: #30a0b0;
+      }
+
+      .form-card {
+        background: #fff;
+        border-radius: 12px;
+        padding: 32px 14px;
+        margin-bottom: 24px;
+      }
+
+      .tab-row {
+        margin-bottom: 0;
+        display: flex;
+        gap: 24px;
+      }
+
+      .tab {
+        display: inline-block;
+        padding: 8px 4px 10px;
+        font-size: 16px;
+        font-weight: 500;
+        color: #999;
+        border-bottom: 2.5px solid transparent;
+        margin-bottom: -1px;
+        cursor: pointer;
+        transition: all 0.2s ease;
+      }
+
+      .tab.active {
+        color: #3ab5c6;
+        font-weight: 600;
+        border-bottom-color: #3ab5c6;
+      }
+
+      .tab-divider {
+        border: none;
+        border-top: 1px solid #eee;
+        margin-bottom: 28px;
+        margin-top: 0;
+      }
+
+      .form-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 24px 32px;
+      }
+
+      .tab-content {
+        display: none;
+      }
+
+      .tab-content.active {
+        display: block;
+      }
+
+      .avatar-block {
+        grid-column: span 2;
+        display: flex;
+        justify-content: flex-start;
+        margin-bottom: 10px;
+      }
+
+      .avatar-wrap {
+        position: relative;
+        width: 130px;
+        height: 130px;
+      }
+
+      .avatar-wrap img {
+        border-radius: 50%;
+        object-fit: cover;
+        border: 2px solid #e0e0e0;
+      }
+
+      .avatar-edit {
+        position: absolute;
+        bottom: 5px;
+        right: 5px;
+        background: #3ab5c6;
+        color: white;
+        width: 32px;
+        height: 32px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+      }
+
+      .field {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+
+      .field-full {
+        grid-column: span 2;
+      }
+
+      .field label {
+        font-size: 15px;
+        color: #333;
+        font-weight: 500;
+      }
+
+      .field input {
+        padding: 11px 14px;
+        border: 1.5px solid #e0e0e0;
+        border-radius: 8px;
+        font-size: 14px;
+        color: #333;
+        outline: none;
+        background: #fff;
+        transition: border-color 0.15s;
+      }
+
+      .field input:focus {
+        border-color: #3ab5c6;
+      }
+
+      .field input::placeholder {
+        color: #b0c4de;
+      }
+
+      .section-title {
+        font-size: 18px;
+        font-weight: 600;
+        color: #222;
+        margin-bottom: 20px;
+      }
+    </style>
+  </head>
+  <body>
+    <aside class="sidebar">
+      <div class="brand">
+        <img src="../../assets/images/1 26.svg" alt="">
+        <span class="brand-name">Campus Hub</span>
+      </div>
+
+      <nav>
+        <div class="sideBar-item">
+            <img src="../../assets/images/dashBoardIcon.svg" alt="">
+            <p>Dashboard</p>
+        </div>
+        <div class="sideBar-item" id="blue-sideBar">
+            <img src="../../assets/images/student_darkIcon.svg" alt="">
+            <p>Student</p>
+        </div>
+        <div class="sideBar-item">
+            <img src="../../assets/images/ICON2.svg" alt="">
+            <p>Instructor</p>
+        </div>
+        <div class="sideBar-item">
+            <img src="../../assets/images/Community_lighIcont.svg" alt="">
+            <p>Community</p>
+        </div>
+        <div class="sideBar-item">
+            <img src="../../assets/images/subject_darkIcon.svg" alt="">
+            <p>Subjects</p>
+        </div>
+        <div class="sideBar-item">
+            <img src="../../assets/images/logOut.svg" alt="">
+            <p>Logout</p>
+        </div>
+      </nav>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button class="hamburger" type="button">
+          <span></span>
+          <span></span>
+          <span></span>
+        </button>
+
+        <div class="search-bar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+          </svg>
+          <input type="text" placeholder="Search" />
+        </div>
+
+        <div class="topbar-right">
+          <div class="profile">
+            
+            <div class="user-info profile-meta">
+              <strong class="user-display-name">Admin</strong>
+              <small class="user-display-role">Admin</small>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <div class="page">
+       <form id="studentForm">
+    <div class="page-header">
+        <h1>Add New Student</h1>
+        <div class="actions">
+            <button class="btn btn-light" id="btnCancel" type="button">Cancel</button>
+            <button class="btn btn-light" id="btnReset" type="button">Reset</button>
+            <button class="btn btn-primary" id="btnSave" type="submit">Save</button>
+        </div>
+    </div>
+
+    <div class="form-card">
+        <div class="form-grid">
+            <div class="field">
+                <label>First Name</label>
+                <input type="text" name="firstName" placeholder="Enter first name" required />
+            </div>
+            <div class="field">
+                <label>Last Name</label>
+                <input type="text" name="lastName" placeholder="Enter last name" required />
+            </div>
+            <div class="field">
+                <label>Student ID (College ID)</label>
+                <input type="text" name="studentId" placeholder="e.g., 2026001" required />
+            </div>
+            <div class="field">
+                <label>Email</label>
+                <input type="email" name="email" placeholder="user@example.com" required />
+            </div>
+            <div class="field">
+        <label>Department</label>
+        <input type="text" name="department" placeholder="e.g., Computer Science" required />
+    </div>
+           
+            <div class="field">
+                <label>Join Date Year</label>
+                <input type="number" name="joinDateYear" placeholder="e.g., 2026" required />
+            </div>
+        </div>
+    </div>
+</form>
+      </div>
+    </div>
+
+    <script>
+      function switchTab(tabId) {
+        document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+        event.currentTarget.classList.add('active');
+
+        document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+        document.getElementById(tabId).classList.add('active');
+      }
+    </script>
+    <script>
+      const mySubjects = [
+    "Programming 1", 
+    "Data Structures", 
+    "Database", 
+    "Algorithms", 
+    "Web Development", 
+    "Software Engineering",
+    "Operating Systems",
+    "Computer Networks"
+  ];
+
+  const container = document.getElementById('subjects-container');
+  
+  container.innerHTML = mySubjects.map(subject => `
+    <label style="display: flex; align-items: center; padding: 10px; background: #fff; border: 1.5px solid #e0e0e0; border-radius: 6px; cursor: pointer; transition: 0.2s;">
+      <input type="checkbox" name="subject" value="${subject}" style="margin-right: 8px;">
+      <span style="font-size: 14px; font-weight: 500; color: #333;">${subject}</span>
+    </label>
+  `).join('');
+    </script>
+
+    <script src="../../js/utils/campus-hub.js"></script>
+    <script src="../../js/user-profile.js"></script>
+    <script src="../../js/services/load-services.js"></script>
+    <script src="../../js/layout/sidebar.js"></script>
+    <script src="../../js/modules/admin/student-add.js"></script>
+  </body>
+</html>
