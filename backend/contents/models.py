@@ -17,6 +17,17 @@ class Material(models.Model):
     TYPE_PDF = "pdf"
     TYPE_CHOICES = [(TYPE_PDF, "PDF")]
 
+    STATUS_PENDING = "pending"
+    STATUS_INDEXING = "indexing"
+    STATUS_COMPLETED = "completed"
+    STATUS_FAILED = "failed"
+    INDEXING_STATUS_CHOICES = [
+        (STATUS_PENDING, "Pending"),
+        (STATUS_INDEXING, "Indexing"),
+        (STATUS_COMPLETED, "Completed"),
+        (STATUS_FAILED, "Failed"),
+    ]
+
     course = models.ForeignKey(
         "courses.Course",
         on_delete=models.CASCADE,
@@ -42,6 +53,16 @@ class Material(models.Model):
         blank=True,
     )
     size_bytes = models.BigIntegerField(default=0, editable=False)
+    
+    # AI Indexing Tracking
+    indexing_status = models.CharField(
+        max_length=20,
+        choices=INDEXING_STATUS_CHOICES,
+        default=STATUS_PENDING,
+    )
+    indexing_error = models.TextField(null=True, blank=True)
+    indexed_at = models.DateTimeField(null=True, blank=True)
+    
     uploaded_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

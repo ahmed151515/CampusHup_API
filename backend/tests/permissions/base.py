@@ -10,50 +10,88 @@ from quiz.models import Quiz, Question
 from attendances.models import Attendance
 from contents.models import Material
 
+
 class BasePermissionTestCase(TestCase):
     def setUp(self):
         self.client = APIClient()
-        
+
         # 1. Department
         self.department = Department.objects.create(name="Computer Science", code="CS")
 
         # 2. Admin User
         self.admin_user = User.objects.create_user(
-            email="admin@example.com", password="pass", college_id="ADMIN1", role="admin", is_staff=True, department=self.department
+            email="admin@example.com",
+            password="pass",
+            college_id="ADMIN1",
+            role="admin",
+            is_staff=True,
+            department=self.department,
         )
 
         # 3. Courses
         self.course1 = Course.objects.create(
-            course_code="CS101", course_name="Intro to CS", credit_hours=3, department=self.department, semester=1
+            course_code="CS101",
+            course_name="Intro to CS",
+            credit_hours=3,
+            department=self.department,
+            semester=1,
         )
         self.course2 = Course.objects.create(
-            course_code="CS102", course_name="Data Structures", credit_hours=3, department=self.department, semester=2
+            course_code="CS102",
+            course_name="Data Structures",
+            credit_hours=3,
+            department=self.department,
+            semester=2,
         )
 
         # 4. Faculty
         self.faculty1_user = User.objects.create_user(
-            email="f1@example.com", password="pass", college_id="F1", role="faculty", department=self.department
+            email="f1@example.com",
+            password="pass",
+            college_id="F1",
+            role="faculty",
+            department=self.department,
         )
         self.faculty1 = FacultyProfile.objects.create(user=self.faculty1_user)
-        CourseFaculty.objects.create(course=self.course1, faculty=self.faculty1, role="lecturer")
+        CourseFaculty.objects.create(
+            course=self.course1, faculty=self.faculty1, role="lecturer"
+        )
 
         self.faculty2_user = User.objects.create_user(
-            email="f2@example.com", password="pass", college_id="F2", role="faculty", department=self.department
+            email="f2@example.com",
+            password="pass",
+            college_id="F2",
+            role="faculty",
+            department=self.department,
         )
         self.faculty2 = FacultyProfile.objects.create(user=self.faculty2_user)
-        CourseFaculty.objects.create(course=self.course2, faculty=self.faculty2, role="lecturer")
+        CourseFaculty.objects.create(
+            course=self.course2, faculty=self.faculty2, role="lecturer"
+        )
 
         # 5. Students
         self.student1_user = User.objects.create_user(
-            email="s1@example.com", password="pass", college_id="S1", role="student", department=self.department
+            email="s1@example.com",
+            password="pass",
+            college_id="S1",
+            role="student",
+            department=self.department,
         )
-        self.student1 = StudentProfile.objects.create(user=self.student1_user, join_date_year=2024)
+        self.student1 = StudentProfile.objects.create(
+            user=self.student1_user, join_date_year=2024
+        )
         Enrollment.objects.create(course=self.course1, student=self.student1)
 
         self.student2_user = User.objects.create_user(
-            email="s2@example.com", password="pass", college_id="S2", role="student", department=self.department
+            email="s2@example.com",
+            password="pass",
+            college_id="S2",
+            role="student",
+            department=self.department,
         )
-        self.student2 = StudentProfile.objects.create(user=self.student2_user, join_date_year=2024)
+        self.student2 = StudentProfile.objects.create(
+            user=self.student2_user, join_date_year=2024
+        )
         Enrollment.objects.create(course=self.course2, student=self.student2)
 
         # 6. Resources for Course 1
@@ -63,13 +101,11 @@ class BasePermissionTestCase(TestCase):
             title="Assignment 1",
             description="Test assignment",
             due_date=timezone.now() + datetime.timedelta(days=10),
-            max_grade=10.0
+            max_grade=10.0,
         )
-        
+
         self.attendance1 = Attendance.objects.create(
-            course=self.course1,
-            student=self.student1,
-            is_present=True
+            course=self.course1, student=self.student1, is_present=True
         )
 
         # Helper clients

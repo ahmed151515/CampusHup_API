@@ -5,3 +5,6 @@ class ContentsConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "contents"
     verbose_name = "Course Contents"
+
+    def ready(self):
+        import contents.signals

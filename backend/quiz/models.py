@@ -261,6 +261,15 @@ class QuizSubmission(models.Model):
 
 
 class SubmissionAnswer(models.Model):
+    STATUS_PENDING = "pending"
+    STATUS_GRADED = "graded"
+    STATUS_FAILED = "failed"
+    GRADING_STATUS_CHOICES = [
+        (STATUS_PENDING, "Pending"),
+        (STATUS_GRADED, "Graded"),
+        (STATUS_FAILED, "Failed"),
+    ]
+
     submission = models.ForeignKey(
         QuizSubmission,
         on_delete=models.CASCADE,
@@ -275,6 +284,16 @@ class SubmissionAnswer(models.Model):
     text_answer = models.TextField(blank=True)
     score = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     feedback = models.TextField(blank=True)
+    referenced_sources = models.JSONField(null=True, blank=True, help_text="AI graded referenced sources")
+    
+    # AI Grading Tracking
+    grading_status = models.CharField(
+        max_length=20,
+        choices=GRADING_STATUS_CHOICES,
+        default=STATUS_PENDING,
+    )
+    grading_error = models.TextField(null=True, blank=True)
+    
     graded_by = models.ForeignKey(
         "accounts.FacultyProfile",
         on_delete=models.SET_NULL,
