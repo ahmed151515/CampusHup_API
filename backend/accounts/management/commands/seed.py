@@ -8,8 +8,16 @@ from accounts.models import Department, User
 # ---------------------------------------------------------------------------
 
 DEPARTMENTS = [
-    {"name": "Staff Administration", "code": "05", "description": "Administrative staff"},
-    {"name": "Computer Science", "code": "03", "description": "Computer Science Department"},
+    {
+        "name": "Staff Administration",
+        "code": "05",
+        "description": "Administrative staff",
+    },
+    {
+        "name": "Computer Science",
+        "code": "03",
+        "description": "Computer Science Department",
+    },
     {"name": "Mathematics", "code": "04", "description": "Mathematics Department"},
     {"name": "Engineering", "code": "02", "description": "Engineering Department"},
 ]
@@ -112,16 +120,27 @@ class Command(BaseCommand):
             self.stdout.write(self.style.MIGRATE_HEADING("\n=== Seeding Quizzes ==="))
             call_command("seed_quiz")
 
-            self.stdout.write(self.style.MIGRATE_HEADING("\n=== Seeding Assignments ==="))
+            self.stdout.write(
+                self.style.MIGRATE_HEADING("\n=== Seeding Assignments ===")
+            )
             call_command("seed_assignments")
 
-            self.stdout.write(self.style.MIGRATE_HEADING("\n=== Seeding Attendance ==="))
+            self.stdout.write(
+                self.style.MIGRATE_HEADING("\n=== Seeding Attendance ===")
+            )
             call_command("seed_attendances")
 
-            self.stdout.write(self.style.MIGRATE_HEADING("\n=== Seeding Chat / Communication ==="))
+            self.stdout.write(
+                self.style.MIGRATE_HEADING("\n=== Seeding Chat / Communication ===")
+            )
             call_command("seed_communication")
 
-        self.stdout.write(self.style.SUCCESS("\n[DONE] All seed operations completed successfully!\n"))
+            self.stdout.write(self.style.MIGRATE_HEADING("\n=== Seeding Contents ==="))
+            call_command("seed_contents")
+
+        self.stdout.write(
+            self.style.SUCCESS("\n[DONE] All seed operations completed successfully!\n")
+        )
 
     # ------------------------------------------------------------------
     # Seeder methods
@@ -132,18 +151,30 @@ class Command(BaseCommand):
             try:
                 data = dict(data)  # shallow copy so pop does not mutate constant
                 User.objects.create_student(data)
-                self.stdout.write(self.style.SUCCESS(f"  Student created: {data.get('college_id')}"))
+                self.stdout.write(
+                    self.style.SUCCESS(f"  Student created: {data.get('college_id')}")
+                )
             except Exception as e:
-                self.stdout.write(self.style.WARNING(f"  Student skip ({data.get('college_id')}): {e}"))
+                self.stdout.write(
+                    self.style.WARNING(
+                        f"  Student skip ({data.get('college_id')}): {e}"
+                    )
+                )
 
     def seed_faculty(self):
         for data in FACULTY:
             try:
                 data = dict(data)
                 User.objects.create_faculty(data)
-                self.stdout.write(self.style.SUCCESS(f"  Faculty created: {data.get('college_id')}"))
+                self.stdout.write(
+                    self.style.SUCCESS(f"  Faculty created: {data.get('college_id')}")
+                )
             except Exception as e:
-                self.stdout.write(self.style.WARNING(f"  Faculty skip ({data.get('college_id')}): {e}"))
+                self.stdout.write(
+                    self.style.WARNING(
+                        f"  Faculty skip ({data.get('college_id')}): {e}"
+                    )
+                )
 
     def seed_admin(self):
         data = {
@@ -155,16 +186,26 @@ class Command(BaseCommand):
         }
         try:
             User.objects.create_superuser(**data)
-            self.stdout.write(self.style.SUCCESS(f"  Admin created: {data['college_id']}"))
+            self.stdout.write(
+                self.style.SUCCESS(f"  Admin created: {data['college_id']}")
+            )
         except Exception as e:
             self.stdout.write(self.style.WARNING(f"  Admin skip: {e}"))
 
     def seed_departments(self, is_dev: bool):
-        dept_list = DEPARTMENTS if is_dev else [DEPARTMENTS[0]]  # always seed staff dept
+        dept_list = (
+            DEPARTMENTS if is_dev else [DEPARTMENTS[0]]
+        )  # always seed staff dept
         for d in dept_list:
             try:
                 dept = Department(**d)
                 dept.save()
-                self.stdout.write(self.style.SUCCESS(f"  Department created: {d['code']} — {d['name']}"))
+                self.stdout.write(
+                    self.style.SUCCESS(
+                        f"  Department created: {d['code']} — {d['name']}"
+                    )
+                )
             except Exception as e:
-                self.stdout.write(self.style.WARNING(f"  Department skip ({d['code']}): {e}"))
+                self.stdout.write(
+                    self.style.WARNING(f"  Department skip ({d['code']}): {e}")
+                )

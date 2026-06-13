@@ -31,7 +31,7 @@ class TestCourseToChatGroupSignal:
 
     def test_creating_course_auto_creates_chat_group(self, department, admin_user):
         course = Course.objects.create(
-            course_code="SIG101",
+            course_code="sig101",
             course_name="Signals Test",
             credit_hours=3,
             department=department,
@@ -42,7 +42,7 @@ class TestCourseToChatGroupSignal:
 
     def test_chat_group_has_correct_course_reference(self, department, admin_user):
         course = Course.objects.create(
-            course_code="SIG102",
+            course_code="sig102",
             course_name="Signals Ref Test",
             credit_hours=3,
             department=department,
@@ -62,7 +62,7 @@ class TestCourseToChatGroupSignal:
         self, department, admin_user
     ):
         c1 = Course.objects.create(
-            course_code="AA201",
+            course_code="aa201",
             course_name="Course AA",
             credit_hours=3,
             department=department,
@@ -70,7 +70,7 @@ class TestCourseToChatGroupSignal:
             created_by=admin_user,
         )
         c2 = Course.objects.create(
-            course_code="BB201",
+            course_code="bb201",
             course_name="Course BB",
             credit_hours=3,
             department=department,
@@ -214,7 +214,7 @@ class TestSignalsCombinedScenarios:
         self, db, department, admin_user, student_user
     ):
         c1 = Course.objects.create(
-            course_code="CC301",
+            course_code="cc301",
             course_name="Course C",
             credit_hours=3,
             department=department,
@@ -222,7 +222,7 @@ class TestSignalsCombinedScenarios:
             created_by=admin_user,
         )
         c2 = Course.objects.create(
-            course_code="DD301",
+            course_code="dd301",
             course_name="Course D",
             credit_hours=3,
             department=department,

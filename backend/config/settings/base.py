@@ -147,11 +147,12 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
-
+MEDIA_URL = "/materials/"
+MEDIA_ROOT = BASE_DIR / "materials"
 REST_FRAMEWORK = {
     "DEFAULT_VERSIONING_CLASS": "rest_framework.versioning.NamespaceVersioning",
     "DEFAULT_VERSION": "v1",
-    "ALLOWED_VERSIONS": ["v1"],
+    "ALLOWED_VERSIONS": ["v1", "v2"],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "DEFAULT_AUTHENTICATION_CLASSES": (
         "rest_framework_simplejwt.authentication.JWTAuthentication",
@@ -174,6 +175,7 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "Campus Hub API",
     "DESCRIPTION": "Campus Hub Backend API",
     "VERSION": "1.0.0",
+    "DEFAULT_GENERATOR_CLASS": "config.swagger.AllVersionsSchemaGenerator",
     "SERVERS": [
         {"url": "http://127.0.0.1:8000", "description": "Development"},
     ],

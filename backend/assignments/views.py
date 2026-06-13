@@ -338,17 +338,32 @@ class SubmissionViewSet(viewsets.ModelViewSet):
     # ------------------------------------------------------------------
 
     def get_queryset(self):
-        assignment_pk = self.kwargs["assignment_pk"]
+        assignment = self._get_assignment()
         user = self.request.user
         role = getattr(user, "role", None)
 
         qs = Submission.objects.filter(
-            assignment_id=assignment_pk
+            assignment=assignment
         ).select_related("assignment", "student")
 
         # Students only see their own submissions.
         if role == "student" and hasattr(user, "student_profile"):
             qs = qs.filter(student=user.student_profile)
+        # Faculty only see submissions if they are assigned to the course.
+        elif role == "faculty" and hasattr(user, "faculty_profile"):
+            from courses.models import CourseFaculty
+            if not CourseFaculty.objects.filter(
+                course_id=assignment.course_id,
+                faculty=user.faculty_profile,
+            ).exists():
+                from rest_framework.exceptions import PermissionDenied
+                raise PermissionDenied("You are not assigned to this course.")
+        elif getattr(user, "is_staff", False):
+            # Allow admins full access
+            pass
+        else:
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied("You do not have permission to view these submissions.")
 
         return qs.order_by("-submitted_at")
 

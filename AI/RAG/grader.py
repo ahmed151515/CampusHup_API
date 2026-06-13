@@ -1,10 +1,22 @@
 import os
+import sys
+from pathlib import Path
+
+if hasattr(sys.stdout, 'reconfigure'):
+    sys.stdout.reconfigure(encoding='utf-8')
+
+# Add project root to sys.path so direct execution works without ImportErrors
+if __name__ == "__main__":
+    project_root = str(Path(__file__).resolve().parent.parent.parent)
+    if project_root not in sys.path:
+        sys.path.insert(0, project_root)
+
 import json
 from pydantic import BaseModel, Field
 from typing import List
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_core.prompts import ChatPromptTemplate
-from .searcher import search_course_material  # Importing your IndexFlatL2 search module
+from AI.RAG.searcher import search_course_material  # Importing your IndexFlatL2 search module
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -17,34 +29,32 @@ class EvaluationSchema(BaseModel):
     referenced_sources: List[str] = Field(description="List of exact document names and slide numbers used as evidence for the grading decision (e.g., ['Chapter-3-1.pdf - Slide 12']).")
     student_feedback: str = Field(description="Constructive advice telling the student how to fix their mistakes, explicitly naming which document name and slide number they need to review.")
 
-def grader(question: str, student_answer: str, max_grade: float = 10.0):
+def grader(question: str, student_answer: str, course_id: int, max_grade: float = 10.0):
     """
     Campus Hub Grading Core.
-    Queries the exact-matching FAISS index for professor material,
+    Queries the Supabase pgvector index for professor material for the specific course,
     packages the context (including filename and slide), and uses Gemini to output a structured JSON evaluation.
     """
     if not os.getenv("GEMINI_API_KEY"):
         return {"status": "error", "message": "GEMINI_API_KEY environment variable is missing."}
 
-    # 2. Retrieve relevant slides using your IndexFlatL2 searcher (Top 3 chunks)
-    search_results = search_course_material(question, k=3)
+    # 2. Retrieve relevant slides using Supabase searcher (Top 3 chunks)
+    search_results = search_course_material(question, course_id=course_id, k=3)
     
     if not search_results:
         return {"status": "error", "message": "Could not find relevant course material to evaluate this question."}
     
     # 3. UPDATED CONTEXT EXTRACTOR: Pulling both the file source name AND the page number
     context_blocks = []
-    for doc, score in search_results:
-        page_num = doc.metadata.get("page", 0) + 1  # Standardize 0-indexed slide numbers to 1-indexed
+    for match in search_results:
+        page_num = match.get("page_number", 0)
+        file_name = match.get("file_name", "Unknown_Document")
+        chunk_text = match.get("chunk_text", "")
         
-        # doc.metadata.get("source") gives the full path (e.g., "materials/Chapter-3-1.pdf")
-        # os.path.basename cleans it up to just the file name (e.g., "Chapter-3-1.pdf")
-        raw_source = doc.metadata.get("source", "Unknown_Document")
-        file_name = os.path.basename(raw_source)
-        
-        context_blocks.append(f"[Document: {file_name} | Slide Page {page_num}]: {doc.page_content}")
+        context_blocks.append(f"[Document: {file_name} | Slide Page {page_num}]: {chunk_text}")
     
     formatted_context = "\n\n".join(context_blocks)
+
 
     # 4. Initialize Gemini 
     llm = ChatGoogleGenerativeAI(
@@ -93,21 +103,25 @@ def grader(question: str, student_answer: str, max_grade: float = 10.0):
     except Exception as e:
         return {"status": "error", "message": f"Gemini evaluation failed: {str(e)}"}
 
-# # --- Local Verification Test ---
-# if __name__ == "__main__":
-#     # Test question based on the "Transparency Overview" slide found in your actual Chapter-3-1 presentation
-#     test_q = "What is transparency in distributed systems and what are its dimensions?"
+# --- Local Verification Test ---
+if __name__ == "__main__":
+    # Test question based on the "Transparency Overview" slide found in your actual Chapter-3-1 presentation
+    test_q = "What is transparency in distributed systems and what are its dimensions?"
     
-#     # Let's mock up a student answer that is slightly weak (names the concept but misses mentioning specific dimensions)
-#     test_a = "Transparency hides the internal distribution details of components from users so it looks like a single unified system, making it simpler to interact with."
+    # Let's mock up a student answer that is slightly weak (names the concept but misses mentioning specific dimensions)
+    test_a = "Transparency hides the internal distribution details of components from users so it looks like a single unified system, making it simpler to interact with."
     
-#     # Execute grading pipeline
-#     result = grader(test_q, test_a, max_grade=10.0)
+    # Execute grading pipeline
+    result = grader(test_q, test_a, course_id=1, max_grade=10.0)
     
-#     print("\n================ FINAL CAMPUS HUB PAYLOAD ================")
-#     if result["status"] == "success":
-#         # Dump the Pydantic data out to a pretty-printed dictionary format
-#         print(json.dumps(result["data"].model_dump(), indent=4)) # type: ignore
-#     else:
-#         print(result)
-#     print("==========================================================")
+    print("\n================ FINAL CAMPUS HUB PAYLOAD ================")
+    if result["status"] == "success":
+        # Dump the Pydantic data out to a pretty-printed dictionary format
+        try:
+            print(json.dumps(result["data"].model_dump(), indent=4)) # type: ignore
+        except AttributeError:
+            # Fallback if result["data"] is already a dict
+            print(json.dumps(result["data"], indent=4))
+    else:
+        print(result)
+    print("==========================================================")

@@ -40,7 +40,7 @@ from courses.models import Course, CourseFaculty, Enrollment, Timetable
 # ---------------------------------------------------------------------------
 
 
-def make_course(admin, dept, course_code: str = "CS101") -> Course:
+def make_course(admin, dept, course_code: str = "cs101") -> Course:
     """Create and return a Course."""
     return Course.objects.create(
         created_by=admin,
@@ -83,8 +83,8 @@ class CourseListTests(APITestCase):
         self.admin = make_admin()
         self.faculty = make_faculty("DR001")
         self.student = make_student("202601001")
-        self.course = make_course(self.admin, self.dept, "CS101")
-        self.course2 = make_course(self.admin, self.dept, "CS201")
+        self.course = make_course(self.admin, self.dept, "cs101")
+        self.course2 = make_course(self.admin, self.dept, "cs201")
         self.list_url = reverse("v1:course-list")
 
     # ---- authenticated users → 200 ----
@@ -144,7 +144,7 @@ class CourseCreateTests(APITestCase):
         self.student = make_student("202601002")
         self.list_url = reverse("v1:course-list")
         self.valid_payload = {
-            "course_code": "CS999",
+            "course_code": "cs999",
             "course_name": "Test Course",
             "description": "A test course.",
             "credit_hours": 3,
@@ -240,7 +240,7 @@ class CourseCreateTests(APITestCase):
 class CourseRetrieveTests(APITestCase):
     """Tests for GET /api/v1/courses/{course_code}/"""
 
-    COURSE_CODE = "CS110"
+    COURSE_CODE = "cs110"
 
     def setUp(self):
         self.dept = make_department()
@@ -303,7 +303,7 @@ class CourseRetrieveTests(APITestCase):
 class CourseUpdateTests(APITestCase):
     """Tests for PUT/PATCH /api/v1/courses/{course_code}/"""
 
-    COURSE_CODE = "CS120"
+    COURSE_CODE = "cs120"
 
     def setUp(self):
         self.dept = make_department()
@@ -399,7 +399,7 @@ class CourseUpdateTests(APITestCase):
 class CourseDeleteTests(APITestCase):
     """Tests for DELETE /api/v1/courses/{course_code}/"""
 
-    COURSE_CODE = "CS130"
+    COURSE_CODE = "cs130"
 
     def setUp(self):
         self.dept = make_department()
@@ -454,10 +454,11 @@ class CourseModelTests(APITestCase):
     def setUp(self):
         self.dept = make_department()
         self.admin = make_admin()
-        self.course = make_course(self.admin, self.dept, "CS140")
+        self.course = make_course(self.admin, self.dept, "cs140")
 
     def test_str_representation(self):
-        self.assertEqual(str(self.course), "CS140 - Intro to CS")
+        # Task 7: course_code is normalized to lowercase on save
+        self.assertEqual(str(self.course), "cs140 - Intro to CS")
 
     def test_course_code_is_primary_key(self):
         self.assertEqual(self.course._meta.pk.name, "course_code")
@@ -507,7 +508,7 @@ class CourseFacultyModelTests(APITestCase):
         self.dept = make_department()
         self.admin = make_admin()
         self.faculty = make_faculty("DR006")
-        self.course = make_course(self.admin, self.dept, "CS150")
+        self.course = make_course(self.admin, self.dept, "cs150")
 
     def test_str_representation(self):
         cf = assign_faculty(self.course, self.faculty, role="lecturer")
@@ -545,7 +546,7 @@ class EnrollmentModelTests(APITestCase):
         self.dept = make_department()
         self.admin = make_admin()
         self.student = make_student("202601006")
-        self.course = make_course(self.admin, self.dept, "CS160")
+        self.course = make_course(self.admin, self.dept, "cs160")
 
     def test_str_representation(self):
         enrollment = enroll_student(self.course, self.student)
@@ -568,6 +569,33 @@ class EnrollmentModelTests(APITestCase):
         enrollment = enroll_student(self.course, self.student)
         self.assertIsNone(enrollment.grade)
 
+    def test_clean_blocks_missing_prerequisite(self):
+        prerequisite = make_course(self.admin, self.dept, "cs161")
+        self.course.prerequisites.add(prerequisite)
+        enrollment = Enrollment(
+            course=self.course,
+            student=self.student.student_profile,
+        )
+        with self.assertRaises(ValidationError) as exc:
+            enrollment.clean()
+        self.assertIn("course", exc.exception.message_dict)
+        self.assertIn("Missing prerequisite: cs161", exc.exception.message_dict["course"])
+
+    def test_clean_allows_completed_prerequisite(self):
+        prerequisite = make_course(self.admin, self.dept, "cs162")
+        self.course.prerequisites.add(prerequisite)
+        Enrollment.objects.create(
+            course=prerequisite,
+            student=self.student.student_profile,
+            status="completed",
+            grade=85,
+        )
+        enrollment = Enrollment(
+            course=self.course,
+            student=self.student.student_profile,
+        )
+        enrollment.clean()
+
 
 # ---------------------------------------------------------------------------
 # TimetableModelTests  –  model-layer unit tests
@@ -581,7 +609,7 @@ class TimetableModelTests(APITestCase):
         self.dept = make_department()
         self.admin = make_admin()
         self.faculty = make_faculty("DR008")
-        self.course = make_course(self.admin, self.dept, "CS170")
+        self.course = make_course(self.admin, self.dept, "cs170")
 
     def _make_timetable(self, day: str = "Mon") -> Timetable:
         return Timetable.objects.create(
@@ -618,12 +646,12 @@ class CourseActionTests(APITestCase):
         self.admin = make_admin()
         self.faculty_user = make_faculty("DR_TEST_01")
         self.student_user = make_student("ST_TEST_01")
-        self.course = make_course(self.admin, self.dept, "CS301")
+        self.course = make_course(self.admin, self.dept, "cs301")
         
-        self.enroll_url = reverse("v1:course-enroll-student", kwargs={"course_code": "CS301"})
-        self.list_enrollments_url = reverse("v1:course-list-enrollments", kwargs={"course_code": "CS301"})
-        self.assign_faculty_url = reverse("v1:course-assign-faculty", kwargs={"course_code": "CS301"})
-        self.list_faculty_url = reverse("v1:course-list-faculty", kwargs={"course_code": "CS301"})
+        self.enroll_url = reverse("v1:course-enroll-student", kwargs={"course_code": "cs301"})
+        self.list_enrollments_url = reverse("v1:course-list-enrollments", kwargs={"course_code": "cs301"})
+        self.assign_faculty_url = reverse("v1:course-assign-faculty", kwargs={"course_code": "cs301"})
+        self.list_faculty_url = reverse("v1:course-list-faculty", kwargs={"course_code": "cs301"})
 
     # ---- Enrollment Tests ----
 

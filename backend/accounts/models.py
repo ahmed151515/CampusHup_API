@@ -1,7 +1,39 @@
 from __future__ import annotations
+from decimal import Decimal
 from django.contrib.auth.models import AbstractUser
 from django.db import models
 from .managers import UserManager
+
+
+# ---------------------------------------------------------------------------
+# GPA conversion table (Task 1)
+# ---------------------------------------------------------------------------
+
+GRADE_TO_GPA_SCALE = [
+    (95, 100, 4.0),
+    (90, 94,  3.7),
+    (85, 89,  3.3),
+    (80, 84,  3.0),
+    (75, 79,  2.7),
+    (70, 74,  2.3),
+    (65, 69,  2.0),
+    (60, 64,  1.7),
+    (55, 59,  1.3),
+    (50, 54,  1.0),
+    (0,  49,  0.0),
+]
+
+
+def grade_to_gpa_points(score: int) -> float:
+    """Convert a numeric grade (0–100) to GPA points using GRADE_TO_GPA_SCALE.
+
+    Raises ValueError if *score* is outside the valid 0–100 range.
+    """
+    if not (0 <= score <= 100):
+        raise ValueError(f"Score {score} is outside the valid range 0\u2013100.")
+    for min_score, max_score, points in GRADE_TO_GPA_SCALE:
+        if min_score <= score <= max_score:
+            return points
 
 
 class Department(models.Model):
@@ -80,6 +112,39 @@ class StudentProfile(models.Model):
 
     def __str__(self):
         return f"StudentProfile({self.user.college_id})"
+
+    def refresh_gpa(self) -> None:
+        """Recalculate this student's weighted GPA from completed enrollments.
+
+        Only enrollments with status='completed' AND a non-null numeric grade
+        are included.  Saves only the `gpa` field to avoid overwriting other
+        concurrent updates.
+
+        Task 3 — plan.md § Task 3.  Additive only; no v1 code calls this yet.
+        """
+        from courses.models import Enrollment  # local import to avoid circular
+
+        completed = Enrollment.objects.filter(
+            student=self,
+            status="completed",
+            grade__isnull=False,
+        ).select_related("course")
+
+        total_points = 0.0
+        total_credits = 0
+
+        for enrollment in completed:
+            points = grade_to_gpa_points(enrollment.grade)
+            credits = enrollment.course.credit_hours
+            total_points += points * credits
+            total_credits += credits
+
+        if total_credits == 0:
+            self.gpa = Decimal("0.00")
+        else:
+            self.gpa = Decimal(str(round(total_points / total_credits, 2)))
+
+        self.save(update_fields=["gpa"])
 
 
 class FacultyProfile(models.Model):

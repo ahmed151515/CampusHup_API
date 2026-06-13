@@ -1,29 +1,25 @@
-from langchain_ollama import OllamaEmbeddings
-from langchain_community.vectorstores import FAISS
+import os
+from sentence_transformers import SentenceTransformer
+from AI.vector_store import search_chunks
 
-# Initialize the exact same embedding model used during ingestion
-embedding_model = OllamaEmbeddings(model="all-minilm:33m")
+# Initialize the exact same local embedding model used during ingestion
+embedding_model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
 
-def search_course_material(query: str, k: int = 3, db_path="faiss_campus_hub_index"):
+def search_course_material(query: str, course_id: int, k: int = 3):
     """
-    Loads the local FAISS IndexFlatL2 store and searches for the top 'k' 
-    most relevant chunks matching the student's question.
+    Searches Supabase pgvector for the top 'k' most relevant chunks 
+    matching the student's question within the specific course.
     """
     try:
-        # 1. Load the index from your local folder
-        # (allow_dangerous_deserialization is required to load local pickle/FAISS files safely)
-        vector_db = FAISS.load_local(
-            db_path, 
-            embedding_model, 
-            allow_dangerous_deserialization=True
-        )
+        # 1. Embed the search query locally
+        query_embedding = embedding_model.encode(query, normalize_embeddings=True).tolist()
+
         
-        # 2. Perform the exact similarity search
-        # similarity_search_with_score returns a tuple: (Document, L2_Distance_Score)
-        # Note: With L2 distance, a LOWER score means the text is CLOSER/more similar!
-        results_with_scores = vector_db.similarity_search_with_score(query, k=k)
+        # 2. Perform the exact similarity search via Supabase RPC
+        matches = search_chunks(course_id=course_id, query_embedding=query_embedding, top_k=k)
         
-        return results_with_scores
+        # Return format matched to what grader expects
+        return matches
 
     except Exception as e:
         print(f"Error loading or searching vector database: {e}")
@@ -31,16 +27,16 @@ def search_course_material(query: str, k: int = 3, db_path="faiss_campus_hub_ind
 
 # # --- Local Verification Test ---
 # if __name__ == "__main__":
-#     # Let's test it using a topic explicitly found in your uploaded index.pkl file!
+#     # Let's test it using a topic explicitly found in your uploaded materials!
 #     test_query = "What is replication transparency?"
-#     # test_query = "What is a distributed system?"
-    
+#     
 #     print(f"Searching for: '{test_query}'...")
-#     matches = search_course_material(test_query, k=2)
-    
+#     matches = search_course_material(test_query, course_id=1, k=2)
+#     
 #     print("\n================ DETECTED MATCHES ================")
-#     for i, (doc, score) in enumerate(matches):
-#         page_num = doc.metadata.get("page", 0) + 1  # 0-indexed to 1-indexed for humans
-#         print(f"\n🎯 Match {i+1} | (Slide Page {page_num}) | [L2 Distance Score: {score:.4f}]")
-#         print(f"Content snippet: {doc.page_content[:250]}...")
-#     print("==================================================")
+#     for i, match in enumerate(matches):
+#         page_num = match.get("page_number")
+#         score = match.get("similarity", 0.0)
+#         print(f"\n🎯 Match {i+1} | (Slide Page {page_num}) | [Cosine Similarity: {score:.4f}]")
+#         print(f"Content snippet: {match.get('chunk_text', '')[:250]}...")
+#     print("==================================================")

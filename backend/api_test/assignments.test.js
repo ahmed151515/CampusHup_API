@@ -88,6 +88,22 @@ export async function run(ctx) {
     record("GET /assignments/999999/ → 404", res.status, 404, body);
   }
 
+  // PUT (faculty)
+  if (ctx.assignmentId) {
+    const form = new FormData();
+    form.append("title",       "PUT Title");
+    form.append("description", "PUT by test");
+    form.append("due_date",    FUTURE_DATE);
+    form.append("max_grade",   "95");
+    const res  = await fetch(`${BASE_URL}/api/v1/${cc}/assignments/${ctx.assignmentId}/`, {
+      method:  "PUT",
+      headers: multipartAuthHeaders(ctx.facultyTokens.access),
+      body:    form,
+    });
+    const body = await parseBody(res);
+    record(`PUT /assignments/${ctx.assignmentId}/`, res.status, 200, body);
+  }
+
   // PATCH (faculty)
   if (ctx.assignmentId) {
     const form = new FormData();

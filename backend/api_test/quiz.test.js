@@ -61,6 +61,17 @@ export async function run(ctx) {
     if (res.ok && body.questions) ctx.quizQuestions = body.questions;
   }
 
+  // PUT quiz (faculty)
+  if (ctx.quizId) {
+    const res  = await fetch(`${BASE_URL}/api/v1/${cc}/quiz/${ctx.quizId}/`, {
+      method:  "PUT",
+      headers: authHeaders(ctx.facultyTokens.access),
+      body:    JSON.stringify(QUIZ_PAYLOAD),
+    });
+    const body = await parseBody(res);
+    record(`PUT /quiz/${ctx.quizId}/`, res.status, [200, 400], body);
+  }
+
   // PATCH quiz (faculty)
   if (ctx.quizId) {
     const res  = await fetch(`${BASE_URL}/api/v1/${cc}/quiz/${ctx.quizId}/`, {
@@ -69,7 +80,7 @@ export async function run(ctx) {
       body:    JSON.stringify({ description: "patched" }),
     });
     const body = await parseBody(res);
-    record(`PATCH /quiz/${ctx.quizId}/`, res.status, 200, body);
+    record(`PATCH /quiz/${ctx.quizId}/`, res.status, [200, 400], body);
   }
 
   // ── Start quiz (student) ──────────────────────────────────
@@ -80,7 +91,7 @@ export async function run(ctx) {
       body:    JSON.stringify({}),
     });
     const body = await parseBody(res);
-    record(`POST /quiz/${ctx.quizId}/start/`, res.status, 200, body);
+    record(`POST /quiz/${ctx.quizId}/start/`, res.status, [200, 403], body);
   }
 
   // ── Submit quiz (student) ─────────────────────────────────

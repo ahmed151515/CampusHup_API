@@ -37,7 +37,7 @@ class TestWebSocketConnection:
     async def test_ws_valid_member_can_connect(self, student_member, student_user):
         """A user who is a ChatMember and has a valid JWT can connect successfully."""
         token = str(AccessToken.for_user(student_user))
-        communicator = WebsocketCommunicator(application, ws_url("CS301", token))
+        communicator = WebsocketCommunicator(application, ws_url("cs301", token))
         
         connected, subprotocol = await communicator.connect()
         assert connected
@@ -45,7 +45,7 @@ class TestWebSocketConnection:
 
     async def test_ws_invalid_jwt_is_rejected(self, chat_group):
         """Connection with an invalid JWT is rejected with close code 4001."""
-        communicator = WebsocketCommunicator(application, ws_url("CS301", "invalid.jwt.token"))
+        communicator = WebsocketCommunicator(application, ws_url("cs301", "invalid.jwt.token"))
         
         connected, code = await communicator.connect()
         assert not connected
@@ -53,7 +53,7 @@ class TestWebSocketConnection:
 
     async def test_ws_missing_token_is_rejected(self, chat_group):
         """Connection with no token parameter is rejected with close code 4001."""
-        communicator = WebsocketCommunicator(application, ws_url("CS301"))
+        communicator = WebsocketCommunicator(application, ws_url("cs301"))
         
         connected, code = await communicator.connect()
         assert not connected
@@ -62,7 +62,7 @@ class TestWebSocketConnection:
     async def test_ws_non_member_is_rejected(self, chat_group, faculty_user):
         """A user who is authenticated but NOT a ChatMember is rejected with close code 4003."""
         token = str(AccessToken.for_user(faculty_user))
-        communicator = WebsocketCommunicator(application, ws_url("CS301", token))
+        communicator = WebsocketCommunicator(application, ws_url("cs301", token))
         
         connected, code = await communicator.connect()
         assert not connected
@@ -71,7 +71,7 @@ class TestWebSocketConnection:
     async def test_ws_nonexistent_course_is_rejected(self, student_user):
         """Connection to a course that does not exist is rejected with close code 4004."""
         token = str(AccessToken.for_user(student_user))
-        communicator = WebsocketCommunicator(application, ws_url("FAKE999", token))
+        communicator = WebsocketCommunicator(application, ws_url("fake999", token))
         
         connected, code = await communicator.connect()
         assert not connected
@@ -87,7 +87,7 @@ class TestWebSocketMessaging:
 
     async def test_ws_send_valid_message_saves_to_db(self, student_member, student_user):
         token = str(AccessToken.for_user(student_user))
-        communicator = WebsocketCommunicator(application, ws_url("CS301", token))
+        communicator = WebsocketCommunicator(application, ws_url("cs301", token))
         connected, _ = await communicator.connect()
         assert connected
 
@@ -116,8 +116,8 @@ class TestWebSocketMessaging:
         token_a = str(AccessToken.for_user(student_user))
         token_b = str(AccessToken.for_user(second_student_user))
 
-        comm_a = WebsocketCommunicator(application, ws_url("CS301", token_a))
-        comm_b = WebsocketCommunicator(application, ws_url("CS301", token_b))
+        comm_a = WebsocketCommunicator(application, ws_url("cs301", token_a))
+        comm_b = WebsocketCommunicator(application, ws_url("cs301", token_b))
 
         connected_a, _ = await comm_a.connect()
         connected_b, _ = await comm_b.connect()
@@ -141,7 +141,7 @@ class TestWebSocketMessaging:
     async def test_ws_send_empty_message_returns_error(self, student_member, student_user):
         """Sending whitespace or empty message returns an error without saving to DB."""
         token = str(AccessToken.for_user(student_user))
-        communicator = WebsocketCommunicator(application, ws_url("CS301", token))
+        communicator = WebsocketCommunicator(application, ws_url("cs301", token))
         connected, _ = await communicator.connect()
         assert connected
 
@@ -165,7 +165,7 @@ class TestWebSocketMessaging:
     async def test_ws_send_too_long_message_returns_error(self, student_member, student_user):
         """Sending a message > 2000 characters is rejected by receive_json."""
         token = str(AccessToken.for_user(student_user))
-        communicator = WebsocketCommunicator(application, ws_url("CS301", token))
+        communicator = WebsocketCommunicator(application, ws_url("cs301", token))
         connected, _ = await communicator.connect()
         assert connected
 

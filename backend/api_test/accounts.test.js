@@ -71,6 +71,15 @@ export async function run(ctx) {
   }
   {
     const res  = await fetch(`${BASE_URL}/api/v1/accounts/departments/${useDept}/`, {
+      method:  "PUT",
+      headers: authHeaders(ctx.adminTokens.access),
+      body:    JSON.stringify({ name: `Test Dept ${TS} PUT`, code: useDept, description: "put patched" }),
+    });
+    const body = await parseBody(res);
+    record(`PUT /departments/${useDept}/`, res.status, 200, body);
+  }
+  {
+    const res  = await fetch(`${BASE_URL}/api/v1/accounts/departments/${useDept}/`, {
       method:  "PATCH",
       headers: authHeaders(ctx.adminTokens.access),
       body:    JSON.stringify({ description: "patched" }),
@@ -141,6 +150,22 @@ export async function run(ctx) {
   }
   {
     const res  = await fetch(`${BASE_URL}/api/v1/accounts/students/${sid}/`, {
+      method:  "PUT",
+      headers: authHeaders(ctx.adminTokens.access),
+      body:    JSON.stringify({
+        college_id:      sid,
+        first_name:      "Test PUT",
+        last_name:       "Student",
+        email:           `s${TS}@test.com`,
+        department:      deptForAccounts,
+        student_profile: { join_date_year: 2024 },
+      }),
+    });
+    const body = await parseBody(res);
+    record(`PUT /students/${sid}/`, res.status, 200, body);
+  }
+  {
+    const res  = await fetch(`${BASE_URL}/api/v1/accounts/students/${sid}/`, {
       method:  "PATCH",
       headers: authHeaders(ctx.adminTokens.access),
       body:    JSON.stringify({ first_name: "Patched" }),
@@ -205,6 +230,21 @@ export async function run(ctx) {
     const res  = await fetch(`${BASE_URL}/api/v1/accounts/faculty/${fid}/`, { headers: authHeaders(ctx.adminTokens.access) });
     const body = await parseBody(res);
     record(`GET /faculty/${fid}/`, res.status, 200, body);
+  }
+  {
+    const res  = await fetch(`${BASE_URL}/api/v1/accounts/faculty/${fid}/`, {
+      method:  "PUT",
+      headers: authHeaders(ctx.adminTokens.access),
+      body:    JSON.stringify({
+        college_id: fid,
+        first_name: "Test PUT",
+        last_name:  "Faculty",
+        email:      `f${TS}@test.com`,
+        department: deptForAccounts,
+      }),
+    });
+    const body = await parseBody(res);
+    record(`PUT /faculty/${fid}/`, res.status, 200, body);
   }
   {
     const res  = await fetch(`${BASE_URL}/api/v1/accounts/faculty/${fid}/`, {
