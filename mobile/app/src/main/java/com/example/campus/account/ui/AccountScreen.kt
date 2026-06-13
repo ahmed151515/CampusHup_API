@@ -26,6 +26,11 @@ fun AccountScreen(
     AccountID: String,
     Major: String,
     Advisor: String,
+    gpa: String,
+    year: String,
+    currentCredits: Int,
+    totalCredits: Int,
+    subjects: String,
     onClick: () -> Unit,
     MajorIcon: Painter? = null,
     AdvisorIcon: Painter? = null,
@@ -42,11 +47,11 @@ fun AccountScreen(
     ) {
         UserInfo(AccountImageURL, AccountName, AccountID)
         CardsGrid(
-            gpa = "3.95",
-            currentCredits = 50,
-            totalCredits = 160,
-            subjects = "4",
-            year = "3"
+            gpa = gpa,
+            currentCredits = currentCredits,
+            totalCredits = totalCredits,
+            subjects = subjects,
+            year = year
         )
         AcademicInfo(Major, Advisor)
         SubjectRegistrationButton(onClick)

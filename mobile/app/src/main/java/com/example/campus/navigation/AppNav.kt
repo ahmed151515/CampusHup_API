@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -22,11 +23,15 @@ import androidx.compose.material.icons.filled.LibraryBooks
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Quiz
 import androidx.compose.material.icons.filled.School
+import androidx.compose.material.icons.filled.Assignment
 import androidx.compose.material.icons.outlined.Book
 import androidx.compose.material.icons.outlined.Chat
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.LibraryBooks
+import androidx.compose.material.icons.outlined.Assignment
 import androidx.compose.material.icons.outlined.Quiz
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Button
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.FabPosition
 import androidx.compose.material3.FloatingActionButton
@@ -50,9 +55,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.ViewModelProvider
+import androidx.activity.ComponentActivity
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavType
@@ -61,8 +71,12 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import com.example.campus.CampusHubApp
 import com.example.campus.HomeScreen
 import com.example.campus.LoginScreen
+import com.example.campus.R
+import com.example.campus.quiz.logic.QuizDetailState
+import com.example.campus.quiz.logic.QuizViewModel
 import com.example.campus.quiz.ui.QuizListScreen
 import com.example.campus.quiz.ui.QuizScreen
 import com.example.campus.quiz.ui.ResultScreen
@@ -70,17 +84,26 @@ import com.example.campus.quiz.ui.ReviewScreen
 import com.example.campus.sheet.ui.SheetEditorScreen
 import com.example.campus.sheet.ui.SheetsScreen
 import com.example.campus.sheet.logic.SheetsViewModel
-import com.example.campus.account.ui.AccountScreen
+import com.example.campus.account.logic.AccountScreenRoute
 import com.example.campus.ai.ui.AiChatScreen
 import com.example.campus.ai.ui.FloatingAiButton
-import com.example.campus.book.model.Book
+import com.example.campus.ai.logic.AiChatViewModel
+import com.example.campus.announcement.ui.AnnouncementsScreen
+import com.example.campus.assignment.logic.AssignmentsViewModel
+import com.example.campus.assignment.ui.AssignmentDetailScreen
+import com.example.campus.assignment.ui.AssignmentsScreen
+import com.example.campus.book.logic.BooksViewModel
 import com.example.campus.book.model.NotificationsDetails
 import com.example.campus.book.model.NotificationType
 import com.example.campus.book.ui.BookReaderScreen
+import com.example.campus.book.ui.AllBooksScreen
 import com.example.campus.book.ui.BookScreen.BooksScreen
+import com.example.campus.chat.logic.ChatViewModel
+import com.example.campus.chat.logic.CommunityViewModel
 import com.example.campus.chat.model.GroupModel
 import com.example.campus.chat.ui.ChatScreen
 import com.example.campus.chat.ui.CommunityScreen
+import com.example.campus.core.model.Assignment
 import com.example.campus.notification.ui.NotificationScreen
 import com.example.campus.register.RegisterSubjectsScreen
 import com.example.campus.navigation.decodeFromRoute
@@ -100,19 +123,25 @@ data class BottomNavItem(
 
 val bottomNavItems = listOf(
     BottomNavItem("Home",      Routes.HomeScreen.route,      Icons.Filled.Home,         Icons.Outlined.Home),
-    BottomNavItem("Quiz",      Routes.QuizListScreen.route,  Icons.Filled.Quiz,         Icons.Outlined.Quiz),
-    BottomNavItem("Sheets",    Routes.SheetsScreen.route,    Icons.Filled.LibraryBooks, Icons.Outlined.LibraryBooks),
+    BottomNavItem("Assignments", Routes.SheetsScreen.route,    Icons.Filled.Assignment, Icons.Outlined.Assignment),
     BottomNavItem("Community", Routes.CommunityScreen.route, Icons.Filled.Chat,         Icons.Outlined.Chat),
-    BottomNavItem("Books",     Routes.BookScreen.route,      Icons.Filled.Book,         Icons.Outlined.Book),
+    BottomNavItem("Books",     Routes.AllBooksScreen.route,  Icons.Filled.Book,         Icons.Outlined.Book),
 )
 
 private val mainRoutes = setOf(
     Routes.HomeScreen.route,
-    Routes.QuizListScreen.route,
     Routes.SheetsScreen.route,
     Routes.CommunityScreen.route,
-    Routes.BookScreen.route,
+    Routes.AllBooksScreen.route,
 )
+
+// Returns true if the current route is one of the main (bottom-bar) screens
+private fun isMainRoute(route: String?) =
+    route == Routes.HomeScreen.route ||
+    route == Routes.SheetsScreen.route ||
+    route == Routes.CommunityScreen.route ||
+    route == Routes.AllBooksScreen.route ||
+    (route?.startsWith("bookScreen/") == true)
 
 // ── Drawer menu items ─────────────────────────────────────────────────────────
 
@@ -139,8 +168,13 @@ fun AppNav() {
 
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
-    val showBars = currentRoute in mainRoutes
-    val showFab = currentRoute != Routes.LoginScreen.route && currentRoute != Routes.AiChatScreen.route && currentRoute != Routes.ChatScreen.route && currentRoute != Routes.QuizScreen.route && currentRoute != Routes.RegisterSubjectsScreen.route
+    val showBars = isMainRoute(currentRoute)
+    val showFab = currentRoute != Routes.LoginScreen.route &&
+        currentRoute != Routes.AiChatScreen.route &&
+        currentRoute != Routes.ChatScreen.route &&
+        currentRoute != Routes.QuizScreen.route &&
+        currentRoute != Routes.RegisterSubjectsScreen.route &&
+        currentRoute != Routes.SheetEditorScreen.route
     val themeToggle = LocalThemeToggle.current
     val isDark = LocalIsDarkTheme.current
 
@@ -344,23 +378,28 @@ fun AppNav() {
 
                 composable(Routes.HomeScreen.route) {
                     HomeScreen(
-                        onBooksClick = {
-                            navController.navigate(Routes.BookScreen.route) {
+                        onBooksClick = { courseCode ->
+                            navController.navigate(Routes.BookScreen.createRoute(courseCode)) {
                                 launchSingleTop = true
-                                restoreState = true
                             }
                         },
-                        onSheetsClick = {
+                        onSheetsClick = { _ ->
                             navController.navigate(Routes.SheetsScreen.route) {
                                 launchSingleTop = true
                                 restoreState = true
                             }
                         },
-                        onQuizzesClick = {
-                            navController.navigate(Routes.QuizListScreen.route) {
+                        onQuizzesClick = { courseCode ->
+                            navController.navigate(
+                                Routes.QuizListScreen.createRoute(courseCode)
+                            ) {
                                 launchSingleTop = true
-                                restoreState = true
                             }
+                        },
+                        onAssignmentsClick = { courseCode ->
+                            navController.navigate(
+                                Routes.AssignmentsScreen.createRoute(courseCode)
+                            )
                         }
                     )
                 }
@@ -378,75 +417,207 @@ fun AppNav() {
                 }
 
                 composable(Routes.AccountScreen.route) {
-                    AccountScreen(
-                        AccountImageURL = "",
-                        AccountName = "Student Name",
-                        AccountID = "20210001",
-                        Major = "Computer Science",
-                        Advisor = "Dr. Smith",
-                        onClick = {
-                            navController.navigate(Routes.RegisterSubjectsScreen.route)
-                        },
-                        navController = navController
+                    val context = LocalContext.current
+                    val app = context.applicationContext as CampusHubApp
+                    AccountScreenRoute(
+                        navController = navController,
+                        repository = app.repository
                     )
                 }
 
-                composable(Routes.BookScreen.route) {
-                    val sampleBooks = listOf(
-                        Book("Introduction to Algorithms", "CLRS", "CS", "", ""),
-                        Book("Clean Code", "Robert Martin", "SE", "", ""),
-                        Book("Compiler Principles", "Aho", "CS", "", ""),
+                composable(Routes.AllBooksScreen.route) {
+                    val context = LocalContext.current
+                    val app = context.applicationContext as CampusHubApp
+                    val courseViewModel: com.example.campus.course.logic.CourseViewModel = viewModel(
+                        factory = object : androidx.lifecycle.ViewModelProvider.Factory {
+                            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                                @Suppress("UNCHECKED_CAST")
+                                return com.example.campus.course.logic.CourseViewModel(app.repository) as T
+                            }
+                        }
                     )
-                    BooksScreen(
-                        books = sampleBooks,
-                        onCardClick = {
-                            navController.navigate(Routes.BookReaderScreen.route)
+                    AllBooksScreen(
+                        courseViewModel = courseViewModel,
+                        onCourseClick = { courseCode ->
+                            navController.navigate(Routes.BookScreen.createRoute(courseCode))
                         }
                     )
                 }
 
-                composable(Routes.BookReaderScreen.route) {
+                composable(
+                    route = Routes.BookScreen.route,
+                    arguments = listOf(navArgument("courseCode") { type = NavType.StringType })
+                ) { backStackEntry ->
+                    val context = LocalContext.current
+                    val app = context.applicationContext as CampusHubApp
+                    val courseCode = backStackEntry.arguments?.getString("courseCode") ?: ""
+                    val booksViewModel: BooksViewModel = viewModel(
+                        key = "books_$courseCode",
+                        factory = BooksViewModel.Factory(app.repository, courseCode)
+                    )
+                    BooksScreen(
+                        viewModel = booksViewModel,
+                        onCardClick = { pdfUrl ->
+                            navController.navigate(Routes.BookReaderScreen.createRoute(pdfUrl))
+                        },
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                composable(
+                    route = Routes.BookReaderScreen.route,
+                    arguments = listOf(navArgument("pdfUrl") { type = NavType.StringType })
+                ) { backStackEntry ->
+                    val pdfUrl = backStackEntry.arguments?.getString("pdfUrl")
+                        ?.let { java.net.URLDecoder.decode(it, "UTF-8") } ?: ""
                     BookReaderScreen(
+                        pdfUrl = pdfUrl,
                         onBack = { navController.popBackStack() },
                         navController = navController
                     )
                 }
 
-                composable(Routes.QuizListScreen.route) {
+                // QuizListScreen
+                composable(
+                    route = Routes.QuizListScreen.route,
+                    arguments = listOf(
+                        navArgument("courseCode") { type = NavType.StringType }
+                    )
+                ) { backStackEntry ->
+                    val courseCode = backStackEntry.arguments?.getString("courseCode") ?: ""
                     QuizListScreen(
+                        courseCode = courseCode,
                         onQuizClick = { quizId ->
-                            navController.navigate(Routes.QuizScreen.route)
+                            navController.navigate(
+                                Routes.QuizScreen.createRoute(courseCode, quizId)
+                            )
                         }
                     )
                 }
 
-                composable(Routes.QuizScreen.route) {
+// QuizScreen — ViewModel is managed inside QuizScreen.kt with the same key
+                composable(
+                    route = Routes.QuizScreen.route,
+                    arguments = listOf(
+                        navArgument("courseCode") { type = NavType.StringType },
+                        navArgument("quizId")     { type = NavType.IntType }
+                    )
+                ) { backStackEntry ->
+                    val courseCode = backStackEntry.arguments?.getString("courseCode") ?: ""
+                    val quizId     = backStackEntry.arguments?.getInt("quizId") ?: 0
+
                     QuizScreen(
-                        onNext = { navController.navigate(Routes.QuizResultScreen.route) },
-                        onPrevious = { navController.popBackStack() }
-                    )
-                }
-
-                composable(Routes.QuizResultScreen.route) {
-                    ResultScreen(
-                        onSeeResults = { navController.navigate(Routes.ReviewScreen.route) },
-                        onBackHome = {
-                            navController.navigate(Routes.HomeScreen.route) {
-                                popUpTo(Routes.HomeScreen.route) { inclusive = false }
-                            }
-                        }
-                    )
-                }
-
-                composable(Routes.ReviewScreen.route) {
-                    ReviewScreen(
-                        onFinish = {
-                            navController.navigate(Routes.HomeScreen.route) {
-                                popUpTo(Routes.HomeScreen.route) { inclusive = false }
+                        courseCode = courseCode,
+                        quizId = quizId,
+                        onSubmitted = { _ ->
+                            navController.navigate(
+                                Routes.QuizResultScreen.createRoute(courseCode)
+                            ) {
+                                popUpTo(Routes.QuizScreen.route) { inclusive = true }
                             }
                         },
-                        onPrevious = { navController.popBackStack() }
+                        onBack = { navController.popBackStack() }
                     )
+                }
+
+                composable(
+                    route = Routes.QuizResultScreen.route,
+                    arguments = listOf(
+                        navArgument("courseCode") { type = NavType.StringType }
+                    )
+                ) { backStackEntry ->
+                    val context = LocalContext.current
+                    val app = context.applicationContext as CampusHubApp
+                    val activity = context as ComponentActivity
+                    val courseCode = backStackEntry.arguments?.getString("courseCode") ?: ""
+
+                    val quizViewModel: QuizViewModel = viewModel(
+                        viewModelStoreOwner = activity,
+                        key = "quiz_${courseCode}",
+                        factory = object : ViewModelProvider.Factory {
+                            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                                @Suppress("UNCHECKED_CAST")
+                                return QuizViewModel(app.repository, courseCode) as T
+                            }
+                        }
+                    )
+
+                    val detailState by quizViewModel.detailState.collectAsStateWithLifecycle()
+
+                    val submittedQuiz = (detailState as? QuizDetailState.Submitted)?.result
+
+                    if (submittedQuiz != null) {
+                        ResultScreen(
+                            result = submittedQuiz,
+                            onSeeResults = {
+                                navController.navigate(
+                                    Routes.ReviewScreen.createRoute(courseCode)
+                                )
+                            },
+                            onBackHome = {
+                                quizViewModel.resetDetail()
+                                navController.navigate(Routes.HomeScreen.route) {
+                                    popUpTo(Routes.HomeScreen.route) { inclusive = false }
+                                }
+                            }
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator()
+                        }
+                    }
+                }
+
+                composable(
+                    route = Routes.ReviewScreen.route,
+                    arguments = listOf(
+                        navArgument("courseCode") { type = NavType.StringType }
+                    )
+                ) { backStackEntry ->
+                    val context = LocalContext.current
+                    val app = context.applicationContext as CampusHubApp
+                    val activity = context as ComponentActivity
+                    val courseCode = backStackEntry.arguments?.getString("courseCode") ?: ""
+
+                    val quizViewModel: QuizViewModel = viewModel(
+                        viewModelStoreOwner = activity,
+                        key = "quiz_${courseCode}",
+                        factory = object : ViewModelProvider.Factory {
+                            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                                @Suppress("UNCHECKED_CAST")
+                                return QuizViewModel(app.repository, courseCode) as T
+                            }
+                        }
+                    )
+
+                    val detailState by quizViewModel.detailState.collectAsStateWithLifecycle()
+                    val answers by quizViewModel.answers.collectAsStateWithLifecycle()
+
+                    val submittedQuiz = (detailState as? QuizDetailState.Submitted)?.result
+
+                    if (submittedQuiz != null) {
+                        ReviewScreen(
+                            quiz = submittedQuiz,
+                            selectedAnswers = answers,
+                            onFinish = {
+                                quizViewModel.resetDetail()
+                                navController.navigate(Routes.HomeScreen.route) {
+                                    popUpTo(Routes.HomeScreen.route) { inclusive = false }
+                                }
+                            },
+                            onPrevious = { navController.popBackStack() }
+                        )
+                    } else {
+                        Box(
+                            modifier = Modifier.fillMaxSize(),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            CircularProgressIndicator()
+                        }
+                    }
                 }
 
                 composable(Routes.SheetsScreen.route) {
@@ -463,22 +634,48 @@ fun AppNav() {
                 }
 
                 composable(Routes.CommunityScreen.route) {
-                    val sampleGroups = listOf(
-                        GroupModel("1", "", "Image Processing", "See you tomorrow", "10:30"),
-                        GroupModel("2", "", "Compiler Design", "The exam is next week", "09:15"),
-                        GroupModel("3", "", "Advanced Database", "Check the assignment", "Yesterday"),
+                    val context = LocalContext.current
+                    val app = context.applicationContext as CampusHubApp
+                    val communityViewModel: CommunityViewModel = viewModel(
+                        factory = CommunityViewModel.Factory(app.repository)
                     )
-                    CommunityScreen(
-                        groups = sampleGroups,
-                        onGroupClick = { group ->
-                            navController.navigate(
-                                Routes.ChatScreen.createRoute(
-                                    groupId = group.id,
-                                    groupName = group.groupName
-                                )
+                    val communityState by communityViewModel.state.collectAsStateWithLifecycle()
+                    when (val s = communityState) {
+                        is com.example.campus.chat.logic.CommunityState.Loading -> {
+                            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                CircularProgressIndicator()
+                            }
+                        }
+                        is com.example.campus.chat.logic.CommunityState.Error -> {
+                            Column(
+                                modifier = Modifier.fillMaxSize(),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.Center
+                            ) {
+                                Text(text = s.message, color = MaterialTheme.colorScheme.error)
+                                Spacer(modifier = Modifier.height(12.dp))
+                                Button(onClick = { communityViewModel.loadGroups() }) {
+                                    Text("Retry")
+                                }
+                            }
+                        }
+                        is com.example.campus.chat.logic.CommunityState.Success -> {
+                            val groups = s.groups.map { g ->
+                                GroupModel(g.courseCode, "", g.courseName, "", "")
+                            }
+                            CommunityScreen(
+                                groups = groups,
+                                onGroupClick = { group ->
+                                    navController.navigate(
+                                        Routes.ChatScreen.createRoute(
+                                            groupId   = group.id,
+                                            groupName = group.groupName
+                                        )
+                                    )
+                                }
                             )
                         }
-                    )
+                    }
                 }
 
                 composable(
@@ -488,12 +685,19 @@ fun AppNav() {
                         navArgument("groupName") { type = NavType.StringType }
                     )
                 ) { backStackEntry ->
+                    val context = LocalContext.current
+                    val app = context.applicationContext as CampusHubApp
                     val groupId   = backStackEntry.arguments?.getString("groupId")   ?: ""
                     val groupName = backStackEntry.arguments?.getString("groupName")?.decodeFromRoute() ?: ""
+                    val chatViewModel: ChatViewModel = viewModel(
+                        key = "chat_$groupId",
+                        factory = ChatViewModel.Factory(groupId, app.repository)
+                    )
                     ChatScreen(
                         groupId   = groupId,
                         groupName = groupName,
-                        onBack    = { navController.popBackStack() }
+                        onBack    = { navController.popBackStack() },
+                        viewModel = chatViewModel
                     )
                 }
 
@@ -502,9 +706,80 @@ fun AppNav() {
                 }
 
                 composable(Routes.AiChatScreen.route) {
-                    AiChatScreen(
-                        navController = navController
+                    val context = LocalContext.current
+                    val app = context.applicationContext as CampusHubApp
+                    val aiViewModel: AiChatViewModel = viewModel(
+                        factory = AiChatViewModel.Factory(app.repository)
                     )
+                    AiChatScreen(
+                        navController = navController,
+                        viewModel = aiViewModel
+                    )
+                }
+
+                // ── Announcements ──────────────────────────────────────
+                composable(
+                    route = Routes.AnnouncementsScreen.route,
+                    arguments = listOf(navArgument("courseCode") { type = NavType.StringType })
+                ) { backStackEntry ->
+                    val courseCode = backStackEntry.arguments?.getString("courseCode") ?: ""
+                    AnnouncementsScreen(
+                        courseCode = courseCode,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
+
+                // ── Assignments ────────────────────────────────────────
+                composable(
+                    route = Routes.AssignmentsScreen.route,
+                    arguments = listOf(navArgument("courseCode") { type = NavType.StringType })
+                ) { backStackEntry ->
+                    val context = LocalContext.current
+                    val app = context.applicationContext as CampusHubApp
+                    val courseCode = backStackEntry.arguments?.getString("courseCode") ?: ""
+                    val assignmentsViewModel: AssignmentsViewModel = viewModel(
+                        key = "assignments_$courseCode",
+                        factory = AssignmentsViewModel.Factory(app.repository, courseCode)
+                    )
+                    // We store selected assignment in nav back stack via savedStateHandle
+                    AssignmentsScreen(
+                        viewModel = assignmentsViewModel,
+                        onBack = { navController.popBackStack() },
+                        onAssignmentClick = { assignment ->
+                            navController.currentBackStackEntry
+                                ?.savedStateHandle
+                                ?.set("selected_assignment", assignment)
+                            navController.navigate(
+                                Routes.AssignmentDetailScreen.createRoute(courseCode, assignment.id)
+                            )
+                        }
+                    )
+                }
+
+                composable(
+                    route = Routes.AssignmentDetailScreen.route,
+                    arguments = listOf(
+                        navArgument("courseCode")   { type = NavType.StringType },
+                        navArgument("assignmentId") { type = NavType.IntType }
+                    )
+                ) { backStackEntry ->
+                    val context = LocalContext.current
+                    val app = context.applicationContext as CampusHubApp
+                    val courseCode = backStackEntry.arguments?.getString("courseCode") ?: ""
+                    val assignment = navController.previousBackStackEntry
+                        ?.savedStateHandle
+                        ?.get<Assignment>("selected_assignment")
+                    val assignmentsViewModel: AssignmentsViewModel = viewModel(
+                        key = "assignments_$courseCode",
+                        factory = AssignmentsViewModel.Factory(app.repository, courseCode)
+                    )
+                    if (assignment != null) {
+                        AssignmentDetailScreen(
+                            assignment = assignment,
+                            viewModel = assignmentsViewModel,
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
                 }
             }
         }

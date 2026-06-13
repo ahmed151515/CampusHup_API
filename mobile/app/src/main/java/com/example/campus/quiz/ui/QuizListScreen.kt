@@ -14,36 +14,43 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.campus.CampusHubApp
 import com.example.campus.chat.ui.CustomSearchView
+import com.example.campus.quiz.logic.QuizListState
+import com.example.campus.quiz.logic.QuizViewModel
+import com.example.campus.ui.theme.Primary
 import com.example.campus.ui.theme.Success
 import com.example.campus.ui.theme.SuccessBg
 import kotlinx.coroutines.launch
 
-data class QuizItem(
-    val id: Int,
-    val name: String,
-    val status: String
-)
-
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun QuizListScreen(
+    courseCode: String,
     onQuizClick: (Int) -> Unit
 ) {
-    val quizzes = listOf(
-        QuizItem(1, "Quiz Number 1", "Solved"),
-        QuizItem(2, "Quiz Number 2", "Not Solved"),
-        QuizItem(3, "Quiz Number 3", "Solved"),
-        QuizItem(4, "Quiz Number 4", "Not Solved")
+    val context = LocalContext.current
+    val app = context.applicationContext as CampusHubApp
+
+    val viewModel: QuizViewModel = viewModel(
+        factory = object : ViewModelProvider.Factory {
+            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                @Suppress("UNCHECKED_CAST")
+                return QuizViewModel(app.repository, courseCode) as T
+            }
+        }
     )
 
+    val listState by viewModel.listState.collectAsStateWithLifecycle()
     var searchQuery by remember { mutableStateOf("") }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-
-    val filteredQuizzes = if (searchQuery.isBlank()) quizzes
-        else quizzes.filter { it.name.contains(searchQuery, ignoreCase = true) }
 
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
@@ -72,113 +79,93 @@ fun QuizListScreen(
                 onValueChange = { searchQuery = it }
             )
 
-            /*OutlinedTextField(
-                value = searchQuery,
-                onValueChange = { searchQuery = it },
-                placeholder = { Text("Search quizzes...") },
-                shape = RoundedCornerShape(16.dp),
-                modifier = Modifier.fillMaxWidth(),
-                singleLine = true
-            )*/
-
             Spacer(modifier = Modifier.height(16.dp))
 
-            LazyColumn(
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                items(filteredQuizzes) { quiz ->
-                    val isSolved = quiz.status == "Solved"
-
-                    Card(
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.surface
-                        ),
-                        elevation = CardDefaults.cardElevation(
-                            defaultElevation = if (isSolved) 1.dp else 4.dp
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                if (isSolved) {
-                                    scope.launch {
-                                        snackbarHostState.showSnackbar("This quiz has already been completed")
-                                    }
-                                } else {
-                                    onQuizClick(quiz.id)
-                                }
+            when (val state = listState) {
+                is QuizListState.Loading -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator(color = Primary)
+                    }
+                }
+                is QuizListState.Error -> {
+                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(state.message, color = MaterialTheme.colorScheme.error)
+                            Spacer(Modifier.height(8.dp))
+                            Button(onClick = { viewModel.loadQuizzes(forceRefresh = true) }) {
+                                Text("Retry")
                             }
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(16.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Box(
+                        }
+                    }
+                }
+                is QuizListState.Success -> {
+                    val filtered = if (searchQuery.isBlank()) state.quizzes
+                    else state.quizzes.filter {
+                        it.title.contains(searchQuery, ignoreCase = true)
+                    }
+
+                    LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        items(filtered) { quiz ->
+                            Card(
+                                shape = RoundedCornerShape(16.dp),
+                                colors = CardDefaults.cardColors(
+                                    containerColor = MaterialTheme.colorScheme.surface
+                                ),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp),
                                 modifier = Modifier
-                                    .width(4.dp)
-                                    .height(48.dp)
-                                    .clip(RoundedCornerShape(2.dp))
-                                    .background(
-                                        if (isSolved) Success
-                                        else MaterialTheme.colorScheme.primary
-                                    )
-                            )
-
-                            Spacer(modifier = Modifier.width(16.dp))
-
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = quiz.name,
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = if (isSolved)
-                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.5f)
-                                    else MaterialTheme.colorScheme.onSurface
-                                )
-                                Spacer(modifier = Modifier.height(4.dp))
-                                Text(
-                                    text = "Quiz #${quiz.id}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-
-                            if (isSolved) {
+                                    .fillMaxWidth()
+                                    .clickable { onQuizClick(quiz.id) }
+                            ) {
                                 Row(
-                                    verticalAlignment = Alignment.CenterVertically,
                                     modifier = Modifier
-                                        .background(SuccessBg, RoundedCornerShape(20.dp))
-                                        .padding(horizontal = 12.dp, vertical = 6.dp)
+                                        .fillMaxWidth()
+                                        .padding(16.dp),
+                                    verticalAlignment = Alignment.CenterVertically
                                 ) {
-                                    Icon(
-                                        imageVector = Icons.Filled.CheckCircle,
-                                        contentDescription = null,
-                                        tint = Success,
-                                        modifier = Modifier.size(16.dp)
+                                    Box(
+                                        modifier = Modifier
+                                            .width(4.dp)
+                                            .height(48.dp)
+                                            .clip(RoundedCornerShape(2.dp))
+                                            .background(MaterialTheme.colorScheme.primary)
                                     )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = "Solved",
-                                        color = Success,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        fontWeight = FontWeight.SemiBold
-                                    )
-                                }
-                            } else {
-                                FilledTonalButton(
-                                    onClick = { onQuizClick(quiz.id) },
-                                    shape = RoundedCornerShape(20.dp),
-                                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Outlined.PlayArrow,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text("Start", style = MaterialTheme.typography.labelSmall)
+
+                                    Spacer(modifier = Modifier.width(16.dp))
+
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = quiz.title,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface
+                                        )
+                                        Spacer(modifier = Modifier.height(4.dp))
+                                        Text(
+                                            text = "${quiz.questionCount} questions • ${quiz.durationMinutes} min",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+
+                                    FilledTonalButton(
+                                        onClick = { onQuizClick(quiz.id) },
+                                        shape = RoundedCornerShape(20.dp),
+                                        contentPadding = PaddingValues(
+                                            horizontal = 16.dp,
+                                            vertical = 6.dp
+                                        )
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.PlayArrow,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(16.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(4.dp))
+                                        Text(
+                                            "Start",
+                                            style = MaterialTheme.typography.labelSmall
+                                        )
+                                    }
                                 }
                             }
                         }

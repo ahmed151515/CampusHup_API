@@ -8,7 +8,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.campus.account.model.repository.CampusHubRepository
 import com.example.campus.chat.logic.ChatViewModel
 import com.example.campus.chat.ui.components.ChatInputBar
 import com.example.campus.chat.ui.components.ChatTopBar
@@ -21,13 +21,9 @@ import kotlinx.coroutines.launch
 fun ChatScreen(
     groupId: String,
     groupName: String,
-    onBack: () -> Unit = {}
+    onBack: () -> Unit = {},
+    viewModel: ChatViewModel
 ) {
-    // Each group gets its own ViewModel keyed by groupId
-    val viewModel: ChatViewModel = viewModel(
-        key = "chat_$groupId",
-        factory = ChatViewModel.Factory(groupId)
-    )
 
     val messages by viewModel.messages.collectAsState()
     var inputText by remember { mutableStateOf("") }

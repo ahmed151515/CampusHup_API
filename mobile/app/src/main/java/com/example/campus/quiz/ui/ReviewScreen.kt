@@ -2,7 +2,9 @@ package com.example.campus.quiz.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -14,33 +16,40 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.campus.R
+import com.example.campus.core.model.QuizDetail
 import com.example.campus.ui.theme.Error
-
-data class ReviewQuestion(
-    val text: String,
-    val options: List<String>,
-    val correctIndex: Int,
-    val selectedIndex: Int
-)
 
 @Composable
 fun ReviewScreen(
+    quiz: QuizDetail,
+    selectedAnswers: Map<Int, Int>,  // questionId → selectedChoice (1-4)
     onFinish: () -> Unit,
     onPrevious: () -> Unit
 ) {
-    val questions = listOf(
-        ReviewQuestion("What is Android?", listOf("OS", "Language", "Database", "IDE"), 0, 0),
-        ReviewQuestion("What is Kotlin?", listOf("OS", "Language", "Browser", "Device"), 1, 2)
-    )
+    if (quiz.questions.isEmpty()) {
+        Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            Text("No questions to review.", color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        return
+    }
 
-    var currentQuestionIndex by remember { mutableStateOf(0) }
-    val currentQuestion = questions[currentQuestionIndex]
+    var currentIndex by remember { mutableStateOf(0) }
+    val question = quiz.questions[currentIndex]
+    val selectedChoice = selectedAnswers[question.id] // 1-4 or null
+
+    val options = listOf(
+        question.choice1,
+        question.choice2,
+        question.choice3,
+        question.choice4
+    )
 
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
             .padding(horizontal = 16.dp)
+            .verticalScroll(rememberScrollState())
     ) {
         Spacer(modifier = Modifier.height(20.dp))
 
@@ -55,11 +64,10 @@ fun ReviewScreen(
 
         Row(
             modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
+            horizontalArrangement = Arrangement.End
         ) {
-            Spacer(modifier = Modifier.weight(1f))
             Text(
-                text = "${currentQuestionIndex + 1}/${questions.size}",
+                text = "${currentIndex + 1}/${quiz.questions.size}",
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -75,54 +83,50 @@ fun ReviewScreen(
                 .padding(16.dp)
         ) {
             Text(
-                text = currentQuestion.text,
+                text = question.text,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.onSurface
             )
+
             Spacer(modifier = Modifier.height(16.dp))
 
-            currentQuestion.options.forEachIndexed { index, option ->
-                val isCorrect = index == currentQuestion.correctIndex
-                val isSelected = index == currentQuestion.selectedIndex
+            options.forEachIndexed { index, option ->
+                if (option.isNotBlank()) {
+                    val choiceNumber = index + 1 // API uses 1-4
+                    val isSelected = selectedChoice == choiceNumber
 
-                val bgColor = when {
-                    isCorrect -> MaterialTheme.colorScheme.primaryContainer
-                    isSelected && !isCorrect -> Error.copy(alpha = 0.2f)
-                    else -> MaterialTheme.colorScheme.surface
-                }
+                    val bgColor = when {
+                        isSelected -> MaterialTheme.colorScheme.primaryContainer
+                        else       -> MaterialTheme.colorScheme.surface
+                    }
 
-                val icon = when {
-                    isCorrect -> R.drawable.ic_true
-                    isSelected && !isCorrect -> R.drawable.ic_false
-                    else -> null
-                }
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 6.dp)
-                        .shadow(2.dp, RoundedCornerShape(12.dp))
-                        .background(bgColor, RoundedCornerShape(12.dp))
-                        .padding(14.dp)
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 6.dp)
+                            .shadow(2.dp, RoundedCornerShape(12.dp))
+                            .background(bgColor, RoundedCornerShape(12.dp))
+                            .padding(14.dp)
                     ) {
-                        Text(
-                            text = option,
-                            fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.weight(1f)
-                        )
-                        if (icon != null) {
-                            Icon(
-                                painter = painterResource(icon),
-                                contentDescription = null,
-                                tint = Color.Unspecified,
-                                modifier = Modifier.size(18.dp)
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = option,
+                                fontSize = 14.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.weight(1f)
                             )
+                            if (isSelected) {
+                                Icon(
+                                    painter = painterResource(R.drawable.ic_true),
+                                    contentDescription = null,
+                                    tint = Color.Unspecified,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
                         }
                     }
                 }
@@ -137,12 +141,10 @@ fun ReviewScreen(
         ) {
             OutlinedButton(
                 onClick = {
-                    if (currentQuestionIndex > 0) currentQuestionIndex--
+                    if (currentIndex > 0) currentIndex--
                     else onPrevious()
                 },
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp),
+                modifier = Modifier.weight(1f).height(48.dp),
                 shape = RoundedCornerShape(12.dp)
             ) {
                 Text("Previous")
@@ -150,21 +152,16 @@ fun ReviewScreen(
 
             Button(
                 onClick = {
-                    if (currentQuestionIndex < questions.size - 1) currentQuestionIndex++
+                    if (currentIndex < quiz.questions.size - 1) currentIndex++
                     else onFinish()
                 },
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.primary
-                )
+                modifier = Modifier.weight(1f).height(48.dp),
+                shape = RoundedCornerShape(12.dp)
             ) {
-                Text(
-                    if (currentQuestionIndex == questions.size - 1) "Finish" else "Next"
-                )
+                Text(if (currentIndex == quiz.questions.size - 1) "Finish" else "Next")
             }
         }
+
+        Spacer(modifier = Modifier.height(24.dp))
     }
 }

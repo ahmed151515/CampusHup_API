@@ -6,12 +6,34 @@ sealed class Routes(val route: String) {
 
     data object AccountScreen : Routes("accountScreen")
     data object NotificationScreen : Routes("notificationScreen")
-    data object BookScreen : Routes("bookScreen")
-    data object BookReaderScreen : Routes("bookReaderScreen")
-    data object QuizScreen : Routes("quizScreen")
-    data object QuizListScreen : Routes("quizListScreen")
-    data object QuizResultScreen : Routes("quizResultScreen")
-    data object ReviewScreen : Routes("reviewScreen")
+
+    data object BookScreen : Routes("bookScreen/{courseCode}") {
+        fun createRoute(courseCode: String) = "bookScreen/$courseCode"
+    }
+
+    data object AllBooksScreen : Routes("allBooksScreen")
+
+    data object BookReaderScreen : Routes("bookReaderScreen/{pdfUrl}") {
+        fun createRoute(pdfUrl: String): String =
+            "bookReaderScreen/${java.net.URLEncoder.encode(pdfUrl, "UTF-8")}"
+    }
+
+    data object QuizListScreen : Routes("quizListScreen/{courseCode}") {
+        fun createRoute(courseCode: String) = "quizListScreen/$courseCode"
+    }
+
+    data object QuizScreen : Routes("quizScreen/{courseCode}/{quizId}") {
+        fun createRoute(courseCode: String, quizId: Int) = "quizScreen/$courseCode/$quizId"
+    }
+
+    data object QuizResultScreen : Routes("quizResultScreen/{courseCode}") {
+        fun createRoute(courseCode: String) = "quizResultScreen/$courseCode"
+    }
+
+    data object ReviewScreen : Routes("reviewScreen/{courseCode}") {
+        fun createRoute(courseCode: String) = "reviewScreen/$courseCode"
+    }
+
     data object SheetsScreen : Routes("sheetsScreen")
     data object SheetScreen : Routes("sheetScreen")
     data object SheetEditorScreen : Routes("sheetEditorScreen")
@@ -27,6 +49,22 @@ sealed class Routes(val route: String) {
     }
 
     data object RegisterSubjectsScreen : Routes("registerSubjectsScreen")
+
+    // Announcements per course
+    data object AnnouncementsScreen : Routes("announcementsScreen/{courseCode}") {
+        fun createRoute(courseCode: String) = "announcementsScreen/$courseCode"
+    }
+
+    // Assignments per course
+    data object AssignmentsScreen : Routes("assignmentsScreen/{courseCode}") {
+        fun createRoute(courseCode: String) = "assignmentsScreen/$courseCode"
+    }
+
+    // Assignment detail + submit
+    data object AssignmentDetailScreen : Routes("assignmentDetailScreen/{courseCode}/{assignmentId}") {
+        fun createRoute(courseCode: String, assignmentId: Int) =
+            "assignmentDetailScreen/$courseCode/$assignmentId"
+    }
 }
 
 // Simple URL encoding to handle spaces/special chars in group names
