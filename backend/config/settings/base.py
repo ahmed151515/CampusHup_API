@@ -175,6 +175,7 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "Campus Hub API",
     "DESCRIPTION": "Campus Hub Backend API",
     "VERSION": "1.0.0",
+    "DEFAULT_GENERATOR_CLASS": "config.swagger.AllVersionsSchemaGenerator",
     "SERVERS": [
         {"url": "http://127.0.0.1:8000", "description": "Development"},
     ],
