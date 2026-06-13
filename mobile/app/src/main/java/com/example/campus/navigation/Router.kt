@@ -12,6 +12,7 @@ sealed class Routes(val route: String) {
     }
 
     data object AllBooksScreen : Routes("allBooksScreen")
+    data object AllAssignmentsScreen : Routes("allAssignmentsScreen")
 
     data object BookReaderScreen : Routes("bookReaderScreen/{pdfUrl}") {
         fun createRoute(pdfUrl: String): String =
@@ -49,6 +50,7 @@ sealed class Routes(val route: String) {
     }
 
     data object RegisterSubjectsScreen : Routes("registerSubjectsScreen")
+    data object AttendanceScreen : Routes("attendanceScreen")
 
     // Announcements per course
     data object AnnouncementsScreen : Routes("announcementsScreen/{courseCode}") {

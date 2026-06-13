@@ -66,26 +66,25 @@ data class Submission(
     @SerializedName("file")         val file: String,
     @SerializedName("submitted_at") val submittedAt: String,
     @SerializedName("grade")        val grade: String?,
-    @SerializedName("feedback")     val feedback: String?,
-    @SerializedName("status")       val status: String,
-    @SerializedName("graded_at")    val gradedAt: String?
+    @SerializedName("feedback")     val feedback: String?
 )
 
 // ── Attendance ────────────────────────────────────
-data class AttendanceRecord(
-    @SerializedName("id")         val id: Int,
-    @SerializedName("student")    val student: String,
-    @SerializedName("is_present") val isPresent: Boolean,
-    @SerializedName("date")       val date: String
-)
-
 data class MarkAttendanceRequest(
     @SerializedName("code") val code: String
 )
 
+data class AttendanceRecord(
+    @SerializedName("id")         val id: Int,
+    @SerializedName("session")    val session: String?,
+    @SerializedName("student")    val student: String,
+    @SerializedName("status")     val status: String,
+    @SerializedName("marked_at")  val markedAt: String
+)
+
 data class AttendanceCodeResponse(
     @SerializedName("code")       val code: String,
-    @SerializedName("expires_in") val expiresIn: Int
+    @SerializedName("expires_at") val expiresAt: String
 )
 
 // ── Announcement ──────────────────────────────────
@@ -96,7 +95,7 @@ data class Announcement(
     @SerializedName("created_at") val createdAt: String
 )
 
-// ── Course Material (PDF/Book) ────────────────────
+// ── Material ──────────────────────────────────────
 data class Material(
     @SerializedName("id")          val id: Int,
     @SerializedName("title")       val title: String,
@@ -141,7 +140,37 @@ data class ChatBotResponse(
     @SerializedName("response") val response: String
 )
 
-// ── Quiz List (compact) ───────────────────────────
+// ── Enrollment ────────────────────────────────────
+data class Enrollment(
+    @SerializedName("id") val id: Int,
+    @SerializedName("student") val student: String,
+    @SerializedName("student_name") val studentName: String?,
+    @SerializedName("course") val course: String,
+    @SerializedName("status") val status: String,
+    @SerializedName("grade") val grade: String?,
+    @SerializedName("enrolled_at") val enrolledAt: String
+)
+
+data class EnrollmentRequest(
+    @SerializedName("student") val student: String,
+    @SerializedName("course") val course: String,
+    @SerializedName("status") val status: String = "active"
+)
+
+// ── Prerequisites & Eligibility ───────────────────
+data class PrerequisitesResponse(
+    @SerializedName("prerequisites") val prerequisites: List<String>
+)
+
+data class EligibleCoursesResponse(
+    @SerializedName("eligible_courses") val eligibleCourses: List<EligibleCourse>
+)
+
+data class EligibleCourse(
+    @SerializedName("course_code") val courseCode: String
+)
+
+// ── Quiz List (compact) ──
 data class QuizList(
     @SerializedName("id")               val id: Int,
     @SerializedName("title")            val title: String,
@@ -150,7 +179,7 @@ data class QuizList(
     @SerializedName("question_count")   val questionCount: Int
 )
 
-// ── Question (no correct_choice — student safe) ───
+// ── Question (no correct_choice - student safe) ──
 data class Question(
     @SerializedName("id")       val id: Int,
     @SerializedName("text")     val text: String,
@@ -162,7 +191,7 @@ data class Question(
     @SerializedName("choice_4") val choice4: String
 )
 
-// ── Quiz Detail (full with questions) ────────────
+// ── Quiz Detail (full with questions) ──
 data class QuizDetail(
     @SerializedName("id")               val id: Int,
     @SerializedName("title")            val title: String,
@@ -171,7 +200,7 @@ data class QuizDetail(
     @SerializedName("questions")        val questions: List<Question>
 )
 
-// ── Submit answer payload ─────────────────────────
+// ── Submit answer payload ──
 data class SubmitAnswer(
     @SerializedName("question_id")      val questionId: Int,
     @SerializedName("selected_choice")  val selectedChoice: Int
@@ -179,4 +208,9 @@ data class SubmitAnswer(
 
 data class QuizSubmitRequest(
     @SerializedName("answers") val answers: List<SubmitAnswer>
+)
+
+data class QuizSubmitResponse(
+    @SerializedName("score") val score: Double,
+    @SerializedName("total") val total: Double
 )

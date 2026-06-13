@@ -11,6 +11,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 
+import com.example.campus.core.model.QuizSubmitResponse
+
 sealed class QuizListState {
     object Loading : QuizListState()
     data class Success(val quizzes: List<QuizList>) : QuizListState()
@@ -22,7 +24,7 @@ sealed class QuizDetailState {
     object Loading : QuizDetailState()
     data class Success(val quiz: QuizDetail) : QuizDetailState()
     data class Error(val message: String) : QuizDetailState()
-    data class Submitted(val result: QuizDetail) : QuizDetailState()
+    data class Submitted(val quiz: QuizDetail, val result: QuizSubmitResponse) : QuizDetailState()
 }
 
 class QuizViewModel(
@@ -69,13 +71,22 @@ class QuizViewModel(
     }
 
     fun submitQuiz(quizId: Int) {
+        // Save the current quiz detail before submitting so we can show it later
+        val currentQuiz = (_detailState.value as? QuizDetailState.Success)?.quiz
+
         val answerList = _answers.value.map { (qId, choice) ->
             SubmitAnswer(questionId = qId, selectedChoice = choice)
         }
         viewModelScope.launch {
             _detailState.value = QuizDetailState.Loading
             when (val result = repository.submitQuiz(courseCode, quizId, answerList)) {
-                is Result.Success -> _detailState.value = QuizDetailState.Submitted(result.data)
+                is Result.Success -> {
+                    if (currentQuiz != null) {
+                        _detailState.value = QuizDetailState.Submitted(currentQuiz, result.data)
+                    } else {
+                        _detailState.value = QuizDetailState.Error("Quiz detail lost during submission.")
+                    }
+                }
                 is Result.Error   -> _detailState.value = QuizDetailState.Error(result.message)
             }
         }

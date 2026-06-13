@@ -73,8 +73,16 @@ fun BookReaderScreen(
                             PdfRendererView(context).also { pdfView ->
                                 pdfViewRef.value = pdfView
                                 pdfView.statusListener = viewModel.statusCallback
+                                
+                                var safeUrl = uiState.pdfUrl
+                                if (safeUrl.isNotEmpty() && !safeUrl.startsWith("http")) {
+                                    val baseUrl = "https://campus-hup-api--ahmedarafa20044.replit.app"
+                                    safeUrl = baseUrl + if (safeUrl.startsWith("/")) safeUrl else "/$safeUrl"
+                                }
+                                safeUrl = safeUrl.replace("http://", "https://")
+                                
                                 pdfView.initWithUrl(
-                                    url = uiState.pdfUrl,
+                                    url = safeUrl,
                                     lifecycleCoroutineScope = lifecycleOwner.lifecycleScope,
                                     lifecycle = lifecycleOwner.lifecycle
                                 )
@@ -102,16 +110,6 @@ fun BookReaderScreen(
                             .padding(16.dp)
                     )
                 }
-
-                // PDF Reader - afreakyelf
-                PdfRendererViewCompose(
-                    source = PdfSource.Remote(uiState.pdfUrl),
-                    lifecycleOwner = lifecycleOwner,
-                    statusCallBack = viewModel.statusCallback,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(Color.White)
-                )
             }
 
             // Loading Overlay
@@ -125,7 +123,7 @@ fun BookReaderScreen(
                 error = uiState.error,
                 onRetry = {
                     viewModel.clearError()
-                    viewModel.loadPdfFromUrl("https://your-pdf-url.com/book.pdf")
+                    viewModel.loadPdfFromUrl(uiState.pdfUrl)
                 },
                 onDismiss = viewModel::clearError
             )

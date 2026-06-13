@@ -38,6 +38,11 @@ interface CampusHubApi {
         @Path("course_code") courseCode: String
     ): Response<Course>
 
+    @GET("api/v2/departments/{code}/courses/")
+    suspend fun getDepartmentCourses(
+        @Path("code") departmentCode: String
+    ): Response<List<Course>>
+
     // ── Assignments ───────────────────────────────────────
     @GET("api/v1/{course_code}/assignments/")
     suspend fun getAssignments(
@@ -108,6 +113,28 @@ interface CampusHubApi {
         @Body request: ChatBotRequest
     ): Response<ChatBotResponse>
 
+    // ── Enrollments and Prerequisites ──────────────────────
+    @GET("api/v2/enrollments/")
+    suspend fun getMyEnrollments(): Response<List<Enrollment>>
+
+    @GET("api/v2/courses/{course_code}/enrollments/")
+    suspend fun getEnrollments(
+        @Path("course_code") courseCode: String
+    ): Response<List<Enrollment>>
+
+    @GET("api/v2/courses/eligible-courses/")
+    suspend fun getEligibleCourses(): Response<EligibleCoursesResponse>
+
+    @POST("api/v2/enrollments/")
+    suspend fun enrollCourse(
+        @Body request: EnrollmentRequest
+    ): Response<Enrollment>
+
+    @GET("api/v2/courses/{course_code}/prerequisites/")
+    suspend fun getPrerequisites(
+        @Path("course_code") courseCode: String
+    ): Response<PrerequisitesResponse>
+
     // ── Quizzes ───────────────────────────────────────────
     @GET("api/v1/{course_code}/quiz/")
     suspend fun getQuizzes(
@@ -132,7 +159,7 @@ interface CampusHubApi {
         @Path("course_code") courseCode: String,
         @Path("id") id: Int,
         @Body request: QuizSubmitRequest
-    ): Response<QuizDetail>
+    ): Response<QuizSubmitResponse>
 
     @GET("api/v1/{course_code}/quiz/{id}/my-grade/")
     suspend fun getMyGrade(

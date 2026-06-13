@@ -38,11 +38,13 @@ import kotlinx.coroutines.delay
  * @param onSubmitted Called with the submitted [QuizDetail] result after successful submission.
  * @param onBack      Called when the user presses "Previous" on the first question.
  */
+import com.example.campus.core.model.QuizSubmitResponse
+
 @Composable
 fun QuizScreen(
     courseCode: String,
     quizId: Int,
-    onSubmitted: (QuizDetail) -> Unit,
+    onSubmitted: (QuizSubmitResponse) -> Unit,
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
