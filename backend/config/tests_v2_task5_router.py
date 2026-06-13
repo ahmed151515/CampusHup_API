@@ -128,14 +128,18 @@ class TestV2DoesNotShadowV1(TestCase):
     def test_v1_and_v2_return_different_url_sets(self):
         """v1 uses manual urlpatterns (no root view); v2 uses DefaultRouter (has root).
         At Task 5 the v2 router is empty — its root returns an empty dict.
-        Crucially, v2 must NOT serve any v1-only endpoint.
+        Tasks 6 and 11 subsequently added students, enrollments, and courses.
+        Crucially, v2 must NOT serve any v1-only endpoint (e.g. accounts).
         """
         r2 = self.client.get("/api/v2/", HTTP_ACCEPT="application/json")
         self.assertEqual(r2.status_code, 200)
         self.assertIsInstance(r2.data, dict)
-        # v2 at this stage is empty — none of the v1 sub-paths exist under /api/v2/
+        # v2 serves these endpoints (registered by Tasks 6 and 11)
+        self.assertIn("students", r2.data)
+        self.assertIn("courses", r2.data)
+        self.assertIn("enrollments", r2.data)
+        # v1-only root must NOT bleed into v2
         self.assertNotIn("accounts", r2.data)
-        self.assertNotIn("courses", r2.data)
 
     def test_404_at_nonexistent_v2_endpoint(self):
         """/api/v2/nonexistent/ must 404, not fall through to v1."""

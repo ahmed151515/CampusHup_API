@@ -5,7 +5,7 @@ Task 9 — v2 Serializers (CourseSerializerV2 with prerequisites)
 Tests for:
   1. `CourseSerializerV2` exposes `prerequisites` field
   2. v1 `CourseSerializer` does NOT expose `prerequisites`
-  3. `EnrollmentSerializerV2` still enforces prerequisite validation (serializer-level)
+  3. `EnrollmentSerializerV2` still enforces prerequisite validation
   4. v1 `EnrollmentSerializer` still does NOT validate prerequisites
 
 All tests must FAIL until CourseSerializerV2 exists and is registered on the v2 router.
@@ -182,7 +182,7 @@ class TestCourseSerializerV1HasNoPrerequisites(TestCase):
 
 class TestEnrollmentSerializerV2CallsValidation(TestCase):
     """plan_test: test_enrollment_serializer_v2_calls_validation
-    Direct serializer-level check: EnrollmentSerializerV2.validate() raises
+    Direct serializer-level check: EnrollmentSerializerV2 raises
     when prerequisites are missing.
     """
 
@@ -236,6 +236,26 @@ class TestEnrollmentSerializerV2CallsValidation(TestCase):
         error_text = " ".join(str(e) for e in serializer.errors.get("course", [])).lower()
         self.assertIn("prerequisite", error_text)
         self.assertIn(self.algo.course_code.lower(), error_text)
+
+    def test_v2_partial_update_still_validates_prerequisites(self):
+        free = make_course(self.admin, self.dept, "FREE_T9_C")
+        enrollment = Enrollment.objects.create(
+            course=free,
+            student=self.student.student_profile,
+            grade=None,
+            status="active",
+        )
+        from courses.serializers_v2 import EnrollmentSerializerV2
+        serializer = EnrollmentSerializerV2(
+            enrollment,
+            data={"course": self.ai.course_code},
+            partial=True,
+        )
+        self.assertFalse(
+            serializer.is_valid(),
+            "Partial update must still enforce prerequisites",
+        )
+        self.assertIn("course", serializer.errors)
 
 
 # ---------------------------------------------------------------------------

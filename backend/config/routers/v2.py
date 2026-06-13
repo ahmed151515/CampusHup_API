@@ -11,6 +11,8 @@ from accounts.views.student import StudentViewSetV2          # Task 6
 from courses.views.enrollment_v2 import EnrollmentViewSetV2  # Task 8
 from courses.views.course_v2 import CourseViewSetV2          # Task 9
 
+app_name = "v2"
+
 router = DefaultRouter()
 
 # Task 6

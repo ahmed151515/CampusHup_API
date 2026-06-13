@@ -14,12 +14,42 @@ from ..serializers import (
 
 
 @extend_schema_view(
-    list=extend_schema(tags=["courses"]),
-    create=extend_schema(tags=["courses"]),
-    retrieve=extend_schema(tags=["courses"]),
-    update=extend_schema(tags=["courses"]),
-    partial_update=extend_schema(tags=["courses"]),
-    destroy=extend_schema(tags=["courses"]),
+    list=extend_schema(
+        tags=["courses"],
+        summary="List all courses (v1)",
+        description="DEPRECATED: A newer version of this endpoint is available in v2. Returns a list of all courses.",
+        deprecated=True,
+    ),
+    create=extend_schema(
+        tags=["courses"],
+        summary="Create a course (v1)",
+        description="DEPRECATED: A newer version of this endpoint is available in v2. Creates a new course.",
+        deprecated=True,
+    ),
+    retrieve=extend_schema(
+        tags=["courses"],
+        summary="Retrieve a course (v1)",
+        description="DEPRECATED: A newer version of this endpoint is available in v2. Retrieves a single course.",
+        deprecated=True,
+    ),
+    update=extend_schema(
+        tags=["courses"],
+        summary="Update a course (v1)",
+        description="DEPRECATED: A newer version of this endpoint is available in v2. Fully updates a course.",
+        deprecated=True,
+    ),
+    partial_update=extend_schema(
+        tags=["courses"],
+        summary="Update a course partially (v1)",
+        description="DEPRECATED: A newer version of this endpoint is available in v2. Partially updates a course.",
+        deprecated=True,
+    ),
+    destroy=extend_schema(
+        tags=["courses"],
+        summary="Delete a course (v1)",
+        description="DEPRECATED: A newer version of this endpoint is available in v2. Deletes a course.",
+        deprecated=True,
+    ),
 )
 class CourseViewSet(viewsets.ModelViewSet):
     """
@@ -70,8 +100,9 @@ class CourseViewSet(viewsets.ModelViewSet):
 
     @extend_schema(
         tags=["courses"],
-        summary="Enroll a student in this course",
-        description="Enroll a student into the course. Requires Admin permissions.",
+        summary="Enroll a student in this course (v1)",
+        description="DEPRECATED: Use /api/v2/enrollments/ for v2 enrollment instead. Enroll a student into the course.",
+        deprecated=True,
         request=EnrollmentSerializer,
         responses={201: EnrollmentSerializer, 400: "Bad Request"},
     )

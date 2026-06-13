@@ -35,7 +35,7 @@ from quiz.models import Quiz, Question, QuizSubmission, SubmissionAnswer
 # Helpers
 # ---------------------------------------------------------------------------
 
-def make_course(dept, code="CS101"):
+def make_course(dept, code="cs101"):
     return Course.objects.get_or_create(
         course_code=code,
         defaults={

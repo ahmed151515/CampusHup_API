@@ -320,6 +320,30 @@ class TestStudentSelfEnrollment(TestCase):
         student_ids = {e["student"] for e in results}
         self.assertEqual(student_ids, {self.student.student_profile.pk})
 
+    def test_student_cannot_patch_own_enrollment(self):
+        enrollment = Enrollment.objects.create(
+            course=self.algo, student=self.student.student_profile,
+            grade=None, status="active",
+        )
+        response = self.client.patch(
+            f"/api/v2/enrollments/{enrollment.pk}/",
+            {"status": "completed", "grade": 95},
+            format="json",
+            **auth_header(self.student),
+        )
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_student_cannot_delete_own_enrollment(self):
+        enrollment = Enrollment.objects.create(
+            course=self.algo, student=self.student.student_profile,
+            grade=None, status="active",
+        )
+        response = self.client.delete(
+            f"/api/v2/enrollments/{enrollment.pk}/",
+            **auth_header(self.student),
+        )
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
 
 # ---------------------------------------------------------------------------
 # v1 enrollment unaffected

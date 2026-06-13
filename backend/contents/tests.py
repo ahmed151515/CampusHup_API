@@ -45,7 +45,7 @@ from accounts.tests import (
 from contents.models import Material
 from courses.models import Course, CourseFaculty, Enrollment
 
-COURSE_CODE = "CS101"
+COURSE_CODE = "cs101"
 
 
 # ---------------------------------------------------------------------------
@@ -168,7 +168,7 @@ def make_material(course: Course, faculty, title: str = "Lecture 1") -> Material
 class MaterialListTests(APITestCase):
     """Tests for GET /api/v1/<course_code>/contents/"""
 
-    COURSE_CODE = "LST101"
+    COURSE_CODE = "lst101"
 
     def setUp(self):
         self.dept = make_department()
@@ -243,7 +243,7 @@ class MaterialListTests(APITestCase):
 class MaterialRetrieveTests(APITestCase):
     """Tests for GET /api/v1/<course_code>/contents/{id}/"""
 
-    COURSE_CODE = "RTV101"
+    COURSE_CODE = "rtv101"
 
     def setUp(self):
         self.dept = make_department()
@@ -304,7 +304,7 @@ class MaterialRetrieveTests(APITestCase):
 class MaterialCreateTests(APITestCase):
     """Tests for POST /api/v1/<course_code>/contents/"""
 
-    COURSE_CODE = "CRT201"
+    COURSE_CODE = "crt201"
 
     def setUp(self):
         self.dept = make_department()
@@ -504,7 +504,7 @@ class MaterialCreateTests(APITestCase):
 class MaterialUpdateTests(APITestCase):
     """Tests for PUT /api/v1/<course_code>/contents/{id}/"""
 
-    COURSE_CODE = "UPD301"
+    COURSE_CODE = "upd301"
 
     def setUp(self):
         self.dept = make_department()
@@ -609,7 +609,7 @@ class MaterialUpdateTests(APITestCase):
 class MaterialPartialUpdateTests(APITestCase):
     """Tests for PATCH /api/v1/<course_code>/contents/{id}/"""
 
-    COURSE_CODE = "PAT401"
+    COURSE_CODE = "pat401"
 
     def setUp(self):
         self.dept = make_department()
@@ -701,7 +701,7 @@ class MaterialPartialUpdateTests(APITestCase):
 class MaterialDeleteTests(APITestCase):
     """Tests for DELETE /api/v1/<course_code>/contents/{id}/"""
 
-    COURSE_CODE = "DEL501"
+    COURSE_CODE = "del501"
 
     def setUp(self):
         self.dept = make_department()

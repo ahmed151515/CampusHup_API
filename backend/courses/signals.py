@@ -10,19 +10,29 @@ This signal fires for BOTH v1 and v2 — GPA should always stay current.
 Plan reference: plan.md § Task 4
 """
 
-from django.db.models.signals import post_save
+from django.db.models.signals import post_save, post_delete
 from django.dispatch import receiver
 
 from .models import Enrollment
 
 
 @receiver(post_save, sender=Enrollment)
-def refresh_student_gpa_on_enrollment_update(sender, instance, **kwargs):
-    """Recalculate GPA whenever a completed, graded enrollment is saved.
+def refresh_student_gpa_on_enrollment_save(sender, instance, **kwargs):
+    """Recalculate student GPA whenever an enrollment is saved.
 
-    Condition: status == 'completed' AND grade is not None.
-    Any other save (active, dropped, null grade) is a no-op so we never
-    accidentally zero-out a GPA that should stay untouched.
+    Handles changes to status (e.g., from completed to dropped/active)
+    and grade changes immediately.
     """
-    if instance.status == "completed" and instance.grade is not None:
+    if instance.student:
         instance.student.refresh_gpa()
+
+
+@receiver(post_delete, sender=Enrollment)
+def refresh_student_gpa_on_enrollment_delete(sender, instance, **kwargs):
+    """Recalculate student GPA whenever an enrollment is deleted."""
+    try:
+        if instance.student:
+            instance.student.refresh_gpa()
+    except Exception:
+        # Avoid issues if the student was cascade-deleted first
+        pass

@@ -35,7 +35,7 @@ CACHE_TTL = 600  # seconds
 # ---------------------------------------------------------------------------
 
 
-def make_course(admin, dept, course_code: str = "CS101") -> Course:
+def make_course(admin, dept, course_code: str = "cs101") -> Course:
     """Create and return a Course."""
     return Course.objects.create(
         created_by=admin,
@@ -91,14 +91,14 @@ class AttendanceListTests(APITestCase):
         self.student = make_student("202601001")
         self.other_student = make_student("202601002")
 
-        self.course = make_course(self.admin, self.dept, "CS101")
+        self.course = make_course(self.admin, self.dept, "cs101")
         assign_faculty(self.course, self.faculty, role="lecturer")
         enroll_student(self.course, self.student)
 
         # Create one attendance record
         self.record = make_attendance(self.course, self.student)
 
-        self.list_url = reverse("v1:attendance-list", kwargs={"course_code": "CS101"})
+        self.list_url = reverse("v1:attendance-list", kwargs={"course_code": "cs101"})
 
     # ---- faculty of course → 200, sees all records ----
 
@@ -138,9 +138,9 @@ class AttendanceListTests(APITestCase):
 class AttendanceSubmitTests(APITestCase):
     """Tests for POST /api/v1/attendance/{course_code}/"""
 
-    COURSE_CODE = "CS202"
+    COURSE_CODE = "cs202"
     CACHE_KEY = f"attendance_{COURSE_CODE}"
-    VALID_CODE = "ABC123"
+    VALID_CODE = "abc123"
 
     def setUp(self):
         cache.clear()
@@ -193,7 +193,7 @@ class AttendanceSubmitTests(APITestCase):
         cache.set(self.CACHE_KEY, self.VALID_CODE, CACHE_TTL)
         response = self.client.post(
             self.list_url,
-            {"code": "WRONG1"},
+            {"code": "wrong1"},
             format="json",
             **auth_header(self.student),
         )
@@ -204,7 +204,7 @@ class AttendanceSubmitTests(APITestCase):
         cache.set(self.CACHE_KEY, self.VALID_CODE, CACHE_TTL)
         self.client.post(
             self.list_url,
-            {"code": "WRONG1"},
+            {"code": "wrong1"},
             format="json",
             **auth_header(self.student),
         )
@@ -293,7 +293,7 @@ class AttendanceSubmitTests(APITestCase):
 class AttendanceMeTests(APITestCase):
     """Tests for GET /api/v1/attendance/{course_code}/me/"""
 
-    COURSE_CODE = "CS303"
+    COURSE_CODE = "cs303"
 
     def setUp(self):
         cache.clear()
@@ -363,7 +363,7 @@ class AttendanceMeTests(APITestCase):
 class AttendanceCodeTests(APITestCase):
     """Tests for GET /api/v1/attendance/{course_code}/code/"""
 
-    COURSE_CODE = "CS404"
+    COURSE_CODE = "cs404"
     CACHE_KEY = f"attendance_{COURSE_CODE}"
 
     def setUp(self):
@@ -408,14 +408,14 @@ class AttendanceCodeTests(APITestCase):
     # ---- lecturer, code exists in cache → 200, returns same code, extends TTL ----
 
     def test_code_existing_cache_returns_same_code(self):
-        existing_code = "ZZZ999"
+        existing_code = "zzz999"
         cache.set(self.CACHE_KEY, existing_code, CACHE_TTL)
         response = self.client.get(self.code_url, **auth_header(self.lecturer))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["code"], existing_code)
 
     def test_code_existing_cache_response_has_expires_in(self):
-        cache.set(self.CACHE_KEY, "ZZZ999", CACHE_TTL)
+        cache.set(self.CACHE_KEY, "zzz999", CACHE_TTL)
         response = self.client.get(self.code_url, **auth_header(self.lecturer))
         self.assertEqual(response.data["expires_in"], CACHE_TTL)
 
@@ -446,7 +446,7 @@ class AttendanceCodeTests(APITestCase):
 class AttendanceManualPatchTests(APITestCase):
     """Tests for PATCH /api/v1/attendance/{course_code}/{id}/"""
 
-    COURSE_CODE = "CS505"
+    COURSE_CODE = "cs505"
 
     def setUp(self):
         cache.clear()

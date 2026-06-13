@@ -231,13 +231,8 @@ class TestGradeRejectsOutOfRange(TestCase):
 
 
 class TestV1EnrollmentGradeFieldInResponse(TestCase):
-    """Verify the v1 EnrollmentSerializer exposes `grade` as an integer (or null),
-    not a letter string, after the field migration.
-
-    Per Compatibility Resolution Rules § Rule 6: updating grade fixture from
-    letter to integer is explicitly listed as an *acceptable fixture update*
-    because the underlying database type changed.
-    """
+    """Verify the v1 EnrollmentSerializer preserves the original letter-grade
+    contract even though the DB field is now numeric."""
 
     def setUp(self):
         from rest_framework.test import APIClient
@@ -253,8 +248,8 @@ class TestV1EnrollmentGradeFieldInResponse(TestCase):
         self.client = APIClient()
         self._auth = auth_header(self.admin)
 
-    def test_v1_list_enrollments_grade_is_integer(self):
-        """After Task 2, grade must be serialized as integer, not string."""
+    def test_v1_list_enrollments_grade_is_letter(self):
+        """v1 must preserve letter-grade responses."""
         from django.urls import reverse
 
         url = reverse("v1:course-list-enrollments", kwargs={"course_code": self.course.course_code})
@@ -263,11 +258,10 @@ class TestV1EnrollmentGradeFieldInResponse(TestCase):
         data = response.data
         assert len(data) >= 1
         grade_value = data[0]["grade"]
-        # Must be int (or None), NOT a letter string like "A+" or "B"
-        assert isinstance(grade_value, int) or grade_value is None, (
-            f"Expected integer grade in v1 response, got {grade_value!r} ({type(grade_value).__name__})"
+        assert isinstance(grade_value, str) or grade_value is None, (
+            f"Expected letter grade in v1 response, got {grade_value!r} ({type(grade_value).__name__})"
         )
-        assert grade_value == 85
+        assert grade_value == "B+"
 
     def test_v1_enrollment_response_grade_null_when_not_graded(self):
         """Ungraded enrollment must return grade=null in v1 response."""

@@ -1,4 +1,4 @@
-﻿import datetime
+import datetime
 from django.core.management.base import BaseCommand
 from courses.models import Course, CourseFaculty, Enrollment, Timetable
 from accounts.models import Department, User, StudentProfile, FacultyProfile
@@ -16,6 +16,7 @@ COURSES = [
         "credit_hours": 3,
         "department_code": "03",
         "semester": 1,
+        "prerequisites": [],
     },
     {
         "course_code": "cs201",
@@ -24,6 +25,7 @@ COURSES = [
         "credit_hours": 3,
         "department_code": "03",
         "semester": 2,
+        "prerequisites": ["cs101"],
     },
     {
         "course_code": "cs301",
@@ -32,6 +34,7 @@ COURSES = [
         "credit_hours": 3,
         "department_code": "03",
         "semester": 3,
+        "prerequisites": ["cs201"],
     },
     {
         "course_code": "math101",
@@ -40,6 +43,7 @@ COURSES = [
         "credit_hours": 3,
         "department_code": "03",
         "semester": 1,
+        "prerequisites": [],
     },
     {
         "course_code": "math201",
@@ -48,6 +52,7 @@ COURSES = [
         "credit_hours": 3,
         "department_code": "03",
         "semester": 2,
+        "prerequisites": ["math101"],
     },
     {
         "course_code": "cs401",
@@ -56,11 +61,12 @@ COURSES = [
         "credit_hours": 3,
         "department_code": "03",
         "semester": 4,
+        "prerequisites": ["cs201"],
     },
 ]
 
 TIMETABLE_ENTRIES = [
-    {"course_code": "cs101",  "day": "Sun", "start": (9,  0), "end": (11, 0), "room": "Hall A"},
+    {"course_code": "cs101",  "day": "Mon", "start": (9,  0), "end": (11, 0), "room": "Hall A"},
     {"course_code": "cs101",  "day": "Tue", "start": (9,  0), "end": (10, 0), "room": "Lab 1"},
     {"course_code": "cs201",  "day": "Mon", "start": (11, 0), "end": (13, 0), "room": "Hall B"},
     {"course_code": "cs201",  "day": "Wed", "start": (11, 0), "end": (12, 0), "room": "Lab 2"},
@@ -119,6 +125,16 @@ class Command(BaseCommand):
                 f"  {label}: Course {course.course_code} — {course.course_name}"
             ))
 
+        # Seed prerequisites
+        for cdata in COURSES:
+            course = Course.objects.filter(course_code=cdata["course_code"]).first()
+            if course and cdata.get("prerequisites"):
+                for prereq_code in cdata["prerequisites"]:
+                    prereq = Course.objects.filter(course_code=prereq_code).first()
+                    if prereq:
+                        course.prerequisites.add(prereq)
+                self.stdout.write(self.style.SUCCESS(f"  Added prerequisites for {course.course_code}"))
+
     def seed_course_faculty(self):
         """Assign dr001 as lecturer for all seeded courses, dr002 as assistant where available."""
         lecturers = FacultyProfile.objects.filter(user__college_id__in=["dr001", "dr002"])
@@ -147,10 +163,18 @@ class Command(BaseCommand):
             return
         for course in courses:
             for student in students:
+                # Seed older courses as completed with numeric grades, new courses as active
+                if course.course_code in ["cs101", "math101"]:
+                    status, grade = "completed", 88
+                elif course.course_code in ["cs201", "math201"]:
+                    status, grade = "completed", 92
+                else:
+                    status, grade = "active", None
+
                 Enrollment.objects.update_or_create(
                     student=student,
                     course=course,
-                    defaults={"status": "active"},
+                    defaults={"status": status, "grade": grade},
                 )
         self.stdout.write(self.style.SUCCESS(
             f"  Enrolled {students.count()} student(s) in {courses.count()} course(s)."

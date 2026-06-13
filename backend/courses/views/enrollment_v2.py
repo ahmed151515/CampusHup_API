@@ -14,9 +14,11 @@ Plan reference: plan.md § Task 8
 """
 
 from rest_framework import viewsets, status
-from rest_framework.permissions import BasePermission, IsAuthenticated
+from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
+from drf_spectacular.utils import extend_schema_view, extend_schema, OpenApiResponse
 
+from accounts.permissions import IsAdmin
 from courses.models import Enrollment
 from courses.serializers_v2 import EnrollmentSerializerV2
 
@@ -30,6 +32,43 @@ class IsAdminOrStudent(BasePermission):
         return request.user.role in ("admin", "student")
 
 
+@extend_schema_view(
+    list=extend_schema(
+        tags=["Enrollments V2"],
+        summary="List enrollments (v2)",
+        description="Returns list of enrollments. Students see only their own enrollments. Admins see all."
+    ),
+    create=extend_schema(
+        tags=["Enrollments V2"],
+        summary="Create enrollment (v2)",
+        description="Enrolls a student in a course. Enforces prerequisite check. Students can self-enroll; admins can enroll any student.",
+        responses={
+            201: EnrollmentSerializerV2,
+            400: OpenApiResponse(description="Validation error: missing prerequisite, duplicate enrollment, or bad request."),
+            403: OpenApiResponse(description="Permission denied."),
+        }
+    ),
+    retrieve=extend_schema(
+        tags=["Enrollments V2"],
+        summary="Retrieve enrollment (v2)",
+        description="Returns the details of a single enrollment record."
+    ),
+    update=extend_schema(
+        tags=["Enrollments V2"],
+        summary="Update enrollment (v2)",
+        description="Full update of enrollment. Requires Admin."
+    ),
+    partial_update=extend_schema(
+        tags=["Enrollments V2"],
+        summary="Update enrollment partially (v2)",
+        description="Partial update of enrollment. Requires Admin."
+    ),
+    destroy=extend_schema(
+        tags=["Enrollments V2"],
+        summary="Delete enrollment (v2)",
+        description="Deletes an enrollment record. Requires Admin."
+    ),
+)
 class EnrollmentViewSetV2(viewsets.ModelViewSet):
     """v2 enrollment with prerequisite gate.
 
@@ -40,6 +79,11 @@ class EnrollmentViewSetV2(viewsets.ModelViewSet):
 
     serializer_class = EnrollmentSerializerV2
     permission_classes = [IsAdminOrStudent]
+
+    def get_permissions(self):
+        if self.action in {"update", "partial_update", "destroy"}:
+            return [IsAdmin()]
+        return [permission() for permission in self.permission_classes]
 
     def get_queryset(self):
         user = self.request.user
