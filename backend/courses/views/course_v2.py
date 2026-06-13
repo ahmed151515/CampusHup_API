@@ -15,17 +15,70 @@ The v1 CourseViewSet (views/course.py) is never modified.
 Plan reference: plan.md § Tasks 10-11
 """
 
-from rest_framework import status, serializers
+from rest_framework import status, serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from drf_spectacular.utils import extend_schema_view, extend_schema, OpenApiResponse, inline_serializer
+from drf_spectacular.utils import extend_schema_view, extend_schema, OpenApiResponse, inline_serializer, OpenApiParameter
+from drf_spectacular.types import OpenApiTypes
 
 from accounts.permissions import IsAdmin
-from courses.models import Course
-from courses.serializers_v2 import CourseSerializerV2
+from accounts.models import Department
+from courses.models import Course, Enrollment
+from courses.serializers_v2 import CourseSerializerV2, DepartmentCourseSerializerV2
 from courses.views.course import CourseViewSet
 
+
+def get_eligible_courses(student_profile):
+    """Evaluate academic planning eligibility rules to find eligible courses."""
+    dept = student_profile.user.department
+    department_courses = Course.objects.filter(
+        department=dept,
+        is_active=True
+    ).prefetch_related("prerequisites").order_by("course_code")
+
+    # Get all enrollments for this student
+    enrollments = Enrollment.objects.filter(student=student_profile)
+    
+    # Map course_code to enrollment
+    enrollment_map = {e.course_id: e for e in enrollments}
+
+    eligible_courses = []
+    for course in department_courses:
+        course_code = course.course_code
+
+        # Rule 1 & 2: Check student's enrollment status in this course
+        enrollment = enrollment_map.get(course_code)
+        if enrollment:
+            if enrollment.status == "active":
+                # Currently enrolled
+                continue
+            if enrollment.status == "completed":
+                # Completed/passed successfully (grade is None or grade >= 50)
+                if enrollment.grade is None or enrollment.grade >= 50:
+                    continue
+
+        # Rule 3: All prerequisites are satisfied
+        prereqs = course.prerequisites.all()
+        prereqs_satisfied = True
+        for prereq in prereqs:
+            prereq_enrollment = enrollment_map.get(prereq.course_code)
+            if not prereq_enrollment:
+                prereqs_satisfied = False
+                break
+            if prereq_enrollment.status != "completed":
+                prereqs_satisfied = False
+                break
+            if prereq_enrollment.grade is not None and prereq_enrollment.grade < 50:
+                prereqs_satisfied = False
+                break
+        
+        if not prereqs_satisfied:
+            continue
+
+        eligible_courses.append(course)
+
+    return eligible_courses
 
 @extend_schema_view(
     list=extend_schema(
@@ -223,3 +276,87 @@ class CourseViewSetV2(CourseViewSet):
         course = self.get_object()
         codes = list(course.prerequisites.values_list("course_code", flat=True))
         return Response({"prerequisites": codes}, status=status.HTTP_200_OK)
+
+    # ------------------------------------------------------------------
+    # plan_test Step 3: GET /api/v2/courses/eligible-courses/
+    # ------------------------------------------------------------------
+    @extend_schema(
+        tags=["Courses V2"],
+        summary="Get eligible courses for current student",
+        description="Returns a list of courses the authenticated student is eligible to enroll in.",
+        responses={
+            200: inline_serializer(
+                name="EligibleCoursesResponse",
+                fields={
+                    "eligible_courses": inline_serializer(
+                        name="EligibleCourse",
+                        fields={"course_code": serializers.CharField()},
+                        many=True
+                    )
+                }
+            ),
+            403: OpenApiResponse(description="Permission denied. Only students can access this endpoint."),
+        }
+    )
+    @action(
+        detail=False,
+        methods=["get"],
+        url_path="eligible-courses",
+        permission_classes=[IsAuthenticated],
+    )
+    def eligible_courses(self, request):
+        user = request.user
+        if user.role != "student" or not hasattr(user, "student_profile"):
+            return Response(
+                {"detail": "Only students can check their course eligibility."},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
+        student_profile = user.student_profile
+        eligible = get_eligible_courses(student_profile)
+        
+        data = {
+            "eligible_courses": [
+                {"course_code": course.course_code} for course in eligible
+            ]
+        }
+        return Response(data, status=status.HTTP_200_OK)
+
+
+@extend_schema_view(
+    courses=extend_schema(
+        tags=["Courses V2"],
+        summary="List department courses",
+        description="Returns all active courses belonging to a department by its unique code. Access: Any authenticated user.",
+        parameters=[
+            OpenApiParameter(
+                name="code",
+                location=OpenApiParameter.PATH,
+                description="The unique department code (e.g. CS).",
+                required=True,
+                type=OpenApiTypes.STR,
+            )
+        ],
+        responses={
+            200: DepartmentCourseSerializerV2(many=True),
+            404: OpenApiResponse(description="No department with the given code."),
+        },
+    )
+)
+class DepartmentViewSetV2(viewsets.GenericViewSet):
+    permission_classes = [IsAuthenticated]
+    lookup_field = "code"
+    queryset = Department.objects.all()
+
+    @action(detail=True, methods=["get"], url_path="courses")
+    def courses(self, request, code=None):
+        try:
+            department = Department.objects.get(code__iexact=code.strip())
+        except Department.DoesNotExist:
+            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+        
+        courses = Course.objects.filter(department=department, is_active=True).order_by("course_code")
+        serializer = DepartmentCourseSerializerV2(courses, many=True)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+

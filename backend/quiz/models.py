@@ -12,6 +12,11 @@ CHOICE_OPTIONS = [
     (4, "Choice 4"),
 ]
 
+QUESTION_TYPES = [
+    ('mcq', 'Multiple Choice'),
+    ('essay', 'Essay'),
+]
+
 
 class Quiz(models.Model):
     course = models.ForeignKey(
@@ -47,6 +52,12 @@ class Question(models.Model):
         on_delete=models.CASCADE,
         related_name="questions",
     )
+    question_type = models.CharField(
+        max_length=10,
+        choices=QUESTION_TYPES,
+        default='mcq',
+        help_text="Type of question (e.g., mcq or essay).",
+    )
     text = models.TextField()
     order = models.PositiveIntegerField(
         default=0,
@@ -57,12 +68,14 @@ class Question(models.Model):
         validators=[MinValueValidator(1)],
         help_text="Points awarded for a correct answer.",
     )
-    choice_1 = models.CharField(max_length=500)
-    choice_2 = models.CharField(max_length=500)
-    choice_3 = models.CharField(max_length=500)
-    choice_4 = models.CharField(max_length=500)
+    choice_1 = models.CharField(max_length=500, blank=True)
+    choice_2 = models.CharField(max_length=500, blank=True)
+    choice_3 = models.CharField(max_length=500, blank=True)
+    choice_4 = models.CharField(max_length=500, blank=True)
     correct_choice = models.PositiveIntegerField(
         choices=CHOICE_OPTIONS,
+        null=True,
+        blank=True,
         help_text="The number (1-4) of the correct choice.",
     )
 
@@ -72,6 +85,29 @@ class Question(models.Model):
 
     def __str__(self):
         return f"Q{self.order}: {self.text[:60]}"
+
+    def clean(self):
+        super().clean()
+        if self.pk:
+            old_instance = Question.objects.get(pk=self.pk)
+            if old_instance.question_type != self.question_type:
+                raise ValidationError(
+                    "Cannot change question type after creation.",
+                    code="invalid_question_type_mutation",
+                )
+        
+        if self.question_type == 'mcq':
+            if not all([self.choice_1, self.choice_2, self.choice_3, self.choice_4, self.correct_choice]):
+                raise ValidationError(
+                    "MCQ questions require all 4 choices and a correct choice.",
+                    code="invalid_mcq_data"
+                )
+        elif self.question_type == 'essay':
+            if any([self.choice_1, self.choice_2, self.choice_3, self.choice_4, self.correct_choice]):
+                raise ValidationError(
+                    "Essay questions must not have choices or a correct choice.",
+                    code="invalid_essay_data"
+                )
 
 
 class QuizSubmission(models.Model):
@@ -155,13 +191,15 @@ class QuizSubmission(models.Model):
 
     def calculate_score(self) -> Decimal:
         """
-        Sum the marks of every correctly answered question.
+        Sum the marks of every correctly answered question and manually graded essays.
         Returns a Decimal so it is safe to store in DecimalField.
         """
         total = Decimal("0")
         for answer in self.answers.select_related("question"):
-            if answer.is_correct:
+            if answer.question.question_type == 'mcq' and answer.is_correct:
                 total += Decimal(answer.question.marks)
+            elif answer.question.question_type == 'essay' and answer.score is not None:
+                total += Decimal(answer.score)
         return total
 
     def submit(self, answers: list[dict]) -> None:
@@ -204,10 +242,16 @@ class QuizSubmission(models.Model):
 
         # Persist answers (skip duplicates via get_or_create)
         for item in answers:
+            defaults = {}
+            if "selected_choice" in item:
+                defaults["selected_choice"] = item["selected_choice"]
+            if "text_answer" in item:
+                defaults["text_answer"] = item["text_answer"]
+                
             SubmissionAnswer.objects.update_or_create(
                 submission=self,
                 question_id=item["question_id"],
-                defaults={"selected_choice": item["selected_choice"]},
+                defaults=defaults,
             )
 
         # Grade and finalise
@@ -227,18 +271,49 @@ class SubmissionAnswer(models.Model):
         on_delete=models.PROTECT,
         related_name="answers",
     )
-    selected_choice = models.PositiveIntegerField(choices=CHOICE_OPTIONS)
+    selected_choice = models.PositiveIntegerField(choices=CHOICE_OPTIONS, null=True, blank=True)
+    text_answer = models.TextField(blank=True)
+    score = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
+    feedback = models.TextField(blank=True)
+    graded_by = models.ForeignKey(
+        "accounts.FacultyProfile",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="graded_answers"
+    )
+    graded_at = models.DateTimeField(null=True, blank=True)
 
     class Meta:
         unique_together = ("submission", "question")
 
     def __str__(self):
+        if self.question.question_type == 'essay':
+            status = "Graded" if self.score is not None else "Pending Grading"
+            return f"Answer: Q{self.question.order} → Essay ({status})"
         return (
             f"Answer: Q{self.question.order} → choice {self.selected_choice}"
             f" ({'✓' if self.is_correct else '✗'})"
         )
 
+    def clean(self):
+        super().clean()
+        if self.question.question_type == 'mcq':
+            if self.selected_choice is None:
+                raise ValidationError("MCQ answers must have a selected choice.")
+        elif self.question.question_type == 'essay':
+            if not self.text_answer:
+                raise ValidationError("Essay answers must have text.")
+            
+        if self.score is not None:
+            if self.score > self.question.marks:
+                raise ValidationError(f"Score cannot exceed the maximum marks ({self.question.marks}) for this question.")
+            if self.score < 0:
+                raise ValidationError("Score cannot be negative.")
+
     @property
     def is_correct(self) -> bool:
-        """True when the student's choice matches the question's correct answer."""
-        return self.selected_choice == self.question.correct_choice
+        """True when the student's choice matches the question's correct answer (MCQ only)."""
+        if self.question.question_type == 'mcq':
+            return self.selected_choice == self.question.correct_choice
+        return False
