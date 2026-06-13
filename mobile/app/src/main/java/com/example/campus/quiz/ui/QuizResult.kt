@@ -12,12 +12,19 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.campus.core.model.QuizDetail
 
 @Composable
 fun ResultScreen(
+    result: QuizDetail,
     onSeeResults: () -> Unit,
     onBackHome: () -> Unit
 ) {
+    // Calculate score from questions
+    // The API returns the full quiz detail after submit
+    // We show question count as total for now
+    val total = result.questions.size
+
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -36,7 +43,10 @@ fun ResultScreen(
             Box(
                 modifier = Modifier
                     .size(180.dp)
-                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.3f), CircleShape)
+                    .background(
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.3f),
+                        CircleShape
+                    )
                     .padding(8.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -51,14 +61,21 @@ fun ResultScreen(
                         verticalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            text = "Your Score",
-                            fontSize = 20.sp,
+                            text = "Quiz Done!",
+                            fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "4 / 5",
+                            text = result.title,
+                            fontSize = 13.sp,
+                            color = Color.White.copy(alpha = 0.85f),
+                            fontWeight = FontWeight.Normal
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+                        Text(
+                            text = "$total Qs",
                             fontSize = 28.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
@@ -75,7 +92,7 @@ fun ResultScreen(
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Button(
-                    onClick = { onSeeResults() },
+                    onClick = onSeeResults,
                     modifier = Modifier
                         .fillMaxWidth(0.7f)
                         .height(52.dp),
@@ -92,7 +109,7 @@ fun ResultScreen(
                 }
 
                 OutlinedButton(
-                    onClick = { onBackHome() },
+                    onClick = onBackHome,
                     modifier = Modifier
                         .fillMaxWidth(0.7f)
                         .height(52.dp),

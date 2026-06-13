@@ -1,18 +1,8 @@
 package com.example.campus.quiz.model
 
-data class Quiz(
-    val id: Int,
-    val name: String,
-    val status: String
-)
-
-data class Question(
-    val id: Int,
-    val question: String,
-    val options: List<String>
-)
-
-data class Result(
-    val score: Int,
-    val total: Int
-)
+// Quiz models are defined in com.example.campus.core.model.Models.kt:
+//   - QuizList      (compact list item)
+//   - Question      (individual question with choice_1 .. choice_4)
+//   - QuizDetail    (full quiz with nested questions)
+//   - SubmitAnswer  (single answer payload)
+//   - QuizSubmitRequest (list of answers)

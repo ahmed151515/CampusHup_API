@@ -1,559 +1,92 @@
-﻿Starting a Gradle Daemon, 3 incompatible and 2 stopped Daemons could not be reused, use --status for details
-> Task :app:checkKotlinGradlePluginConfigurationErrors
-> Task :app:preBuild UP-TO-DATE
-> Task :app:preDebugBuild UP-TO-DATE
-> Task :app:generateDebugResValues UP-TO-DATE
-> Task :app:checkDebugAarMetadata FAILED
-> Task :app:mapDebugSourceSetPaths UP-TO-DATE
-.\gradlew : 
-At line:1 char:67
-+ ... ograms\Android Studio\jbr"; .\gradlew compileDebugKotlin 2>&1 | Out-F ...
-+                                 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
-    + CategoryInfo          : NotSpecified: (:String) [], RemoteException
+﻿.\gradlew : WARNING: A restricted method in java.lang.System has been called
+At line:1 char:1
++ .\gradlew assembleDebug 2>&1 | Out-File -FilePath "build_output.txt"  ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (WARNING: A rest...has been called:String) [], RemoteException
     + FullyQualifiedErrorId : NativeCommandError
  
-FAILURE: Build failed with an exception.
+WARNING: java.lang.System::load has been called by net.rubygrapefruit.platform.internal.NativeLibraryLoader in an 
+unnamed module (file:/C:/Users/Arrm/.gradle/wrapper/dists/gradle-9.3.1-bin/23ovyewtku6u96viwx3xl3oks/gradle-9.3.1/lib/n
+ative-platform-0.22-milestone-29.jar)
+WARNING: Use --enable-native-access=ALL-UNNAMED to avoid a warning for callers in this module
+WARNING: Restricted methods will be blocked in a future release unless native access is enabled
 
-* What went wrong:
-Execution failed for task ':app:checkDebugAarMetadata'.
-> A failure occurred while executing com.android.build.gradle.internal.tasks.CheckAarMetadataWorkAction
-   > 39 issues were found when checking AAR metadata:
-     
-       1.  Dependency 'androidx.recyclerview:recyclerview:1.4.0' requires libraries and applications that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-       2.  Dependency 'io.coil-kt.coil3:coil-network-okhttp-android:3.4.0' requires libraries and applications that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-       3.  Dependency 'io.coil-kt.coil3:coil-network-core-android:3.4.0' requires libraries and applications that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-       4.  Dependency 'io.coil-kt.coil3:coil-core-android:3.4.0' requires libraries and applications that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-       5.  Dependency 'androidx.compose.ui:ui-tooling-data-android:1.9.0' requires libraries and applications that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-       6.  Dependency 'androidx.compose.ui:ui-tooling-data-android:1.9.0' requires Android Gradle plugin 8.6.0 or 
-higher.
-     
-           This build currently uses Android Gradle plugin 8.2.1.
-     
-       7.  Dependency 'androidx.compose.ui:ui-tooling-android:1.9.0' requires libraries and applications that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-       8.  Dependency 'androidx.compose.ui:ui-tooling-android:1.9.0' requires Android Gradle plugin 8.6.0 or higher.
-     
-           This build currently uses Android Gradle plugin 8.2.1.
-     
-       9.  Dependency 'androidx.compose.material:material-android:1.8.0' requires libraries and applications that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-      10.  Dependency 'androidx.compose.material:material-ripple-android:1.8.0' requires libraries and applications 
-that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-      11.  Dependency 'androidx.compose.foundation:foundation-android:1.9.0' requires libraries and applications that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-      12.  Dependency 'androidx.compose.foundation:foundation-android:1.9.0' requires Android Gradle plugin 8.6.0 or 
-higher.
-     
-           This build currently uses Android Gradle plugin 8.2.1.
-     
-      13.  Dependency 'androidx.compose.foundation:foundation-layout-android:1.9.0' requires libraries and 
-applications that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-      14.  Dependency 'androidx.compose.foundation:foundation-layout-android:1.9.0' requires Android Gradle plugin 
-8.6.0 or higher.
-     
-           This build currently uses Android Gradle plugin 8.2.1.
-     
-      15.  Dependency 'androidx.compose.animation:animation-core-android:1.9.0' requires libraries and applications 
-that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-      16.  Dependency 'androidx.compose.animation:animation-core-android:1.9.0' requires Android Gradle plugin 8.6.0 
-or higher.
-     
-           This build currently uses Android Gradle plugin 8.2.1.
-     
-      17.  Dependency 'androidx.compose.animation:animation-android:1.9.0' requires libraries and applications that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-      18.  Dependency 'androidx.compose.animation:animation-android:1.9.0' requires Android Gradle plugin 8.6.0 or 
-higher.
-     
-           This build currently uses Android Gradle plugin 8.2.1.
-     
-      19.  Dependency 'androidx.compose.ui:ui-graphics-android:1.9.0' requires libraries and applications that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-      20.  Dependency 'androidx.compose.ui:ui-graphics-android:1.9.0' requires Android Gradle plugin 8.6.0 or higher.
-     
-           This build currently uses Android Gradle plugin 8.2.1.
-     
-      21.  Dependency 'androidx.compose.ui:ui-text-android:1.9.0' requires libraries and applications that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-      22.  Dependency 'androidx.compose.ui:ui-text-android:1.9.0' requires Android Gradle plugin 8.6.0 or higher.
-     
-           This build currently uses Android Gradle plugin 8.2.1.
-     
-      23.  Dependency 'androidx.compose.runtime:runtime-saveable-android:1.9.0' requires libraries and applications 
-that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-      24.  Dependency 'androidx.compose.runtime:runtime-saveable-android:1.9.0' requires Android Gradle plugin 8.6.0 
-or higher.
-     
-           This build currently uses Android Gradle plugin 8.2.1.
-     
-      25.  Dependency 'androidx.core:core-ktx:1.16.0' requires libraries and applications that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-      26.  Dependency 'androidx.core:core-ktx:1.16.0' requires Android Gradle plugin 8.6.0 or higher.
-     
-           This build currently uses Android Gradle plugin 8.2.1.
-     
-      27.  Dependency 'androidx.core:core:1.16.0' requires libraries and applications that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-      28.  Dependency 'androidx.core:core:1.16.0' requires Android Gradle plugin 8.6.0 or higher.
-     
-           This build currently uses Android Gradle plugin 8.2.1.
-     
-      29.  Dependency 'androidx.lifecycle:lifecycle-viewmodel-compose-android:2.10.0' requires libraries and 
-applications that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-      30.  Dependency 'androidx.lifecycle:lifecycle-viewmodel-compose-android:2.10.0' requires Android Gradle plugin 
-8.6.0 or higher.
-     
-4 actionable tasks: 2 executed, 2 up-to-date
-           This build currently uses Android Gradle plugin 8.2.1.
-     
-      31.  Dependency 'androidx.compose.ui:ui-android:1.9.0' requires libraries and applications that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-      32.  Dependency 'androidx.compose.ui:ui-android:1.9.0' requires Android Gradle plugin 8.6.0 or higher.
-     
-           This build currently uses Android Gradle plugin 8.2.1.
-     
-      33.  Dependency 'androidx.activity:activity:1.10.0' requires libraries and applications that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-      34.  Dependency 'androidx.activity:activity-ktx:1.10.0' requires libraries and applications that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-      35.  Dependency 'androidx.activity:activity-compose:1.10.0' requires libraries and applications that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-      36.  Dependency 'androidx.compose.runtime:runtime-livedata:1.9.0' requires libraries and applications that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-      37.  Dependency 'androidx.compose.runtime:runtime-livedata:1.9.0' requires Android Gradle plugin 8.6.0 or higher.
-     
-           This build currently uses Android Gradle plugin 8.2.1.
-     
-      38.  Dependency 'androidx.lifecycle:lifecycle-runtime-compose-android:2.10.0' requires libraries and 
-applications that
-           depend on it to compile against version 35 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-34.
-     
-           Also, the maximum recommended compile SDK version for Android Gradle
-           plugin 8.2.1 is 34.
-     
-           Recommended action: Update this project's version of the Android Gradle
-           plugin to one that supports 35, then update this project to use
-           compileSdk of at least 35.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-      39.  Dependency 'androidx.lifecycle:lifecycle-runtime-compose-android:2.10.0' requires Android Gradle plugin 
-8.6.0 or higher.
-     
-           This build currently uses Android Gradle plugin 8.2.1.
+Starting a Gradle Daemon, 1 incompatible and 6 stopped Daemons could not be reused, use --status for details
 
-* Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
-> Run with --scan to get full insights.
-> Get more help at https://help.gradle.org.
+> Configure project :app
+w: file:///C:/Users/Arrm/Desktop/projj/CampusHup_API/mobile/app/build.gradle.kts:41:5: 'fun BaseAppModuleExtension.kotlinOptions(configure: Action<KotlinJvmOptions>): Unit' is deprecated. The kotlinOptions types are deprecated, please migrate to the compilerOptions types. More details are here: https://kotl.in/u1r8ln.
 
-BUILD FAILED in 14s
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:checkDebugAarMetadata UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:mergeDebugShaders UP-TO-DATE
+> Task :app:compileDebugShaders NO-SOURCE
+> Task :app:generateDebugAssets UP-TO-DATE
+> Task :app:mergeDebugAssets UP-TO-DATE
+> Task :app:compressDebugAssets UP-TO-DATE
+> Task :app:checkDebugDuplicateClasses UP-TO-DATE
+> Task :app:desugarDebugFileDependencies UP-TO-DATE
+> Task :app:mergeExtDexDebug UP-TO-DATE
+> Task :app:mergeLibDexDebug UP-TO-DATE
+> Task :app:mergeDebugJniLibFolders UP-TO-DATE
+> Task :app:mergeDebugNativeLibs UP-TO-DATE
+> Task :app:stripDebugDebugSymbols UP-TO-DATE
+> Task :app:validateSigningDebug UP-TO-DATE
+> Task :app:writeDebugAppMetadata UP-TO-DATE
+> Task :app:writeDebugSigningConfigVersions UP-TO-DATE
+> Task :app:compileDebugKotlin
+w: file:///C:/Users/Arrm/Desktop/projj/CampusHup_API/mobile/app/src/main/java/com/example/campus/HomeScreen.kt:339:45 'val Icons.Filled.MenuBook: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.MenuBook.
+w: file:///C:/Users/Arrm/Desktop/projj/CampusHup_API/mobile/app/src/main/java/com/example/campus/HomeScreen.kt:347:45 'val Icons.Filled.LibraryBooks: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.LibraryBooks.
+w: file:///C:/Users/Arrm/Desktop/projj/CampusHup_API/mobile/app/src/main/java/com/example/campus/HomeScreen.kt:371:45 'val Icons.Filled.Assignment: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Assignment.
+w: file:///C:/Users/Arrm/Desktop/projj/CampusHup_API/mobile/app/src/main/java/com/example/campus/RegisterSubjects/ui/theme/Theme.kt:60:20 'var statusBarColor: Int' is deprecated. Deprecated in Java.
+w: file:///C:/Users/Arrm/Desktop/projj/CampusHup_API/mobile/app/src/main/java/com/example/campus/ai/ui/AiChatScreen.kt:246:53 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///C:/Users/Arrm/Desktop/projj/CampusHup_API/mobile/app/src/main/java/com/example/campus/ai/ui/AiChatScreen.kt:382:53 'val Icons.Filled.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Send.
+w: file:///C:/Users/Arrm/Desktop/projj/CampusHup_API/mobile/app/src/main/java/com/example/campus/assignment/ui/AssignmentsScreen.kt:77:46 'val Icons.Filled.Assignment: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Assignment.
+w: file:///C:/Users/Arrm/Desktop/projj/CampusHup_API/mobile/app/src/main/java/com/example/campus/assignment/ui/AssignmentsScreen.kt:134:42 'val Icons.Filled.Assignment: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Assignment.
+w: file:///C:/Users/Arrm/Desktop/projj/CampusHup_API/mobile/app/src/main/java/com/example/campus/book/ui/BookScreen/BooksScreen.kt:78:46 'val Icons.Filled.MenuBook: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.MenuBook.
+w: file:///C:/Users/Arrm/Desktop/projj/CampusHup_API/mobile/app/src/main/java/com/example/campus/book/ui/BookScreen/BooksScreen.kt:141:38 'val Icons.Filled.MenuBook: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.MenuBook.
+w: file:///C:/Users/Arrm/Desktop/projj/CampusHup_API/mobile/app/src/main/java/com/example/campus/book/ui/components/PdfControls.kt:78:53 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///C:/Users/Arrm/Desktop/projj/CampusHup_API/mobile/app/src/main/java/com/example/campus/book/ui/components/PdfControls.kt:97:53 'val Icons.Filled.ArrowForward: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowForward.
+w: file:///C:/Users/Arrm/Desktop/projj/CampusHup_API/mobile/app/src/main/java/com/example/campus/book/ui/components/SecondaryNavBar.kt:39:45 'val Icons.Filled.ArrowBack: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.ArrowBack.
+w: file:///C:/Users/Arrm/Desktop/projj/CampusHup_API/mobile/app/src/main/java/com/example/campus/chat/ui/components/CharInputBar.kt:68:49 'val Icons.Filled.Send: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Send.
+w: file:///C:/Users/Arrm/Desktop/projj/CampusHup_API/mobile/app/src/main/java/com/example/campus/navigation/AppNav.kt:121:75 'val Icons.Filled.LibraryBooks: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.LibraryBooks.
+w: file:///C:/Users/Arrm/Desktop/projj/CampusHup_API/mobile/app/src/main/java/com/example/campus/navigation/AppNav.kt:121:104 'val Icons.Outlined.LibraryBooks: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.LibraryBooks.
+w: file:///C:/Users/Arrm/Desktop/projj/CampusHup_API/mobile/app/src/main/java/com/example/campus/navigation/AppNav.kt:122:75 'val Icons.Filled.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Filled.Chat.
+w: file:///C:/Users/Arrm/Desktop/projj/CampusHup_API/mobile/app/src/main/java/com/example/campus/navigation/AppNav.kt:122:104 'val Icons.Outlined.Chat: ImageVector' is deprecated. Use the AutoMirrored version at Icons.AutoMirrored.Outlined.Chat.
+w: file:///C:/Users/Arrm/Desktop/projj/CampusHup_API/mobile/app/src/main/java/com/example/campus/ui/theme/Theme.kt:89:20 'var statusBarColor: Int' is deprecated. Deprecated in Java.
+
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:processDebugJavaRes
+> Task :app:mergeDebugJavaResource
+> Task :app:dexBuilderDebug
+> Task :app:mergeProjectDexDebug
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect UP-TO-DATE
+> Task :app:assembleDebug
+
+[Incubating] Problems report is available at: file:///C:/Users/Arrm/Desktop/projj/CampusHup_API/mobile/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.3.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 1m 25s
+34 actionable tasks: 6 executed, 28 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.3.1/userguide/configuration_cache_enabling.html

@@ -35,7 +35,7 @@ fun SheetsScreen(
         Spacer(modifier = Modifier.height(44.dp))
 
         Text(
-            text = "Student Sheets",
+            text = "Assignments",
             fontWeight = FontWeight.Bold,
 
 //            style = MaterialTheme.typography.headlineLarge.copy(fontWeight = FontWeight.Bold),
@@ -79,7 +79,7 @@ fun SheetsScreen(
                         modifier = Modifier.padding(horizontal = 16.dp, vertical = 20.dp)
                     ) {
                         Text(
-                            text = "Sheet ${sheet.id}:",
+                            text = "Assignment ${sheet.id}:",
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

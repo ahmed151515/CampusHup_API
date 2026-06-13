@@ -1,6 +1,7 @@
 package com.example.campus.book.model
 
 import android.media.Image
+import androidx.compose.ui.graphics.painter.Painter
 
 /*
 * title
@@ -13,6 +14,6 @@ data class Book(
     val title: String,
     val author: String,
     val subject: String,
-    val cover: String, //URL
+    val cover: Painter, //URL
     val fileUrl: String,
     )

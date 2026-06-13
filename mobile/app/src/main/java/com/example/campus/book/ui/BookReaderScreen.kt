@@ -32,6 +32,7 @@ import com.rajat.pdfviewer.util.PdfSource
 
 @Composable
 fun BookReaderScreen(
+    pdfUrl: String = "",
     viewModel: BookReaderViewModel = viewModel(),
     onBack: () -> Unit = {},
     navController: NavHostController
@@ -39,6 +40,12 @@ fun BookReaderScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val lifecycleOwner = LocalLifecycleOwner.current
     val pdfViewRef = remember { mutableStateOf<PdfRendererView?>(null) }
+
+    // Load the URL from navigation argument on first launch
+    LaunchedEffect(pdfUrl) {
+        if (pdfUrl.isNotBlank()) viewModel.loadPdfFromUrl(pdfUrl)
+    }
+
 
     Scaffold(
         topBar = {
@@ -48,6 +55,7 @@ fun BookReaderScreen(
             )
         }
     ) { paddingValues ->
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
