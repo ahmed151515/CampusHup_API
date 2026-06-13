@@ -1,6 +1,6 @@
 import os
-from chunker import chunker
-from embedder import embedder
+from .chunker import chunker
+from .embedder import embedder
 
 def build_course_index(document_path: str, db_output_name: str = "faiss_campus_hub_index"):
     """

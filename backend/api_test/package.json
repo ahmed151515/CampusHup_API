@@ -1,0 +1,9 @@
+{
+  "name": "campushub-integration-tests",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "CampusHub API frontend integration test suite (pure Node 18+, no framework)",
+  "scripts": {
+    "test": "node main.js"
+  }
+}

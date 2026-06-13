@@ -14,6 +14,8 @@ urlpatterns = [
     path("<str:course_code>/contents/", include("contents.urls")),
     path("<str:course_code>/quiz/", include("quiz.urls")),
     path("<str:course_code>/assignments/", include("assignments.urls")),
+    path("chat/", include("communication.urls")),
+    path("chatbot/", include("chatbot.urls")),
     path(
         "auth/login/",
         extend_schema(tags=["auth"])(TokenObtainPairView).as_view(),

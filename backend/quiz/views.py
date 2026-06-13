@@ -30,7 +30,7 @@ from .serializers import (
     ),
     retrieve=extend_schema(
         tags=["quiz"],
-        summary="Retrieve a quiz with its questions",
+        summary="Retrieve a quiz with its questions (starts timer for students)",
     ),
     update=extend_schema(
         tags=["quiz"],
@@ -76,7 +76,7 @@ class QuizViewSet(viewsets.ModelViewSet):
                 perms = [IsAuthenticated, IsFacultyOrAdmin | IsEnroll]
             case "create" | "update" | "partial_update" | "destroy":
                 perms = [IsAuthenticated, IsFacultyOfCourse]
-            case "start" | "submit" | "my_grade":
+            case "submit" | "my_grade":
                 perms = [IsAuthenticated, IsEnroll]
             case "submissions":
                 perms = [IsAuthenticated, IsFacultyOrAdmin]
@@ -104,31 +104,26 @@ class QuizViewSet(viewsets.ModelViewSet):
             )
         instance.delete()
 
+    def retrieve(self, request, *args, **kwargs):
+        quiz = self.get_object()
+
+        # Students must have an active submission to see questions
+        if getattr(request.user, "role", "") == "student":
+            submission, _ = QuizSubmission.objects.get_or_create(
+                quiz=quiz,
+                student=request.user.student_profile,
+            )
+            try:
+                submission.start()  # idempotent — only sets started_at once
+            except DjangoValidationError as exc:
+                raise ValidationError({"detail": exc.message})
+
+        serializer = self.get_serializer(quiz)
+        return Response(serializer.data)
+
     # ------------------------------------------------------------------
     # Custom actions
     # ------------------------------------------------------------------
-
-    @extend_schema(tags=["quiz"], summary="Start a quiz (records start time)")
-    @action(methods=["POST"], detail=True)
-    def start(self, request, course_code, pk=None):
-        """
-        Student starts a quiz. Creates a QuizSubmission and records started_at.
-        Idempotent — multiple calls return the same submission without error.
-        """
-        quiz = self.get_object()
-        submission, _ = QuizSubmission.objects.get_or_create(
-            quiz=quiz,
-            student=request.user.student_profile,
-        )
-        try:
-            submission.start()
-        except DjangoValidationError as exc:
-            raise ValidationError({"detail": exc.message})
-
-        return Response(
-            {"started_at": submission.started_at, "quiz_id": quiz.pk},
-            status=status.HTTP_200_OK,
-        )
 
     @extend_schema(
         tags=["quiz"],
@@ -141,7 +136,7 @@ class QuizViewSet(viewsets.ModelViewSet):
         Student submits answers. Delegates all logic to QuizSubmission.submit().
 
         Handles edge cases:
-        - Submit without calling /start/ first → auto-records started_at.
+        - Submit without viewing quiz first → 400 (timer never started).
         - Already submitted → 400.
         - Time expired → 400.
         - Partial answers → accepted.
@@ -150,10 +145,17 @@ class QuizViewSet(viewsets.ModelViewSet):
         serializer = QuizSubmitSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
 
-        submission, _ = QuizSubmission.objects.get_or_create(
-            quiz=quiz,
-            student=request.user.student_profile,
-        )
+        # ✅ Strict get — student must have opened the quiz (retrieve) first
+        try:
+            submission = QuizSubmission.objects.get(
+                quiz=quiz,
+                student=request.user.student_profile,
+            )
+        except QuizSubmission.DoesNotExist:
+            raise ValidationError(
+                {"detail": "You must open the quiz before submitting."}
+            )
+
         try:
             submission.submit(serializer.validated_data["answers"])
         except DjangoValidationError as exc:
@@ -167,7 +169,9 @@ class QuizViewSet(viewsets.ModelViewSet):
             status=status.HTTP_200_OK,
         )
 
-    @extend_schema(tags=["quiz"], summary="List all student submissions (faculty/admin)")
+    @extend_schema(
+        tags=["quiz"], summary="List all student submissions (faculty/admin)"
+    )
     @action(methods=["GET"], detail=True)
     def submissions(self, request, course_code, pk=None):
         """Faculty / admin views all submissions with scores for a quiz."""

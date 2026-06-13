@@ -95,7 +95,7 @@ class QuizSubmission(models.Model):
     started_at = models.DateTimeField(
         null=True,
         blank=True,
-        help_text="Set when the student calls /start/.",
+        help_text="Set when the student retrieves the quiz.",
     )
     submitted_at = models.DateTimeField(
         null=True,

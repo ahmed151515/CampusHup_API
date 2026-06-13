@@ -1,7 +1,7 @@
 openapi: 3.0.3
 info:
   title: Campus Hub API
-  version: 1.0.0
+  version: 1.0.0 (v1)
   description: Campus Hub Backend API
 paths:
   /api/schema/:
@@ -151,6 +151,487 @@ paths:
                 type: object
                 additionalProperties: {}
           description: ''
+  /api/v1/{course_code}/assignments/:
+    get:
+      operationId: api_v1_assignments_list
+      description: Returns all assignments for the course. **Access:** Enrolled students
+        or faculty assigned to this course.
+      summary: List course assignments
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      tags:
+      - Assignments
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Assignment'
+          description: ''
+        '403':
+          description: Forbidden.
+    post:
+      operationId: api_v1_assignments_create
+      description: Create a new assignment for this course. **Access:** Faculty assigned
+        to this course only.
+      summary: Create an assignment
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      tags:
+      - Assignments
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 200
+                description:
+                  type: string
+                due_date:
+                  type: string
+                  format: date-time
+                max_grade:
+                  type: number
+                file:
+                  type: string
+                  format: binary
+              required:
+              - title
+              - description
+              - due_date
+              - max_grade
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+          description: ''
+        '400':
+          description: Validation error.
+        '403':
+          description: Forbidden – not faculty of this course.
+  /api/v1/{course_code}/assignments/{assignment_pk}/submissions/:
+    get:
+      operationId: api_v1_assignments_submissions_list
+      description: Students see only their own submission. Faculty see all submissions
+        for this assignment. **Access:** Enrolled students or faculty of the course.
+      summary: List submissions
+      parameters:
+      - in: path
+        name: assignment_pk
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      tags:
+      - Submissions
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Submission'
+          description: ''
+    post:
+      operationId: api_v1_assignments_submissions_create
+      description: Upload a file as a submission for this assignment. Submitting after
+        the due date marks the submission as **late**. Each student may submit only
+        once. **Access:** Enrolled students only.
+      summary: Submit an assignment
+      parameters:
+      - in: path
+        name: assignment_pk
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      tags:
+      - Submissions
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+              - file
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Submission'
+          description: ''
+        '400':
+          description: Validation error (already submitted, etc.).
+        '403':
+          description: Forbidden – not an enrolled student.
+  /api/v1/{course_code}/assignments/{assignment_pk}/submissions/{id}/:
+    get:
+      operationId: api_v1_assignments_submissions_retrieve
+      description: |-
+        Manage submissions for a specific assignment.
+
+        Permission matrix
+        -----------------
+        list / retrieve  → student (own only) or faculty (all)
+        create           → enrolled student only (once per assignment)
+        grade (PATCH)    → faculty of the course only
+        update / delete  → disabled (submissions are immutable)
+      summary: Retrieve a submission
+      parameters:
+      - in: path
+        name: assignment_pk
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Submissions
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Submission'
+          description: ''
+        '403':
+          description: Forbidden.
+        '404':
+          description: Not found.
+    patch:
+      operationId: api_v1_assignments_submissions_partial_update
+      description: |-
+        Manage submissions for a specific assignment.
+
+        Permission matrix
+        -----------------
+        list / retrieve  → student (own only) or faculty (all)
+        create           → enrolled student only (once per assignment)
+        grade (PATCH)    → faculty of the course only
+        update / delete  → disabled (submissions are immutable)
+      parameters:
+      - in: path
+        name: assignment_pk
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSubmission'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSubmission'
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Submission'
+          description: ''
+  /api/v1/{course_code}/assignments/{assignment_pk}/submissions/{id}/grade/:
+    patch:
+      operationId: api_v1_assignments_submissions_grade_partial_update
+      description: Set a grade (and optional feedback) for a submission. Grade must
+        not exceed the assignment's max_grade. **Access:** Faculty assigned to this
+        course only.
+      summary: Grade a submission
+      parameters:
+      - in: path
+        name: assignment_pk
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Submissions
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedGradeSubmission'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedGradeSubmission'
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Submission'
+          description: ''
+        '400':
+          description: Grade exceeds max_grade.
+        '403':
+          description: Forbidden.
+        '404':
+          description: Not found.
+  /api/v1/{course_code}/assignments/{id}/:
+    get:
+      operationId: api_v1_assignments_retrieve
+      description: Returns a single assignment. **Access:** Enrolled students or faculty
+        assigned to this course.
+      summary: Retrieve an assignment
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Assignments
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+          description: ''
+        '403':
+          description: Forbidden.
+        '404':
+          description: Assignment not found.
+    put:
+      operationId: api_v1_assignments_update
+      description: Full replacement of the assignment. **Access:** Faculty of this
+        course.
+      summary: Update an assignment (full)
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Assignments
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 200
+                description:
+                  type: string
+                due_date:
+                  type: string
+                  format: date-time
+                max_grade:
+                  type: number
+                file:
+                  type: string
+                  format: binary
+              required:
+              - title
+              - description
+              - due_date
+              - max_grade
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+          description: ''
+        '400':
+          description: Validation error.
+        '403':
+          description: Forbidden.
+        '404':
+          description: Not found.
+    patch:
+      operationId: api_v1_assignments_partial_update
+      description: Update one or more fields. **Access:** Faculty of this course.
+      summary: Partially update an assignment
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Assignments
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 200
+                description:
+                  type: string
+                due_date:
+                  type: string
+                  format: date-time
+                max_grade:
+                  type: number
+                file:
+                  type: string
+                  format: binary
+              required:
+              - title
+              - description
+              - due_date
+              - max_grade
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+          description: ''
+        '400':
+          description: Validation error.
+        '403':
+          description: Forbidden.
+        '404':
+          description: Not found.
+    delete:
+      operationId: api_v1_assignments_destroy
+      description: Permanently deletes the assignment and all its submissions. **Access:**
+        Faculty of this course.
+      summary: Delete an assignment
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Assignments
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '204':
+          description: Deleted successfully.
+        '403':
+          description: Forbidden.
+        '404':
+          description: Not found.
   /api/v1/{course_code}/attendance/:
     get:
       operationId: api_v1_attendance_list
@@ -342,6 +823,241 @@ paths:
           description: ''
         '403':
           description: Forbidden – not an enrolled student.
+  /api/v1/{course_code}/contents/:
+    get:
+      operationId: api_v1_contents_list
+      description: Returns all PDF materials for the course. **Access:** Enrolled
+        students only.
+      summary: List course materials
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      tags:
+      - Contents
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Material'
+          description: ''
+        '403':
+          description: Forbidden – not an enrolled student.
+    post:
+      operationId: api_v1_contents_create
+      description: Upload a new PDF material for the course. Only PDF files are accepted
+        (validated by extension and MIME type). A thumbnail is generated automatically
+        from the first page. **Access:** Faculty assigned to this course only.
+      summary: Upload a PDF material
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      tags:
+      - Contents
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 200
+                file:
+                  type: string
+                  format: binary
+              required:
+              - title
+              - file
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Material'
+          description: ''
+        '400':
+          description: Validation error (non-PDF, oversized, corrupted, etc.).
+        '403':
+          description: Forbidden – not faculty of this course.
+  /api/v1/{course_code}/contents/{id}/:
+    get:
+      operationId: api_v1_contents_retrieve
+      description: Returns a single PDF material. **Access:** Enrolled students only.
+      summary: Retrieve a single material
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Contents
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Material'
+          description: ''
+        '403':
+          description: Forbidden – not an enrolled student.
+        '404':
+          description: Material not found.
+    put:
+      operationId: api_v1_contents_update
+      description: Full replacement of the material record. File re-validation is
+        applied. **Access:** Faculty of this course.
+      summary: Replace a material (full update)
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Contents
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 200
+                file:
+                  type: string
+                  format: binary
+              required:
+              - title
+              - file
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Material'
+          description: ''
+        '400':
+          description: Validation error.
+        '403':
+          description: Forbidden – not faculty of this course.
+        '404':
+          description: Material not found.
+    patch:
+      operationId: api_v1_contents_partial_update
+      description: Update one or more fields. If a new file is provided it is re-validated.
+        **Access:** Faculty of this course.
+      summary: Partially update a material
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Contents
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 200
+                file:
+                  type: string
+                  format: binary
+              required:
+              - title
+              - file
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Material'
+          description: ''
+        '400':
+          description: Validation error.
+        '403':
+          description: Forbidden – not faculty of this course.
+        '404':
+          description: Material not found.
+    delete:
+      operationId: api_v1_contents_destroy
+      description: Permanently deletes the material (and its stored file on S3). **Access:**
+        Faculty of this course.
+      summary: Delete a material
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Contents
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '204':
+          description: Deleted successfully.
+        '403':
+          description: Forbidden – not faculty of this course.
+        '404':
+          description: Material not found.
   /api/v1/{course_code}/quiz/:
     get:
       operationId: api_v1_quiz_list
@@ -1354,6 +2070,91 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenRefresh'
           description: ''
+  /api/v1/chat/:
+    get:
+      operationId: api_v1_chat_list
+      description: Returns all course chat groups the authenticated user belongs to.
+        **Access:** Any authenticated user.
+      summary: List my course chat groups
+      tags:
+      - Chat
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChatGroup'
+          description: ''
+  /api/v1/chat/{course_code}/messages/:
+    get:
+      operationId: api_v1_chat_messages_list
+      description: Returns paginated messages (newest first) for the given course's
+        chat group. **Access:** Only members of that chat group.
+      summary: List messages for a course chat group
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - Chat
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedChatMessageList'
+          description: ''
+        '403':
+          description: Not a member of this group.
+        '404':
+          description: Course or group not found.
+  /api/v1/chatbot/chat/:
+    post:
+      operationId: api_v1_chatbot_chat_create
+      description: Sends a query to the AI chatbot and returns the response.
+      summary: Interact with AI chatbot
+      tags:
+      - chatbot
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatBotRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChatBotRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChatBotRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatBotResponse'
+          description: ''
   /api/v1/courses/:
     get:
       operationId: api_v1_courses_list
@@ -1549,8 +2350,212 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/courses/{course_code}/assign-faculty/:
+    post:
+      operationId: api_v1_courses_assign_faculty_create
+      description: Assign a lecturer or assistant to the course. Requires Admin permissions.
+      summary: Assign a faculty member to this course
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: A unique value identifying this course.
+        required: true
+      tags:
+      - courses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseFaculty'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CourseFaculty'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CourseFaculty'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseFaculty'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+                description: Unspecified response body
+          description: ''
+  /api/v1/courses/{course_code}/enroll/:
+    post:
+      operationId: api_v1_courses_enroll_create
+      description: Enroll a student into the course. Requires Admin permissions.
+      summary: Enroll a student in this course
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: A unique value identifying this course.
+        required: true
+      tags:
+      - courses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Enrollment'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Enrollment'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Enrollment'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Enrollment'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+                description: Unspecified response body
+          description: ''
+  /api/v1/courses/{course_code}/enrollments/:
+    get:
+      operationId: api_v1_courses_enrollments_list
+      description: |-
+        CRUD operations for courses.
+
+        * GET /api/v1/courses/         → list all active courses
+        * POST /api/v1/courses/        → create a new course
+        * GET /api/v1/courses/{id}/    → retrieve a single course
+        * PUT/PATCH /api/v1/courses/{id}/ → update a course
+        * DELETE /api/v1/courses/{id}/ → delete a course
+      summary: List all students enrolled in this course
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: A unique value identifying this course.
+        required: true
+      tags:
+      - courses
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Enrollment'
+          description: ''
+  /api/v1/courses/{course_code}/faculty/:
+    get:
+      operationId: api_v1_courses_faculty_list
+      description: |-
+        CRUD operations for courses.
+
+        * GET /api/v1/courses/         → list all active courses
+        * POST /api/v1/courses/        → create a new course
+        * GET /api/v1/courses/{id}/    → retrieve a single course
+        * PUT/PATCH /api/v1/courses/{id}/ → update a course
+        * DELETE /api/v1/courses/{id}/ → delete a course
+      summary: List all faculty assigned to this course
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: A unique value identifying this course.
+        required: true
+      tags:
+      - courses
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CourseFaculty'
+          description: ''
 components:
   schemas:
+    Assignment:
+      type: object
+      description: |-
+        Full read serializer for Assignment.
+        Exposed to enrolled students and faculty.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        course:
+          type: string
+          readOnly: true
+        created_by:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+          readOnly: true
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+        due_date:
+          type: string
+          format: date-time
+        max_grade:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        file:
+          type: string
+          format: uri
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - course
+      - created_at
+      - created_by
+      - description
+      - due_date
+      - id
+      - max_grade
+      - title
+      - updated_at
     AttendanceCodeResponse:
       type: object
       properties:
@@ -1600,6 +2605,63 @@ components:
       - date
       - id
       - student_id
+    ChatBotRequest:
+      type: object
+      properties:
+        message:
+          type: string
+          description: The query/message to the chatbot
+      required:
+      - message
+    ChatBotResponse:
+      type: object
+      properties:
+        response:
+          type: string
+          description: The chatbot's reply
+      required:
+      - response
+    ChatGroup:
+      type: object
+      description: Course chat-group listing (used by the REST discovery endpoint).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        course_code:
+          type: string
+          readOnly: true
+        course_name:
+          type: string
+          readOnly: true
+      required:
+      - course_code
+      - course_name
+      - id
+    ChatMessage:
+      type: object
+      description: Full message representation — shared by REST and WebSocket consumers.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        sender:
+          allOf:
+          - $ref: '#/components/schemas/Sender'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - content
+      - created_at
+      - id
+      - sender
     CorrectChoiceEnum:
       enum:
       - 1
@@ -1654,9 +2716,36 @@ components:
       - created_at
       - created_by
       - credit_hours
-      - department
       - semester
       - updated_at
+    CourseFaculty:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        faculty:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+        faculty_name:
+          type: string
+          readOnly: true
+        course:
+          type: string
+          readOnly: true
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        assigned_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - assigned_at
+      - course
+      - faculty
+      - faculty_name
+      - id
+      - role
     CreateAttendanceRequest:
       type: object
       properties:
@@ -1679,6 +2768,47 @@ components:
       required:
       - code
       - name
+    Enrollment:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        student:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+        student_name:
+          type: string
+          readOnly: true
+        course:
+          type: string
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/EnrollmentStatusEnum'
+        grade:
+          type: string
+          nullable: true
+          maxLength: 5
+        enrolled_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - course
+      - enrolled_at
+      - id
+      - student
+      - student_name
+    EnrollmentStatusEnum:
+      enum:
+      - active
+      - dropped
+      - completed
+      type: string
+      description: |-
+        * `active` - Active
+        * `dropped` - Dropped
+        * `completed` - Completed
     Faculty:
       type: object
       properties:
@@ -1686,6 +2816,8 @@ components:
           type: string
           description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
           maxLength: 30
+        department:
+          type: string
         first_name:
           type: string
           maxLength: 150
@@ -1697,14 +2829,86 @@ components:
           format: email
           title: Email address
           maxLength: 254
-        department:
-          type: string
       required:
       - college_id
-      - department
       - email
       - first_name
       - last_name
+    Material:
+      type: object
+      description: |-
+        Serializer for the Material model.
+
+        Read fields: id, course, uploaded_by, title, type, file, thumbnail,
+                     size_bytes, uploaded_at.
+
+        Write fields (POST / PUT / PATCH): course, title, file.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        course:
+          type: string
+          readOnly: true
+        uploaded_by:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+          readOnly: true
+          nullable: true
+        title:
+          type: string
+          maxLength: 200
+        type:
+          type: string
+          readOnly: true
+        file:
+          type: string
+          format: uri
+        thumbnail:
+          type: string
+          format: uri
+          readOnly: true
+          nullable: true
+        size_bytes:
+          type: integer
+          readOnly: true
+        uploaded_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - course
+      - file
+      - id
+      - size_bytes
+      - thumbnail
+      - title
+      - type
+      - uploaded_at
+      - uploaded_by
+    PaginatedChatMessageList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatMessage'
     PatchedCourse:
       type: object
       properties:
@@ -1759,6 +2963,8 @@ components:
           type: string
           description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
           maxLength: 30
+        department:
+          type: string
         first_name:
           type: string
           maxLength: 150
@@ -1770,8 +2976,20 @@ components:
           format: email
           title: Email address
           maxLength: 254
-        department:
+    PatchedGradeSubmission:
+      type: object
+      description: |-
+        Serializer for faculty to grade a submission.
+        Only grade and feedback are writable; status / graded_at are managed in model.save().
+      properties:
+        grade:
           type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+        feedback:
+          type: string
+          nullable: true
     PatchedPartialUpdateAttendanceRequest:
       type: object
       properties:
@@ -1808,6 +3026,8 @@ components:
           type: string
           description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
           maxLength: 30
+        department:
+          type: string
         first_name:
           type: string
           maxLength: 150
@@ -1819,10 +3039,50 @@ components:
           format: email
           title: Email address
           maxLength: 254
-        department:
-          type: string
         student_profile:
           $ref: '#/components/schemas/StudentProfile'
+    PatchedSubmission:
+      type: object
+      description: |-
+        Full read serializer for Submission.
+        Students see their own; faculty see all for their course assignments.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        assignment:
+          type: integer
+          readOnly: true
+        student:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+          readOnly: true
+        file:
+          type: string
+          format: uri
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+        grade:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        feedback:
+          type: string
+          readOnly: true
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SubmissionStatusEnum'
+          readOnly: true
+        graded_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
     Question:
       type: object
       description: |-
@@ -2006,6 +3266,26 @@ components:
             $ref: '#/components/schemas/SubmitAnswer'
       required:
       - answers
+    RoleEnum:
+      enum:
+      - lecturer
+      - assistant
+      type: string
+      description: |-
+        * `lecturer` - Lecturer
+        * `assistant` - Assistant
+    Sender:
+      type: object
+      description: Lightweight user representation embedded in message payloads.
+      properties:
+        college_id:
+          type: string
+        full_name:
+          type: string
+          readOnly: true
+      required:
+      - college_id
+      - full_name
     Student:
       type: object
       properties:
@@ -2013,6 +3293,8 @@ components:
           type: string
           description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
           maxLength: 30
+        department:
+          type: string
         first_name:
           type: string
           maxLength: 150
@@ -2024,13 +3306,10 @@ components:
           format: email
           title: Email address
           maxLength: 254
-        department:
-          type: string
         student_profile:
           $ref: '#/components/schemas/StudentProfile'
       required:
       - college_id
-      - department
       - email
       - first_name
       - last_name
@@ -2052,6 +3331,68 @@ components:
       required:
       - gpa
       - join_date_year
+    Submission:
+      type: object
+      description: |-
+        Full read serializer for Submission.
+        Students see their own; faculty see all for their course assignments.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        assignment:
+          type: integer
+          readOnly: true
+        student:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+          readOnly: true
+        file:
+          type: string
+          format: uri
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+        grade:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        feedback:
+          type: string
+          readOnly: true
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SubmissionStatusEnum'
+          readOnly: true
+        graded_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - assignment
+      - feedback
+      - file
+      - grade
+      - graded_at
+      - id
+      - status
+      - student
+      - submitted_at
+    SubmissionStatusEnum:
+      enum:
+      - pending
+      - graded
+      - late
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `graded` - Graded
+        * `late` - Late
     SubmitAnswer:
       type: object
       description: 'Input: one answer from a student — question id and chosen option.'
@@ -2111,6 +3452,8 @@ components:
           type: string
           description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
           maxLength: 30
+        department:
+          type: string
         first_name:
           type: string
           maxLength: 150
@@ -2122,11 +3465,8 @@ components:
           format: email
           title: Email address
           maxLength: 254
-        department:
-          type: string
       required:
       - college_id
-      - department
       - email
       - first_name
       - last_name

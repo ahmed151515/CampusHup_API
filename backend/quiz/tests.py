@@ -9,7 +9,6 @@ GET    /api/v1/<course_code>/quiz/{id}/                   – retrieve quiz
 PUT    /api/v1/<course_code>/quiz/{id}/                   – full update
 PATCH  /api/v1/<course_code>/quiz/{id}/                   – partial update
 DELETE /api/v1/<course_code>/quiz/{id}/                   – delete
-POST   /api/v1/<course_code>/quiz/{id}/start/             – start quiz
 POST   /api/v1/<course_code>/quiz/{id}/submit/            – submit answers
 GET    /api/v1/<course_code>/quiz/{id}/submissions/       – faculty view all
 GET    /api/v1/<course_code>/quiz/{id}/my-grade/          – student own grade
@@ -378,66 +377,6 @@ class QuizDeleteTests(QuizTestBase):
         self.assertEqual(r.status_code, status.HTTP_403_FORBIDDEN)
 
 
-# ---------------------------------------------------------------------------
-# QuizStartTests
-# ---------------------------------------------------------------------------
-
-class QuizStartTests(QuizTestBase):
-    """POST /api/v1/<course_code>/quiz/{id}/start/"""
-
-    def setUp(self):
-        super().setUp()
-        self.start_url = quiz_action_url(self.course.course_code, self.quiz.pk, "start")
-
-    def test_start_as_student_returns_200(self):
-        r = self.client.post(self.start_url, **auth_header(self.student_user))
-        self.assertEqual(r.status_code, status.HTTP_200_OK)
-
-    def test_start_creates_submission(self):
-        self.client.post(self.start_url, **auth_header(self.student_user))
-        self.assertTrue(
-            QuizSubmission.objects.filter(
-                quiz=self.quiz, student=self.student_user.student_profile
-            ).exists()
-        )
-
-    def test_start_sets_started_at(self):
-        self.client.post(self.start_url, **auth_header(self.student_user))
-        sub = QuizSubmission.objects.get(
-            quiz=self.quiz, student=self.student_user.student_profile
-        )
-        self.assertIsNotNone(sub.started_at)
-
-    def test_start_returns_started_at_in_response(self):
-        r = self.client.post(self.start_url, **auth_header(self.student_user))
-        self.assertIn("started_at", r.data)
-
-    def test_start_idempotent_second_call_returns_200(self):
-        self.client.post(self.start_url, **auth_header(self.student_user))
-        r = self.client.post(self.start_url, **auth_header(self.student_user))
-        self.assertEqual(r.status_code, status.HTTP_200_OK)
-
-    def test_start_idempotent_no_duplicate_submissions(self):
-        self.client.post(self.start_url, **auth_header(self.student_user))
-        self.client.post(self.start_url, **auth_header(self.student_user))
-        count = QuizSubmission.objects.filter(
-            quiz=self.quiz, student=self.student_user.student_profile
-        ).count()
-        self.assertEqual(count, 1)
-
-    def test_start_empty_quiz_returns_400(self):
-        empty_quiz = make_quiz(self.course, self.faculty_user, title="Empty")
-        url = quiz_action_url(self.course.course_code, empty_quiz.pk, "start")
-        r = self.client.post(url, **auth_header(self.student_user))
-        self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
-
-    def test_start_as_faculty_returns_403(self):
-        r = self.client.post(self.start_url, **auth_header(self.faculty_user))
-        self.assertEqual(r.status_code, status.HTTP_403_FORBIDDEN)
-
-    def test_start_unauthenticated_returns_401(self):
-        r = self.client.post(self.start_url)
-        self.assertEqual(r.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
 # ---------------------------------------------------------------------------
@@ -450,12 +389,23 @@ class QuizSubmitTests(QuizTestBase):
     def setUp(self):
         super().setUp()
         self.submit_url = quiz_action_url(self.course.course_code, self.quiz.pk, "submit")
+        self.retrieve_url = self.detail_url
         self.valid_answers = {
             "answers": [
                 {"question_id": self.q1.pk, "selected_choice": 1},  # correct
                 {"question_id": self.q2.pk, "selected_choice": 2},  # correct
             ]
         }
+        self.student_user2 = make_student("202601002")
+        Enrollment.objects.get_or_create(
+            course=self.course,
+            student=self.student_user2.student_profile,
+        )
+        # Simulate student opening the quiz before submitting (starts timer)
+        self.client.get(
+            self.retrieve_url,
+            **auth_header(self.student_user)
+        )
 
     def test_submit_as_student_returns_200(self):
         r = self.client.post(
@@ -521,17 +471,22 @@ class QuizSubmitTests(QuizTestBase):
         )
         self.assertIsNotNone(sub.submitted_at)
 
-    def test_submit_without_start_auto_starts(self):
-        """Submit without calling /start/ first — auto-creates submission."""
+    def test_submit_without_opening_quiz_returns_400(self):
+        """
+        Submitting without first GETting the quiz (timer never started) → 400.
+        Security guarantee: students cannot bypass the timer.
+        """
         r = self.client.post(
-            self.submit_url, self.valid_answers, format="json",
-            **auth_header(self.student_user)
+            self.submit_url,
+            self.valid_answers,
+            format="json",
+            **auth_header(self.student_user2)  # fresh student, never called retrieve
         )
-        self.assertEqual(r.status_code, status.HTTP_200_OK)
-        sub = QuizSubmission.objects.get(
-            quiz=self.quiz, student=self.student_user.student_profile
+        self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn(
+            "You must open the quiz before submitting",
+            str(r.data["detail"])
         )
-        self.assertIsNotNone(sub.started_at)
 
     def test_double_submit_returns_400(self):
         self.client.post(
@@ -546,10 +501,11 @@ class QuizSubmitTests(QuizTestBase):
 
     def test_submit_after_time_expired_returns_400(self):
         """Submission is already started but time has expired."""
-        sub = QuizSubmission.objects.create(
+        QuizSubmission.objects.filter(
             quiz=self.quiz,
             student=self.student_user.student_profile,
-            started_at=timezone.now() - timedelta(minutes=self.quiz.duration_minutes + 1),
+        ).update(
+            started_at=timezone.now() - timedelta(minutes=self.quiz.duration_minutes + 1)
         )
         r = self.client.post(
             self.submit_url, self.valid_answers, format="json",
@@ -582,6 +538,10 @@ class QuizSubmitTests(QuizTestBase):
     def test_submit_empty_quiz_rejected(self):
         """Submitting an empty quiz directly returns 400."""
         empty_quiz = make_quiz(self.course, self.faculty_user, title="Empty")
+        QuizSubmission.objects.create(
+            quiz=empty_quiz,
+            student=self.student_user.student_profile,
+        )
         url = quiz_action_url(self.course.course_code, empty_quiz.pk, "submit")
         payload = {"answers": []}
         r = self.client.post(

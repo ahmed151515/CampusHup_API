@@ -4,6 +4,7 @@ from google import genai
 
 load_dotenv()
 
+
 def chat_bot(first_request):
     api_key = os.getenv("GEMINI_API_KEY")
 
@@ -42,23 +43,14 @@ def chat_bot(first_request):
     Do NOT invent information.
     """
 
-    while running:
-
-        response = client.models.generate_content(
+    response = client.models.generate_content(
             model="gemini-3.1-flash-lite-preview",
-            contents=SYSTEM_PROMPT + "\n\nStudent question:\n" + current_request
+            contents=SYSTEM_PROMPT + "\n\nStudent question:\n" + current_request,
         )
 
-        print("\nAI:", response.text)
 
-        answer = input("\nDo you need help with anything else? (Y/N): ")
 
-        if answer.lower() == "n":
-            running = False
-        else:
-            current_request = input("\nEnter your next question: ")
+    return response.text
 
 
 # use the below line to test the chat bot:
-
-# chat_bot(input("Enter your first question: "))

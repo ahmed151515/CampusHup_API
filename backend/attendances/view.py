@@ -1,3 +1,4 @@
+import datetime
 from django.utils import timezone
 from rest_framework import viewsets
 from rest_framework.decorators import action
@@ -162,16 +163,22 @@ class AttendanceViewsets(viewsets.ViewSet):
         if code != session_code:
             return Response({"detail": "failed"}, status=status.HTTP_400_BAD_REQUEST)
 
-        attendance, created = Attendance.objects.get_or_create(
+        today = datetime.date.today()
+        student_profile = request.user.student_profile
+
+        if Attendance.objects.filter(
             course_id=course_code,
-            student=request.user.profile,
-            date=timezone.now().date(),
-        )
-        if not created:
+            student=student_profile,
+            date=today,
+        ).exists():
             return Response(
                 {"detail": "already_marked"}, status=status.HTTP_400_BAD_REQUEST
             )
 
+        attendance = Attendance.objects.create(
+            course_id=course_code,
+            student=student_profile,
+        )
         serializer = AttendanceSerializers(attendance)
         return Response(data=serializer.data, status=status.HTTP_201_CREATED)
 
@@ -274,6 +281,6 @@ class AttendanceViewsets(viewsets.ViewSet):
     @action(detail=False, methods=["get"])
     def me(self, request, **kwargs):
         """Return the authenticated student's attendance records for this course."""
-        attendances = self.get_queryset().filter(student=request.user.profile)
+        attendances = self.get_queryset().filter(student=request.user.student_profile)
         serialize = AttendanceSerializers(attendances, many=True)
         return Response(serialize.data, status=status.HTTP_200_OK)

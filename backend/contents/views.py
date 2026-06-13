@@ -10,7 +10,12 @@ from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.permissions import IsAuthenticated
 
 from .models import Material
-from .permissions import IsFacultyOfCourse, IsEnroll
+from .permissions import (
+    IsFacultyOrAdmin,
+    IsFacultyOfCourse,
+    IsEnroll,
+    IsFacultyOrAdminOrEnroll,
+)
 from .serializers import MaterialSerializer
 
 _COURSE_CODE_PARAM = OpenApiParameter(
@@ -36,21 +41,21 @@ _UPLOAD_REQUEST_SCHEMA = {
 @extend_schema_view(
     list=extend_schema(
         summary="List course materials",
-        description="Returns all PDF materials for the course. **Access:** Enrolled students only.",
+        description="Returns all PDF materials for the course. **Access:** Admin, faculty assigned to this course, or enrolled students.",
         parameters=[_COURSE_CODE_PARAM],
         responses={
             200: MaterialSerializer(many=True),
-            403: OpenApiResponse(description="Forbidden – not an enrolled student."),
+            403: OpenApiResponse(description="Forbidden – not an admin, assigned faculty, or enrolled student."),
         },
         tags=["Contents"],
     ),
     retrieve=extend_schema(
         summary="Retrieve a single material",
-        description="Returns a single PDF material. **Access:** Enrolled students only.",
+        description="Returns a single PDF material. **Access:** Admin, faculty assigned to this course, or enrolled students.",
         parameters=[_COURSE_CODE_PARAM],
         responses={
             200: MaterialSerializer(),
-            403: OpenApiResponse(description="Forbidden – not an enrolled student."),
+            403: OpenApiResponse(description="Forbidden – not an admin, assigned faculty, or enrolled student."),
             404: OpenApiResponse(description="Material not found."),
         },
         tags=["Contents"],
@@ -61,50 +66,52 @@ _UPLOAD_REQUEST_SCHEMA = {
             "Upload a new PDF material for the course. "
             "Only PDF files are accepted (validated by extension and MIME type). "
             "A thumbnail is generated automatically from the first page. "
-            "**Access:** Faculty assigned to this course only."
+            "**Access:** Admin or faculty assigned to this course."
         ),
         parameters=[_COURSE_CODE_PARAM],
         request=_UPLOAD_REQUEST_SCHEMA,
         responses={
             201: MaterialSerializer(),
-            400: OpenApiResponse(description="Validation error (non-PDF, oversized, corrupted, etc.)."),
-            403: OpenApiResponse(description="Forbidden – not faculty of this course."),
+            400: OpenApiResponse(
+                description="Validation error (non-PDF, oversized, corrupted, etc.)."
+            ),
+            403: OpenApiResponse(description="Forbidden – not an admin or faculty of this course."),
         },
         tags=["Contents"],
     ),
     update=extend_schema(
         summary="Replace a material (full update)",
-        description="Full replacement of the material record. File re-validation is applied. **Access:** Faculty of this course.",
+        description="Full replacement of the material record. File re-validation is applied. **Access:** Admin or faculty of this course.",
         parameters=[_COURSE_CODE_PARAM],
         request=_UPLOAD_REQUEST_SCHEMA,
         responses={
             200: MaterialSerializer(),
             400: OpenApiResponse(description="Validation error."),
-            403: OpenApiResponse(description="Forbidden – not faculty of this course."),
+            403: OpenApiResponse(description="Forbidden – not an admin or faculty of this course."),
             404: OpenApiResponse(description="Material not found."),
         },
         tags=["Contents"],
     ),
     partial_update=extend_schema(
         summary="Partially update a material",
-        description="Update one or more fields. If a new file is provided it is re-validated. **Access:** Faculty of this course.",
+        description="Update one or more fields. If a new file is provided it is re-validated. **Access:** Admin or faculty of this course.",
         parameters=[_COURSE_CODE_PARAM],
         request=_UPLOAD_REQUEST_SCHEMA,
         responses={
             200: MaterialSerializer(),
             400: OpenApiResponse(description="Validation error."),
-            403: OpenApiResponse(description="Forbidden – not faculty of this course."),
+            403: OpenApiResponse(description="Forbidden – not an admin or faculty of this course."),
             404: OpenApiResponse(description="Material not found."),
         },
         tags=["Contents"],
     ),
     destroy=extend_schema(
         summary="Delete a material",
-        description="Permanently deletes the material (and its stored file on S3). **Access:** Faculty of this course.",
+        description="Permanently deletes the material (and its stored file on S3). **Access:** Admin or faculty of this course.",
         parameters=[_COURSE_CODE_PARAM],
         responses={
             204: OpenApiResponse(description="Deleted successfully."),
-            403: OpenApiResponse(description="Forbidden – not faculty of this course."),
+            403: OpenApiResponse(description="Forbidden – not an admin or faculty of this course."),
             404: OpenApiResponse(description="Material not found."),
         },
         tags=["Contents"],
@@ -116,9 +123,9 @@ class MaterialViewSet(viewsets.ModelViewSet):
 
     Permission matrix
     -----------------
-    list / retrieve  → IsAuthenticated + IsEnroll
-    create           → IsAuthenticated + IsFacultyOfCourse
-    update / partial_update / destroy → IsAuthenticated + IsFacultyOfCourse
+    list / retrieve              → IsAuthenticated + IsFacultyOrAdminOrEnroll
+    create                       → IsAuthenticated + IsFacultyOrAdmin
+    update / partial_update / destroy → IsAuthenticated + IsFacultyOrAdmin
     """
 
     serializer_class = MaterialSerializer
@@ -147,9 +154,9 @@ class MaterialViewSet(viewsets.ModelViewSet):
         Write actions → faculty of the course.
         """
         if self.action in ("list", "retrieve"):
-            permission_classes = [IsAuthenticated, IsEnroll]
+            permission_classes = [IsAuthenticated, IsFacultyOrAdminOrEnroll]
         else:
-            permission_classes = [IsAuthenticated, IsFacultyOfCourse]
+            permission_classes = [IsAuthenticated, IsFacultyOrAdmin]
         return [perm() for perm in permission_classes]
 
     # ------------------------------------------------------------------
@@ -157,9 +164,12 @@ class MaterialViewSet(viewsets.ModelViewSet):
     # ------------------------------------------------------------------
 
     def perform_create(self, serializer):
-        """Inject the uploader (FacultyProfile) and course from the URL."""
+        """Inject the uploader (FacultyProfile) and course from the URL.
+
+        Admin users have no faculty_profile; uploaded_by will be None in that case.
+        """
         course_code = self.kwargs["course_code"]
         serializer.save(
-            uploaded_by=self.request.user.faculty_profile,
+            uploaded_by=getattr(self.request.user, "faculty_profile", None),
             course_id=course_code,
         )

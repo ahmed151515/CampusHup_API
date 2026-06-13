@@ -103,8 +103,10 @@ class Student(User):
         verbose_name = "Student"
         verbose_name_plural = "Students"
 
-    def get_queryset(self, request):
-        return super().get_queryset(request).filter(role="student")
+    def save(self, *args, **kwargs):
+        self.role = "student"
+        self.set_password(self.college_id)
+        super().save(*args, **kwargs)
 
 
 class Faculty(User):

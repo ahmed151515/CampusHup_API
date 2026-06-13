@@ -12,8 +12,8 @@ DELETE /api/v1/<course_code>/contents/{id}/  – MaterialDeleteTests
 
 Permission matrix verified
 --------------------------
-list / retrieve  → 401 unauthenticated | 403 non-enrolled/faculty | 200 enrolled student
-create           → 401 unauthenticated | 403 student/non-assigned-faculty | 201 assigned faculty
+list / retrieve  → 401 unauthenticated | 403 unenrolled-non-faculty-non-admin | 200 enrolled student / assigned faculty / admin
+create           → 401 unauthenticated | 403 student/non-assigned-faculty | 201 assigned faculty / admin
 update / patch   → same as create
 destroy          → same as create
 
@@ -203,24 +203,32 @@ class MaterialListTests(APITestCase):
         for field in ("id", "title", "type", "file", "size_bytes", "uploaded_at"):
             self.assertIn(field, item)
 
+    # ---- assigned faculty → 200 ----
+
+    def test_list_as_assigned_faculty_returns_200(self):
+        """Assigned faculty can view the list (IsFacultyOrAdminOrEnroll)."""
+        response = self.client.get(self.list_url, **auth_header(self.faculty))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    # ---- admin → 200 ----
+
+    def test_list_as_admin_returns_200(self):
+        response = self.client.get(self.list_url, **auth_header(self.admin))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
     # ---- unauthenticated → 401 ----
 
     def test_list_unauthenticated_returns_401(self):
         response = self.client.get(self.list_url)
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
-    # ---- non-enrolled student → 403 ----
+    # ---- non-enrolled student (not faculty, not admin) → 403 ----
 
     def test_list_as_unenrolled_student_returns_403(self):
         response = self.client.get(self.list_url, **auth_header(self.other_student))
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
-    # ---- faculty (any) → 403 for list ----
-
-    def test_list_as_assigned_faculty_returns_403(self):
-        """Faculty cannot view the list — that's the enrolled-student endpoint."""
-        response = self.client.get(self.list_url, **auth_header(self.faculty))
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+    # ---- unassigned faculty → 403 ----
 
     def test_list_as_unassigned_faculty_returns_403(self):
         response = self.client.get(self.list_url, **auth_header(self.other_faculty))
@@ -241,8 +249,8 @@ class MaterialRetrieveTests(APITestCase):
         self.dept = make_department()
         self.admin = make_admin()
         self.faculty = make_faculty("DR110")
+        self.other_student = make_student("202601111")  # NOT enrolled
         self.student = make_student("202601110")
-        self.other_student = make_student("202601111")
 
         self.course = make_course(self.admin, self.dept, self.COURSE_CODE)
         assign_faculty(self.course, self.faculty)
@@ -262,16 +270,21 @@ class MaterialRetrieveTests(APITestCase):
         response = self.client.get(self.detail_url, **auth_header(self.student))
         self.assertEqual(response.data["id"], self.material.id)
 
+    def test_retrieve_as_assigned_faculty_returns_200(self):
+        """Assigned faculty can retrieve materials (IsFacultyOrAdminOrEnroll)."""
+        response = self.client.get(self.detail_url, **auth_header(self.faculty))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_retrieve_as_admin_returns_200(self):
+        response = self.client.get(self.detail_url, **auth_header(self.admin))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
     def test_retrieve_unauthenticated_returns_401(self):
         response = self.client.get(self.detail_url)
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_retrieve_as_unenrolled_student_returns_403(self):
         response = self.client.get(self.detail_url, **auth_header(self.other_student))
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-
-    def test_retrieve_as_faculty_returns_403(self):
-        response = self.client.get(self.detail_url, **auth_header(self.faculty))
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_retrieve_nonexistent_material_returns_404(self):
@@ -343,6 +356,18 @@ class MaterialCreateTests(APITestCase):
     def test_create_sets_course_from_url(self):
         response = self._post_pdf(self.faculty)
         self.assertEqual(response.data["course"], self.COURSE_CODE)
+
+    # ---- admin → 201 ----
+
+    def test_create_as_admin_returns_201(self):
+        """Admin can upload materials (IsFacultyOrAdmin)."""
+        response = self.client.post(
+            self.list_url,
+            {"title": "Admin Upload", "file": make_pdf_file()},
+            format="multipart",
+            **auth_header(self.admin),
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
 
     # ---- unauthenticated → 401 ----
 
@@ -529,6 +554,13 @@ class MaterialUpdateTests(APITestCase):
         # The new file is bigger, so size_bytes must differ from old (or be updated)
         self.assertNotEqual(self.material.size_bytes, old_size)
 
+    # ---- admin → 200 ----
+
+    def test_update_as_admin_returns_200(self):
+        """Admin can fully update materials (IsFacultyOrAdmin)."""
+        response = self._put(self.admin)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
     # ---- unauthenticated → 401 ----
 
     def test_update_unauthenticated_returns_401(self):
@@ -627,6 +659,13 @@ class MaterialPartialUpdateTests(APITestCase):
         response = self._patch(self.faculty, {"file": make_txt_file()})
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
+    # ---- admin → 200 ----
+
+    def test_patch_as_admin_returns_200(self):
+        """Admin can partially update materials (IsFacultyOrAdmin)."""
+        response = self._patch(self.admin, {"title": "Admin Patch"})
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+
     # ---- unauthenticated → 401 ----
 
     def test_patch_unauthenticated_returns_401(self):
@@ -690,6 +729,19 @@ class MaterialDeleteTests(APITestCase):
     def test_delete_removes_record_from_db(self):
         self.client.delete(self.detail_url, **auth_header(self.faculty))
         self.assertFalse(Material.objects.filter(pk=self.material.pk).exists())
+
+    # ---- admin → 204 ----
+
+    def test_delete_as_admin_returns_204(self):
+        """Admin can delete materials (IsFacultyOrAdmin)."""
+        # Create a separate material so the setUp one is preserved for other tests
+        extra = make_material(self.course, self.faculty, "Admin Delete Target")
+        url = reverse(
+            "v1:material-detail",
+            kwargs={"course_code": self.COURSE_CODE, "pk": extra.pk},
+        )
+        response = self.client.delete(url, **auth_header(self.admin))
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
 
     # ---- unauthenticated → 401 ----
 
