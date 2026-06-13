@@ -17,6 +17,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialTheme
 
 @Composable
 fun SummaryBar(
@@ -51,14 +52,8 @@ fun SummaryBar(
                 onClick = onClear,
                 colors =
                 ButtonDefaults.buttonColors(
-                    containerColor =
-                    Color(
-                        0xFFD0D8E4
-                    ),
-                    contentColor =
-                    Color(
-                        0xFF5A6A7E
-                    )
+                    containerColor = MaterialTheme.colorScheme.surfaceVariant,
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             ) {
                 Text("Clear")
@@ -68,10 +63,7 @@ fun SummaryBar(
                 onClick = onSave,
                 colors =
                 ButtonDefaults.buttonColors(
-                    containerColor =
-                    Color(
-                        0xFF1A6B7B
-                    )
+                    containerColor = MaterialTheme.colorScheme.primary
                 )
             ) {
                 Text("Save")

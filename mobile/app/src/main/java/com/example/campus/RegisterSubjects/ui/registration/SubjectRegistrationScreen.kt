@@ -26,16 +26,26 @@ import com.example.campus.RegisterSubjects.ui.components.SemesterTabs
 import com.example.campus.RegisterSubjects.ui.components.SubjectCard
 import com.example.campus.RegisterSubjects.ui.components.SummaryBar
 
+import com.example.campus.CampusHubApp
+import androidx.compose.ui.platform.LocalContext
+
+import android.widget.Toast
+import kotlinx.coroutines.launch
+
 @Composable
 fun SubjectRegistrationScreen(
     initialSemester: Semester,
     onBack: () -> Unit,
-    viewModel: SubjectRegistrationViewModel =
-        viewModel()
+    viewModel: SubjectRegistrationViewModel = viewModel(
+        factory = SubjectRegistrationViewModel.Factory(
+            (LocalContext.current.applicationContext as CampusHubApp).repository
+        )
+    )
 ) {
 
-    val uiState by
-    viewModel.uiState.collectAsState()
+    val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
+    val coroutineScope = rememberCoroutineScope()
 
     var lockedSubject by remember {
         mutableStateOf<Subject?>(null)
@@ -59,7 +69,14 @@ fun SubjectRegistrationScreen(
                     viewModel.clearSelection()
                 },
                 onSave = {
-                    onBack()
+                    coroutineScope.launch {
+                        val (success, message) = viewModel.submitRegistration()
+                        if (success) {
+                            onBack()
+                        } else {
+                            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                        }
+                    }
                 }
             )
         }

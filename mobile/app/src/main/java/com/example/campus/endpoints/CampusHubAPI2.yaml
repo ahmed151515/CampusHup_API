@@ -1,0 +1,4537 @@
+openapi: 3.0.3
+info:
+  title: Campus Hub API
+  version: 1.0.0 (v1)
+  description: Campus Hub Backend API
+paths:
+  /api/schema/:
+    get:
+      operationId: api_schema_retrieve
+      description: |-
+        OpenApi3 schema for this API. Format can be selected via content negotiation.
+
+        - YAML: application/vnd.oai.openapi
+        - JSON: application/vnd.oai.openapi+json
+      parameters:
+      - in: query
+        name: format
+        schema:
+          type: string
+          enum:
+          - json
+          - yaml
+      - in: query
+        name: lang
+        schema:
+          type: string
+          enum:
+          - af
+          - ar
+          - ar-dz
+          - ast
+          - az
+          - be
+          - bg
+          - bn
+          - br
+          - bs
+          - ca
+          - ckb
+          - cs
+          - cy
+          - da
+          - de
+          - dsb
+          - el
+          - en
+          - en-au
+          - en-gb
+          - eo
+          - es
+          - es-ar
+          - es-co
+          - es-mx
+          - es-ni
+          - es-ve
+          - et
+          - eu
+          - fa
+          - fi
+          - fr
+          - fy
+          - ga
+          - gd
+          - gl
+          - he
+          - hi
+          - hr
+          - hsb
+          - ht
+          - hu
+          - hy
+          - ia
+          - id
+          - ig
+          - io
+          - is
+          - it
+          - ja
+          - ka
+          - kab
+          - kk
+          - km
+          - kn
+          - ko
+          - ky
+          - lb
+          - lt
+          - lv
+          - mk
+          - ml
+          - mn
+          - mr
+          - ms
+          - my
+          - nb
+          - ne
+          - nl
+          - nn
+          - os
+          - pa
+          - pl
+          - pt
+          - pt-br
+          - ro
+          - ru
+          - sk
+          - sl
+          - sq
+          - sr
+          - sr-latn
+          - sv
+          - sw
+          - ta
+          - te
+          - tg
+          - th
+          - tk
+          - tr
+          - tt
+          - udm
+          - ug
+          - uk
+          - ur
+          - uz
+          - vi
+          - zh-hans
+          - zh-hant
+      tags:
+      - api
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/vnd.oai.openapi:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/yaml:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/vnd.oai.openapi+json:
+              schema:
+                type: object
+                additionalProperties: {}
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+          description: ''
+  /api/v1/{course_code}/assignments/:
+    get:
+      operationId: api_v1_assignments_list
+      description: Returns all assignments for the course. **Access:** Enrolled students
+        or faculty assigned to this course.
+      summary: List course assignments
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      tags:
+      - Assignments
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Assignment'
+          description: ''
+        '403':
+          description: Forbidden.
+    post:
+      operationId: api_v1_assignments_create
+      description: Create a new assignment for this course. **Access:** Faculty assigned
+        to this course only.
+      summary: Create an assignment
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      tags:
+      - Assignments
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 200
+                description:
+                  type: string
+                due_date:
+                  type: string
+                  format: date-time
+                max_grade:
+                  type: number
+                file:
+                  type: string
+                  format: binary
+              required:
+              - title
+              - description
+              - due_date
+              - max_grade
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+          description: ''
+        '400':
+          description: Validation error.
+        '403':
+          description: Forbidden – not faculty of this course.
+  /api/v1/{course_code}/assignments/{assignment_pk}/submissions/:
+    get:
+      operationId: api_v1_assignments_submissions_list
+      description: Students see only their own submission. Faculty see all submissions
+        for this assignment. **Access:** Enrolled students or faculty of the course.
+      summary: List submissions
+      parameters:
+      - in: path
+        name: assignment_pk
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      tags:
+      - Submissions
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Submission'
+          description: ''
+    post:
+      operationId: api_v1_assignments_submissions_create
+      description: Upload a file as a submission for this assignment. Submitting after
+        the due date marks the submission as **late**. Each student may submit only
+        once. **Access:** Enrolled students only.
+      summary: Submit an assignment
+      parameters:
+      - in: path
+        name: assignment_pk
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      tags:
+      - Submissions
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+              required:
+              - file
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Submission'
+          description: ''
+        '400':
+          description: Validation error (already submitted, etc.).
+        '403':
+          description: Forbidden – not an enrolled student.
+  /api/v1/{course_code}/assignments/{assignment_pk}/submissions/{id}/:
+    get:
+      operationId: api_v1_assignments_submissions_retrieve
+      description: |-
+        Manage submissions for a specific assignment.
+
+        Permission matrix
+        -----------------
+        list / retrieve  → student (own only) or faculty (all)
+        create           → enrolled student only (once per assignment)
+        grade (PATCH)    → faculty of the course only
+        update / delete  → disabled (submissions are immutable)
+      summary: Retrieve a submission
+      parameters:
+      - in: path
+        name: assignment_pk
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Submissions
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Submission'
+          description: ''
+        '403':
+          description: Forbidden.
+        '404':
+          description: Not found.
+    patch:
+      operationId: api_v1_assignments_submissions_partial_update
+      description: |-
+        Manage submissions for a specific assignment.
+
+        Permission matrix
+        -----------------
+        list / retrieve  → student (own only) or faculty (all)
+        create           → enrolled student only (once per assignment)
+        grade (PATCH)    → faculty of the course only
+        update / delete  → disabled (submissions are immutable)
+      parameters:
+      - in: path
+        name: assignment_pk
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - api
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedSubmission'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedSubmission'
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Submission'
+          description: ''
+  /api/v1/{course_code}/assignments/{assignment_pk}/submissions/{id}/grade/:
+    patch:
+      operationId: api_v1_assignments_submissions_grade_partial_update
+      description: Set a grade (and optional feedback) for a submission. Grade must
+        not exceed the assignment's max_grade. **Access:** Faculty assigned to this
+        course only.
+      summary: Grade a submission
+      parameters:
+      - in: path
+        name: assignment_pk
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Submissions
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedGradeSubmission'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedGradeSubmission'
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Submission'
+          description: ''
+        '400':
+          description: Grade exceeds max_grade.
+        '403':
+          description: Forbidden.
+        '404':
+          description: Not found.
+  /api/v1/{course_code}/assignments/{id}/:
+    get:
+      operationId: api_v1_assignments_retrieve
+      description: Returns a single assignment. **Access:** Enrolled students or faculty
+        assigned to this course.
+      summary: Retrieve an assignment
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Assignments
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+          description: ''
+        '403':
+          description: Forbidden.
+        '404':
+          description: Assignment not found.
+    put:
+      operationId: api_v1_assignments_update
+      description: Full replacement of the assignment. **Access:** Faculty of this
+        course.
+      summary: Update an assignment (full)
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Assignments
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 200
+                description:
+                  type: string
+                due_date:
+                  type: string
+                  format: date-time
+                max_grade:
+                  type: number
+                file:
+                  type: string
+                  format: binary
+              required:
+              - title
+              - description
+              - due_date
+              - max_grade
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+          description: ''
+        '400':
+          description: Validation error.
+        '403':
+          description: Forbidden.
+        '404':
+          description: Not found.
+    patch:
+      operationId: api_v1_assignments_partial_update
+      description: Update one or more fields. **Access:** Faculty of this course.
+      summary: Partially update an assignment
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Assignments
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 200
+                description:
+                  type: string
+                due_date:
+                  type: string
+                  format: date-time
+                max_grade:
+                  type: number
+                file:
+                  type: string
+                  format: binary
+              required:
+              - title
+              - description
+              - due_date
+              - max_grade
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Assignment'
+          description: ''
+        '400':
+          description: Validation error.
+        '403':
+          description: Forbidden.
+        '404':
+          description: Not found.
+    delete:
+      operationId: api_v1_assignments_destroy
+      description: Permanently deletes the assignment and all its submissions. **Access:**
+        Faculty of this course.
+      summary: Delete an assignment
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Assignments
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '204':
+          description: Deleted successfully.
+        '403':
+          description: Forbidden.
+        '404':
+          description: Not found.
+  /api/v1/{course_code}/attendance/:
+    get:
+      operationId: api_v1_attendance_list
+      description: Returns every record for the course. **Access:** Faculty of the
+        course or admin.
+      summary: List all attendance records for a course
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        required: true
+      tags:
+      - Attendance
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AttendanceSerializers'
+          description: ''
+        '403':
+          description: Forbidden – not faculty or admin.
+    post:
+      operationId: api_v1_attendance_create
+      description: Enrolled student submits the 6-char faculty-generated code to be
+        marked present. Returns ``failed`` (no/wrong code) or ``already_marked`` (duplicate)
+        on error.
+      summary: Mark attendance using a session code
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique course code.
+        required: true
+      tags:
+      - Attendance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAttendanceRequest'
+            examples:
+              ValidCodeSubmission:
+                value:
+                  code: a3f9c1
+                summary: Valid code submission
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CreateAttendanceRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CreateAttendanceRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceSerializers'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceFailedResponse'
+              examples:
+                AlreadyMarkedToday:
+                  value:
+                    detail: already_marked
+                  summary: Already marked today
+          description: '``detail``: "failed" (invalid code) or "already_marked" (duplicate).'
+        '403':
+          description: Forbidden – not an enrolled student.
+  /api/v1/{course_code}/attendance/{id}/:
+    patch:
+      operationId: api_v1_attendance_partial_update
+      description: Faculty manually sets ``is_present`` on a record. Only ``is_present``
+        is accepted.
+      summary: Override a student's attendance status
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique course code.
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: integer
+        description: A unique integer value identifying this attendance.
+        required: true
+      tags:
+      - Attendance
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPartialUpdateAttendanceRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPartialUpdateAttendanceRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPartialUpdateAttendanceRequest'
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceSerializers'
+          description: ''
+        '403':
+          description: Forbidden – not faculty of this course.
+        '404':
+          description: No attendance record with the given pk.
+  /api/v1/{course_code}/attendance/code/:
+    get:
+      operationId: api_v1_attendance_code_retrieve
+      description: Returns the active 6-char code for the course (TTL 600 s). Creates
+        one on cache miss; resets TTL on cache hit. **Access:** Faculty only.
+      summary: Get or renew the session attendance code
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique course code.
+        required: true
+      tags:
+      - Attendance
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceCodeResponse'
+              examples:
+                SuccessfulCodeResponse:
+                  value:
+                    code: a3f9c1
+                    expires_in: 600
+                  summary: Successful code response
+          description: ''
+        '403':
+          description: Forbidden – not faculty of this course.
+  /api/v1/{course_code}/attendance/me/:
+    get:
+      operationId: api_v1_attendance_me_list
+      description: Returns only the current student's records for this course. **Access:**
+        Enrolled students only.
+      summary: Get the authenticated student's own attendance history
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique course code.
+        required: true
+      tags:
+      - Attendance
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AttendanceSerializers'
+          description: ''
+        '403':
+          description: Forbidden – not an enrolled student.
+  /api/v1/{course_code}/contents/:
+    get:
+      operationId: api_v1_contents_list
+      description: Returns all PDF materials for the course. **Access:** Admin, faculty
+        assigned to this course, or enrolled students.
+      summary: List course materials
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      tags:
+      - Contents
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Material'
+          description: ''
+        '403':
+          description: Forbidden – not an admin, assigned faculty, or enrolled student.
+    post:
+      operationId: api_v1_contents_create
+      description: Upload a new PDF material for the course. Only PDF files are accepted
+        (validated by extension and MIME type). A thumbnail is generated automatically
+        from the first page. **Access:** Admin or faculty assigned to this course.
+      summary: Upload a PDF material
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      tags:
+      - Contents
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 200
+                file:
+                  type: string
+                  format: binary
+              required:
+              - title
+              - file
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Material'
+          description: ''
+        '400':
+          description: Validation error (non-PDF, oversized, corrupted, etc.).
+        '403':
+          description: Forbidden – not an admin or faculty of this course.
+  /api/v1/{course_code}/contents/{id}/:
+    get:
+      operationId: api_v1_contents_retrieve
+      description: Returns a single PDF material. **Access:** Admin, faculty assigned
+        to this course, or enrolled students.
+      summary: Retrieve a single material
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Contents
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Material'
+          description: ''
+        '403':
+          description: Forbidden – not an admin, assigned faculty, or enrolled student.
+        '404':
+          description: Material not found.
+    put:
+      operationId: api_v1_contents_update
+      description: Full replacement of the material record. File re-validation is
+        applied. **Access:** Admin or faculty of this course.
+      summary: Replace a material (full update)
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Contents
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 200
+                file:
+                  type: string
+                  format: binary
+              required:
+              - title
+              - file
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Material'
+          description: ''
+        '400':
+          description: Validation error.
+        '403':
+          description: Forbidden – not an admin or faculty of this course.
+        '404':
+          description: Material not found.
+    patch:
+      operationId: api_v1_contents_partial_update
+      description: Update one or more fields. If a new file is provided it is re-validated.
+        **Access:** Admin or faculty of this course.
+      summary: Partially update a material
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Contents
+      requestBody:
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                title:
+                  type: string
+                  maxLength: 200
+                file:
+                  type: string
+                  format: binary
+              required:
+              - title
+              - file
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Material'
+          description: ''
+        '400':
+          description: Validation error.
+        '403':
+          description: Forbidden – not an admin or faculty of this course.
+        '404':
+          description: Material not found.
+    delete:
+      operationId: api_v1_contents_destroy
+      description: Permanently deletes the material (and its stored file on S3). **Access:**
+        Admin or faculty of this course.
+      summary: Delete a material
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - Contents
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '204':
+          description: Deleted successfully.
+        '403':
+          description: Forbidden – not an admin or faculty of this course.
+        '404':
+          description: Material not found.
+  /api/v1/{course_code}/quiz/:
+    get:
+      operationId: api_v1_quiz_list
+      description: |-
+        Quiz management for a course.
+
+        Views are thin: authentication + permission checks + delegation to model methods.
+        All business logic lives in QuizSubmission model methods.
+      summary: List quizzes for a course
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        required: true
+      tags:
+      - quiz
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/QuizList'
+          description: ''
+    post:
+      operationId: api_v1_quiz_create
+      description: |-
+        Quiz management for a course.
+
+        Views are thin: authentication + permission checks + delegation to model methods.
+        All business logic lives in QuizSubmission model methods.
+      summary: Create a quiz with nested questions
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        required: true
+      tags:
+      - quiz
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizCreateUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/QuizCreateUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QuizCreateUpdate'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizCreateUpdate'
+          description: ''
+  /api/v1/{course_code}/quiz/{id}/:
+    get:
+      operationId: api_v1_quiz_retrieve
+      description: |-
+        Quiz management for a course.
+
+        Views are thin: authentication + permission checks + delegation to model methods.
+        All business logic lives in QuizSubmission model methods.
+      summary: Retrieve a quiz with its questions (starts timer for students)
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - quiz
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizDetail'
+          description: ''
+    put:
+      operationId: api_v1_quiz_update
+      description: |-
+        Quiz management for a course.
+
+        Views are thin: authentication + permission checks + delegation to model methods.
+        All business logic lives in QuizSubmission model methods.
+      summary: Replace a quiz (blocked if submissions exist)
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - quiz
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizCreateUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/QuizCreateUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QuizCreateUpdate'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizCreateUpdate'
+          description: ''
+    patch:
+      operationId: api_v1_quiz_partial_update
+      description: |-
+        Quiz management for a course.
+
+        Views are thin: authentication + permission checks + delegation to model methods.
+        All business logic lives in QuizSubmission model methods.
+      summary: Partially update a quiz (blocked if submissions exist)
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - quiz
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedQuizCreateUpdate'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedQuizCreateUpdate'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedQuizCreateUpdate'
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizCreateUpdate'
+          description: ''
+    delete:
+      operationId: api_v1_quiz_destroy
+      description: |-
+        Quiz management for a course.
+
+        Views are thin: authentication + permission checks + delegation to model methods.
+        All business logic lives in QuizSubmission model methods.
+      summary: Delete a quiz (blocked if submissions exist)
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - quiz
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/{course_code}/quiz/{id}/my-grade/:
+    get:
+      operationId: api_v1_quiz_my_grade_retrieve
+      description: Student retrieves their own submission and grade breakdown.
+      summary: Get own grade (student)
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - quiz
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizDetail'
+          description: ''
+  /api/v1/{course_code}/quiz/{id}/submissions/:
+    get:
+      operationId: api_v1_quiz_submissions_retrieve
+      description: Faculty / admin views all submissions with scores for a quiz.
+      summary: List all student submissions (faculty/admin)
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - quiz
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizDetail'
+          description: ''
+  /api/v1/{course_code}/quiz/{id}/submit/:
+    post:
+      operationId: api_v1_quiz_submit_create
+      description: |-
+        Student submits answers. Delegates all logic to QuizSubmission.submit().
+
+        Handles edge cases:
+        - Submit without viewing quiz first → 400 (timer never started).
+        - Already submitted → 400.
+        - Time expired → 400.
+        - Partial answers → accepted.
+      summary: Submit quiz answers (auto-graded, time-enforced)
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        required: true
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - quiz
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/QuizSubmit'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/QuizSubmit'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/QuizSubmit'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/QuizDetail'
+          description: ''
+  /api/v1/accounts/departments/:
+    get:
+      operationId: api_v1_accounts_departments_list
+      description: Returns all departments ordered by name. **Access:** Any authenticated
+        user.
+      summary: List all departments
+      tags:
+      - Departments
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Department'
+          description: ''
+    post:
+      operationId: api_v1_accounts_departments_create
+      description: Creates a new department. **Access:** Admin only.
+      summary: Create a department
+      tags:
+      - Departments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Department'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Department'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Department'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Department'
+          description: ''
+        '400':
+          description: Validation error – missing or duplicate fields.
+        '403':
+          description: Forbidden – admin role required.
+  /api/v1/accounts/departments/{code}/:
+    get:
+      operationId: api_v1_accounts_departments_retrieve
+      description: Returns a single department by its unique ``code``. **Access:**
+        Any authenticated user.
+      summary: Retrieve a department
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        description: The unique department code (e.g. ``CS``).
+        required: true
+      tags:
+      - Departments
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Department'
+          description: ''
+        '404':
+          description: No department with the given code.
+    put:
+      operationId: api_v1_accounts_departments_update
+      description: Full update of a department record. **Access:** Admin only.
+      summary: Replace a department
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        description: The unique department code.
+        required: true
+      tags:
+      - Departments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Department'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Department'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Department'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Department'
+          description: ''
+        '400':
+          description: Validation error.
+        '403':
+          description: Forbidden – admin role required.
+        '404':
+          description: No department with the given code.
+    patch:
+      operationId: api_v1_accounts_departments_partial_update
+      description: Updates one or more fields of a department. **Access:** Admin only.
+      summary: Partially update a department
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        description: The unique department code.
+        required: true
+      tags:
+      - Departments
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDepartment'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDepartment'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDepartment'
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Department'
+          description: ''
+        '400':
+          description: Validation error.
+        '403':
+          description: Forbidden – admin role required.
+        '404':
+          description: No department with the given code.
+    delete:
+      operationId: api_v1_accounts_departments_destroy
+      description: Permanently deletes a department. **Access:** Admin only.
+      summary: Delete a department
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        description: The unique department code.
+        required: true
+      tags:
+      - Departments
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '204':
+          description: Department deleted successfully.
+        '403':
+          description: Forbidden – admin role required.
+        '404':
+          description: No department with the given code.
+  /api/v1/accounts/faculty/:
+    get:
+      operationId: api_v1_accounts_faculty_list
+      description: Returns a paginated list of all **active** faculty accounts. Requires
+        administrator privileges.
+      summary: List all faculty members
+      tags:
+      - Faculty
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Faculty'
+          description: ''
+    post:
+      operationId: api_v1_accounts_faculty_create
+      description: Creates a new faculty account together with its associated `faculty_profile`.
+        Password is auto-generated by the custom manager. Requires administrator privileges.
+      summary: Create a faculty member
+      tags:
+      - Faculty
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Faculty'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Faculty'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Faculty'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Faculty'
+          description: ''
+        '400':
+          description: Validation error
+  /api/v1/accounts/faculty/{college_id}/:
+    get:
+      operationId: api_v1_accounts_faculty_retrieve
+      description: Returns the full profile of a single faculty member identified
+        by their `college_id`. Requires administrator privileges.
+      summary: Retrieve a faculty member
+      parameters:
+      - in: path
+        name: college_id
+        schema:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+        required: true
+      tags:
+      - Faculty
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Faculty'
+          description: ''
+        '404':
+          description: Faculty member not found
+    put:
+      operationId: api_v1_accounts_faculty_update
+      description: Fully replaces all writable fields on a faculty member and their
+        `faculty_profile`. Requires administrator privileges.
+      summary: Update a faculty member (full)
+      parameters:
+      - in: path
+        name: college_id
+        schema:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+        required: true
+      tags:
+      - Faculty
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Faculty'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Faculty'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Faculty'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Faculty'
+          description: ''
+        '400':
+          description: Validation error
+        '404':
+          description: Faculty member not found
+    patch:
+      operationId: api_v1_accounts_faculty_partial_update
+      description: Partially updates one or more fields on a faculty member and/or
+        their `faculty_profile`. All fields are optional. Requires administrator privileges.
+      summary: Update a faculty member (partial)
+      parameters:
+      - in: path
+        name: college_id
+        schema:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+        required: true
+      tags:
+      - Faculty
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedFaculty'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedFaculty'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedFaculty'
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Faculty'
+          description: ''
+        '400':
+          description: Validation error
+        '404':
+          description: Faculty member not found
+    delete:
+      operationId: api_v1_accounts_faculty_destroy
+      description: Soft-deletes the faculty member by setting `is_active = False`.
+        The database row is **never** removed, preserving all related data. Requires
+        administrator privileges.
+      summary: Deactivate a faculty member
+      parameters:
+      - in: path
+        name: college_id
+        schema:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+        required: true
+      tags:
+      - Faculty
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '204':
+          description: Faculty member deactivated successfully
+        '404':
+          description: Faculty member not found
+  /api/v1/accounts/me/:
+    get:
+      operationId: api_v1_accounts_me_retrieve
+      description: |-
+        Returns the profile of the currently authenticated user.
+
+        The response shape depends on the caller's role:
+        - **student** → `StudentSerializer` (includes `student_profile`)
+        - **faculty** → `FacultySerializer` (includes `faculty_profile`)
+
+        Other roles (e.g. admin) `UserSerializer`.
+      summary: Get current user's profile
+      tags:
+      - Me
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+          description: ''
+        '401':
+          description: Authentication credentials were not provided or are invalid.
+  /api/v1/accounts/students/:
+    get:
+      operationId: api_v1_accounts_students_list
+      description: 'DEPRECATED: A newer version of this endpoint is available in v2.
+        Returns a paginated list of all **active** student accounts. Requires administrator
+        privileges.'
+      summary: List all students (v1)
+      tags:
+      - Students
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Student'
+          description: ''
+    post:
+      operationId: api_v1_accounts_students_create
+      description: 'DEPRECATED: A newer version of this endpoint is available in v2.
+        Creates a new student account together with its associated `student_profile`.
+        Password is auto-generated by the custom manager. Requires administrator privileges.'
+      summary: Create a student (v1)
+      tags:
+      - Students
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Student'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Student'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Student'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Student'
+          description: ''
+        '400':
+          description: Validation error
+  /api/v1/accounts/students/{college_id}/:
+    get:
+      operationId: api_v1_accounts_students_retrieve
+      description: 'DEPRECATED: A newer version of this endpoint is available in v2.
+        Returns the full profile of a single student identified by their `college_id`.
+        Requires administrator privileges.'
+      summary: Retrieve a student (v1)
+      parameters:
+      - in: path
+        name: college_id
+        schema:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+        required: true
+      tags:
+      - Students
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Student'
+          description: ''
+        '404':
+          description: Student not found
+    put:
+      operationId: api_v1_accounts_students_update
+      description: 'DEPRECATED: A newer version of this endpoint is available in v2.
+        Fully replaces all writable fields on a student and their `student_profile`.
+        Requires administrator privileges.'
+      summary: Update a student (full) (v1)
+      parameters:
+      - in: path
+        name: college_id
+        schema:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+        required: true
+      tags:
+      - Students
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Student'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Student'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Student'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Student'
+          description: ''
+        '400':
+          description: Validation error
+        '404':
+          description: Student not found
+    patch:
+      operationId: api_v1_accounts_students_partial_update
+      description: 'DEPRECATED: A newer version of this endpoint is available in v2.
+        Partially updates one or more fields on a student and/or their `student_profile`.
+        All fields are optional. Requires administrator privileges.'
+      summary: Update a student (partial) (v1)
+      parameters:
+      - in: path
+        name: college_id
+        schema:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+        required: true
+      tags:
+      - Students
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedStudent'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedStudent'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedStudent'
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Student'
+          description: ''
+        '400':
+          description: Validation error
+        '404':
+          description: Student not found
+    delete:
+      operationId: api_v1_accounts_students_destroy
+      description: 'DEPRECATED: A newer version of this endpoint is available in v2.
+        Soft-deletes the student by setting `is_active = False`. The database row
+        is **never** removed, preserving all related data. Requires administrator
+        privileges.'
+      summary: Deactivate a student (v1)
+      parameters:
+      - in: path
+        name: college_id
+        schema:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+        required: true
+      tags:
+      - Students
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: true
+      responses:
+        '204':
+          description: Student deactivated successfully
+        '404':
+          description: Student not found
+  /api/v1/auth/login/:
+    post:
+      operationId: api_v1_auth_login_create
+      description: |-
+        Takes a set of user credentials and returns an access and refresh JSON web
+        token pair to prove the authentication of those credentials.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenObtainPair'
+        required: true
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenObtainPair'
+          description: ''
+  /api/v1/auth/logout/:
+    post:
+      operationId: api_v1_auth_logout_create
+      description: |-
+        Takes a token and blacklists it. Must be used with the
+        `rest_framework_simplejwt.token_blacklist` app installed.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenBlacklist'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenBlacklist'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenBlacklist'
+        required: true
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenBlacklist'
+          description: ''
+  /api/v1/auth/token/refresh/:
+    post:
+      operationId: api_v1_auth_token_refresh_create
+      description: |-
+        Takes a refresh type JSON web token and returns an access type JSON web
+        token if the refresh token is valid.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/TokenRefresh'
+        required: true
+      security:
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenRefresh'
+          description: ''
+  /api/v1/chat/:
+    get:
+      operationId: api_v1_chat_list
+      description: Returns all course chat groups the authenticated user belongs to.
+        **Access:** Any authenticated user.
+      summary: List my course chat groups
+      tags:
+      - Chat
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ChatGroup'
+          description: ''
+  /api/v1/chat/{course_code}/messages/:
+    get:
+      operationId: api_v1_chat_messages_list
+      description: Returns paginated messages (newest first) for the given course's
+        chat group. **Access:** Only members of that chat group.
+      summary: List messages for a course chat group
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: The unique code of the course (e.g. CS301).
+        required: true
+      - name: page
+        required: false
+        in: query
+        description: A page number within the paginated result set.
+        schema:
+          type: integer
+      tags:
+      - Chat
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PaginatedChatMessageList'
+          description: ''
+        '403':
+          description: Not a member of this group.
+        '404':
+          description: Course or group not found.
+  /api/v1/chatbot/chat/:
+    post:
+      operationId: api_v1_chatbot_chat_create
+      description: Sends a query to the AI chatbot and returns the response.
+      summary: Interact with AI chatbot
+      tags:
+      - chatbot
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChatBotRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChatBotRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChatBotRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ChatBotResponse'
+          description: ''
+  /api/v1/courses/:
+    get:
+      operationId: api_v1_courses_list
+      description: 'DEPRECATED: A newer version of this endpoint is available in v2.
+        Returns a list of all courses.'
+      summary: List all courses (v1)
+      tags:
+      - courses
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Course'
+          description: ''
+    post:
+      operationId: api_v1_courses_create
+      description: 'DEPRECATED: A newer version of this endpoint is available in v2.
+        Creates a new course.'
+      summary: Create a course (v1)
+      tags:
+      - courses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Course'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Course'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Course'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Course'
+          description: ''
+  /api/v1/courses/{course_code}/:
+    get:
+      operationId: api_v1_courses_retrieve
+      description: 'DEPRECATED: A newer version of this endpoint is available in v2.
+        Retrieves a single course.'
+      summary: Retrieve a course (v1)
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: A unique value identifying this course.
+        required: true
+      tags:
+      - courses
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Course'
+          description: ''
+    put:
+      operationId: api_v1_courses_update
+      description: 'DEPRECATED: A newer version of this endpoint is available in v2.
+        Fully updates a course.'
+      summary: Update a course (v1)
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: A unique value identifying this course.
+        required: true
+      tags:
+      - courses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Course'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Course'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Course'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Course'
+          description: ''
+    patch:
+      operationId: api_v1_courses_partial_update
+      description: 'DEPRECATED: A newer version of this endpoint is available in v2.
+        Partially updates a course.'
+      summary: Update a course partially (v1)
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: A unique value identifying this course.
+        required: true
+      tags:
+      - courses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCourse'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCourse'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCourse'
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: true
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Course'
+          description: ''
+    delete:
+      operationId: api_v1_courses_destroy
+      description: 'DEPRECATED: A newer version of this endpoint is available in v2.
+        Deletes a course.'
+      summary: Delete a course (v1)
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: A unique value identifying this course.
+        required: true
+      tags:
+      - courses
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: true
+      responses:
+        '204':
+          description: No response body
+  /api/v1/courses/{course_code}/assign-faculty/:
+    post:
+      operationId: api_v1_courses_assign_faculty_create
+      description: Assign a lecturer or assistant to the course. Requires Admin permissions.
+      summary: Assign a faculty member to this course
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: A unique value identifying this course.
+        required: true
+      tags:
+      - courses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseFaculty'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CourseFaculty'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CourseFaculty'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseFaculty'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+                description: Unspecified response body
+          description: ''
+      deprecated: true
+  /api/v1/courses/{course_code}/enroll/:
+    post:
+      operationId: api_v1_courses_enroll_create
+      description: 'DEPRECATED: Use /api/v2/enrollments/ for v2 enrollment instead.
+        Enroll a student into the course.'
+      summary: Enroll a student in this course (v1)
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: A unique value identifying this course.
+        required: true
+      tags:
+      - courses
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Enrollment'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Enrollment'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Enrollment'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: true
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Enrollment'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+                description: Unspecified response body
+          description: ''
+  /api/v1/courses/{course_code}/enrollments/:
+    get:
+      operationId: api_v1_courses_enrollments_list
+      description: |-
+        CRUD operations for courses.
+
+        * GET /api/v1/courses/         → list all active courses
+        * POST /api/v1/courses/        → create a new course
+        * GET /api/v1/courses/{id}/    → retrieve a single course
+        * PUT/PATCH /api/v1/courses/{id}/ → update a course
+        * DELETE /api/v1/courses/{id}/ → delete a course
+      summary: List all students enrolled in this course
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: A unique value identifying this course.
+        required: true
+      tags:
+      - courses
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Enrollment'
+          description: ''
+      deprecated: true
+  /api/v1/courses/{course_code}/faculty/:
+    get:
+      operationId: api_v1_courses_faculty_list
+      description: |-
+        CRUD operations for courses.
+
+        * GET /api/v1/courses/         → list all active courses
+        * POST /api/v1/courses/        → create a new course
+        * GET /api/v1/courses/{id}/    → retrieve a single course
+        * PUT/PATCH /api/v1/courses/{id}/ → update a course
+        * DELETE /api/v1/courses/{id}/ → delete a course
+      summary: List all faculty assigned to this course
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: A unique value identifying this course.
+        required: true
+      tags:
+      - courses
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CourseFaculty'
+          description: ''
+      deprecated: true
+  /api/v2/courses/:
+    get:
+      operationId: api_v2_courses_list
+      description: |-
+        Returns list of active courses including their prerequisites list.
+
+        **What's New in V2:**
+        Returns course data including a detailed list of prerequisites.
+      summary: List all courses (v2)
+      tags:
+      - courses / v2
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: false
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CourseSerializerV2'
+          description: ''
+    post:
+      operationId: api_v2_courses_create
+      description: |-
+        Creates a course with lowercase, stripped course code. Requires administrator privileges.
+
+        **What's New in V2:**
+        Creates a course with case-insensitive/normalized code validation.
+      summary: Create a course (v2)
+      tags:
+      - courses / v2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseSerializerV2'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CourseSerializerV2'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CourseSerializerV2'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: false
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseSerializerV2'
+          description: ''
+  /api/v2/courses/{course_code}/:
+    get:
+      operationId: api_v2_courses_retrieve
+      description: |-
+        Retrieve a single course by its course code (case-insensitive in v2). Includes its prerequisites.
+
+        **What's New in V2:**
+        Returns course data including a detailed list of prerequisites.
+      summary: Retrieve a course (v2)
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: A unique value identifying this course.
+        required: true
+      tags:
+      - courses / v2
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: false
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseSerializerV2'
+          description: ''
+    put:
+      operationId: api_v2_courses_update
+      description: |-
+        Fully updates a course. Requires administrator privileges.
+
+        **What's New in V2:**
+        Updates course details with support for prerequisites field.
+      summary: Update a course (v2)
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: A unique value identifying this course.
+        required: true
+      tags:
+      - courses / v2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseSerializerV2'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CourseSerializerV2'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CourseSerializerV2'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: false
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseSerializerV2'
+          description: ''
+    patch:
+      operationId: api_v2_courses_partial_update
+      description: |-
+        Partially updates one or more fields on a course. Requires administrator privileges.
+
+        **What's New in V2:**
+        Updates course details with support for prerequisites field.
+      summary: Update a course partially (v2)
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: A unique value identifying this course.
+        required: true
+      tags:
+      - courses / v2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCourseSerializerV2'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCourseSerializerV2'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCourseSerializerV2'
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: false
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseSerializerV2'
+          description: ''
+    delete:
+      operationId: api_v2_courses_destroy
+      description: Deletes a course. Requires administrator privileges.
+      summary: Delete a course (v2)
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: A unique value identifying this course.
+        required: true
+      tags:
+      - courses / v2
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: false
+      responses:
+        '204':
+          description: No response body
+  /api/v2/courses/{course_code}/add-prerequisite/:
+    post:
+      operationId: api_v2_courses_add_prerequisite_create
+      description: |-
+        Allows an administrator to add a prerequisite course dependency to the target course.
+
+        **What's New in V2:**
+        New action to assign a prerequisite course dependency to this course.
+      summary: Add a prerequisite to a course
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: A unique value identifying this course.
+        required: true
+      tags:
+      - courses / v2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddPrerequisiteRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AddPrerequisiteRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AddPrerequisiteRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseSerializerV2'
+          description: ''
+        '400':
+          description: Invalid request payload or validation failure (e.g. self-prerequisite,
+            duplicate).
+        '403':
+          description: Permission denied. Requires administrator privileges.
+        '404':
+          description: Target course not found.
+      deprecated: false
+  /api/v2/courses/{course_code}/assign-faculty/:
+    post:
+      operationId: api_v2_courses_assign_faculty_create
+      description: |-
+        Assign a lecturer or assistant to the course. Requires Admin permissions.
+
+        **What's New in V2:**
+        Creates a course with case-insensitive/normalized code validation.
+      summary: Assign a faculty member to this course
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: A unique value identifying this course.
+        required: true
+      tags:
+      - courses / v2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CourseFaculty'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CourseFaculty'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CourseFaculty'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseFaculty'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+                description: Unspecified response body
+          description: ''
+      deprecated: false
+  /api/v2/courses/{course_code}/enroll/:
+    post:
+      operationId: api_v2_courses_enroll_create
+      description: |-
+        DEPRECATED: Use /api/v2/enrollments/ for v2 enrollment instead. Enroll a student into the course.
+
+        **What's New in V2:**
+        Creates a course with case-insensitive/normalized code validation.
+      summary: Enroll a student in this course (v2)
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: A unique value identifying this course.
+        required: true
+      tags:
+      - courses / v2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Enrollment'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Enrollment'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Enrollment'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: false
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Enrollment'
+          description: ''
+        '400':
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: {}
+                description: Unspecified response body
+          description: ''
+  /api/v2/courses/{course_code}/enrollments/:
+    get:
+      operationId: api_v2_courses_enrollments_list
+      description: |-
+        v2 — identical to v1 except:
+        - Uses CourseSerializerV2 (adds 'prerequisites' field)
+        - Exposes add-prerequisite / remove-prerequisite / prerequisites actions
+
+        **What's New in V2:**
+        Returns course data including a detailed list of prerequisites.
+      summary: List all students enrolled in this course
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: A unique value identifying this course.
+        required: true
+      tags:
+      - courses / v2
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Enrollment'
+          description: ''
+      deprecated: false
+  /api/v2/courses/{course_code}/faculty/:
+    get:
+      operationId: api_v2_courses_faculty_list
+      description: |-
+        v2 — identical to v1 except:
+        - Uses CourseSerializerV2 (adds 'prerequisites' field)
+        - Exposes add-prerequisite / remove-prerequisite / prerequisites actions
+
+        **What's New in V2:**
+        Returns course data including a detailed list of prerequisites.
+      summary: List all faculty assigned to this course
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: A unique value identifying this course.
+        required: true
+      tags:
+      - courses / v2
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CourseFaculty'
+          description: ''
+      deprecated: false
+  /api/v2/courses/{course_code}/prerequisites/:
+    get:
+      operationId: api_v2_courses_prerequisites_retrieve
+      description: |-
+        Returns a flat list of prerequisite course codes for the target course.
+
+        **What's New in V2:**
+        New action to retrieve the list of prerequisite courses for this course.
+      summary: List prerequisites for a course
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: A unique value identifying this course.
+        required: true
+      tags:
+      - courses / v2
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PrerequisiteListResponse'
+          description: List of prerequisite codes.
+        '401':
+          description: Authentication required.
+        '404':
+          description: Course not found.
+      deprecated: false
+  /api/v2/courses/{course_code}/remove-prerequisite/:
+    delete:
+      operationId: api_v2_courses_remove_prerequisite_destroy
+      description: |-
+        Allows an administrator to remove a prerequisite course dependency from the target course.
+
+        **What's New in V2:**
+        New action to remove a prerequisite course dependency from this course.
+      summary: Remove a prerequisite from a course
+      parameters:
+      - in: path
+        name: course_code
+        schema:
+          type: string
+        description: A unique value identifying this course.
+        required: true
+      tags:
+      - courses / v2
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CourseSerializerV2'
+          description: ''
+        '400':
+          description: Invalid request payload or prerequisite not found on target
+            course.
+        '403':
+          description: Permission denied. Requires administrator privileges.
+        '404':
+          description: Target course not found.
+      deprecated: false
+  /api/v2/enrollments/:
+    get:
+      operationId: api_v2_enrollments_list
+      description: |-
+        Returns list of enrollments. Students see only their own enrollments. Admins see all.
+
+        **What's New in V2:**
+        Resource-oriented enrollment management endpoint (moved out of nesting under courses).
+      summary: List enrollments (v2)
+      tags:
+      - courses / v2
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EnrollmentSerializerV2'
+          description: ''
+      deprecated: false
+    post:
+      operationId: api_v2_enrollments_create
+      description: |-
+        Enrolls a student in a course. Enforces prerequisite check. Students can self-enroll; admins can enroll any student.
+
+        **What's New in V2:**
+        Enforces a prerequisite gate check, blocking students who haven't passed the prerequisite courses.
+      summary: Create enrollment (v2)
+      tags:
+      - courses / v2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrollmentSerializerV2'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EnrollmentSerializerV2'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EnrollmentSerializerV2'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentSerializerV2'
+          description: ''
+        '400':
+          description: 'Validation error: missing prerequisite, duplicate enrollment,
+            or bad request.'
+        '403':
+          description: Permission denied.
+      deprecated: false
+  /api/v2/enrollments/{id}/:
+    get:
+      operationId: api_v2_enrollments_retrieve
+      description: |-
+        Returns the details of a single enrollment record.
+
+        **What's New in V2:**
+        Resource-oriented enrollment management endpoint (moved out of nesting under courses).
+      summary: Retrieve enrollment (v2)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - courses / v2
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentSerializerV2'
+          description: ''
+      deprecated: false
+    put:
+      operationId: api_v2_enrollments_update
+      description: |-
+        Full update of enrollment. Requires Admin.
+
+        **What's New in V2:**
+        Resource-oriented enrollment management endpoint (moved out of nesting under courses).
+      summary: Update enrollment (v2)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - courses / v2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EnrollmentSerializerV2'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/EnrollmentSerializerV2'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/EnrollmentSerializerV2'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentSerializerV2'
+          description: ''
+      deprecated: false
+    patch:
+      operationId: api_v2_enrollments_partial_update
+      description: |-
+        Partial update of enrollment. Requires Admin.
+
+        **What's New in V2:**
+        Resource-oriented enrollment management endpoint (moved out of nesting under courses).
+      summary: Update enrollment partially (v2)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - courses / v2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedEnrollmentSerializerV2'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedEnrollmentSerializerV2'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedEnrollmentSerializerV2'
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/EnrollmentSerializerV2'
+          description: ''
+      deprecated: false
+    delete:
+      operationId: api_v2_enrollments_destroy
+      description: |-
+        Deletes an enrollment record. Requires Admin.
+
+        **What's New in V2:**
+        Resource-oriented enrollment management endpoint (moved out of nesting under courses).
+      summary: Delete enrollment (v2)
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: string
+        required: true
+      tags:
+      - courses / v2
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '204':
+          description: No response body
+      deprecated: false
+  /api/v2/students/:
+    get:
+      operationId: api_v2_students_list
+      description: |-
+        Returns a paginated list of all **active** student accounts. Requires administrator privileges.
+
+        **What's New in V2:**
+        Includes GPA and other details with v2 support.
+      summary: List all students (v2)
+      tags:
+      - students / v2
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: false
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Student'
+          description: ''
+    post:
+      operationId: api_v2_students_create
+      description: |-
+        Creates a new student account together with its associated `student_profile`. Password is auto-generated by the custom manager. Requires administrator privileges.
+
+        **What's New in V2:**
+        Includes GPA and other details with v2 support.
+      summary: Create a student (v2)
+      tags:
+      - students / v2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Student'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Student'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Student'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: false
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Student'
+          description: ''
+        '400':
+          description: Validation error
+  /api/v2/students/{college_id}/:
+    get:
+      operationId: api_v2_students_retrieve
+      description: |-
+        Returns the full profile of a single student identified by their `college_id`. Requires administrator privileges.
+
+        **What's New in V2:**
+        Includes GPA and other details with v2 support.
+      summary: Retrieve a student (v2)
+      parameters:
+      - in: path
+        name: college_id
+        schema:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+        required: true
+      tags:
+      - students / v2
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: false
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Student'
+          description: ''
+        '404':
+          description: Student not found
+    put:
+      operationId: api_v2_students_update
+      description: |-
+        Fully replaces all writable fields on a student and their `student_profile`. Requires administrator privileges.
+
+        **What's New in V2:**
+        Includes GPA and other details with v2 support.
+      summary: Update a student (full) (v2)
+      parameters:
+      - in: path
+        name: college_id
+        schema:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+        required: true
+      tags:
+      - students / v2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Student'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/Student'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/Student'
+        required: true
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: false
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Student'
+          description: ''
+        '400':
+          description: Validation error
+        '404':
+          description: Student not found
+    patch:
+      operationId: api_v2_students_partial_update
+      description: |-
+        Partially updates one or more fields on a student and/or their `student_profile`. All fields are optional. Requires administrator privileges.
+
+        **What's New in V2:**
+        Includes GPA and other details with v2 support.
+      summary: Update a student (partial) (v2)
+      parameters:
+      - in: path
+        name: college_id
+        schema:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+        required: true
+      tags:
+      - students / v2
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedStudent'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedStudent'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedStudent'
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: false
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Student'
+          description: ''
+        '400':
+          description: Validation error
+        '404':
+          description: Student not found
+    delete:
+      operationId: api_v2_students_destroy
+      description: |-
+        Soft-deletes the student by setting `is_active = False`. The database row is **never** removed, preserving all related data. Requires administrator privileges.
+
+        **What's New in V2:**
+        Includes GPA and other details with v2 support.
+      summary: Deactivate a student (v2)
+      parameters:
+      - in: path
+        name: college_id
+        schema:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+        required: true
+      tags:
+      - students / v2
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      deprecated: false
+      responses:
+        '204':
+          description: Student deactivated successfully
+        '404':
+          description: Student not found
+  /api/v2/students/{college_id}/refresh-gpa/:
+    post:
+      operationId: api_v2_students_refresh_gpa_create
+      description: |-
+        Recalculates the student's weighted GPA and returns the updated value. Requires administrator privileges.
+
+        **What's New in V2:**
+        New action to manually recalculate and update a student's GPA dynamically based on their completed courses.
+      summary: Refresh student GPA
+      parameters:
+      - in: path
+        name: college_id
+        schema:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+        required: true
+      tags:
+      - students / v2
+      security:
+      - jwtAuth: []
+      - BearerAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/GPAResponse'
+          description: GPA successfully recalculated.
+        '403':
+          description: Permission denied. Requires administrator privileges.
+        '404':
+          description: Student not found.
+      deprecated: false
+components:
+  schemas:
+    AddPrerequisiteRequest:
+      type: object
+      properties:
+        prerequisite:
+          type: string
+          description: Course code of the prerequisite course
+      required:
+      - prerequisite
+    Assignment:
+      type: object
+      description: |-
+        Full read serializer for Assignment.
+        Exposed to enrolled students and faculty.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        course:
+          type: string
+          readOnly: true
+        created_by:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+          readOnly: true
+        title:
+          type: string
+          maxLength: 200
+        description:
+          type: string
+        due_date:
+          type: string
+          format: date-time
+        max_grade:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+        file:
+          type: string
+          format: uri
+          nullable: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - course
+      - created_at
+      - created_by
+      - description
+      - due_date
+      - id
+      - max_grade
+      - title
+      - updated_at
+    AttendanceCodeResponse:
+      type: object
+      properties:
+        code:
+          type: string
+          description: 6-character alphanumeric session code
+        expires_in:
+          type: integer
+          description: Seconds until the code expires (always 600)
+      required:
+      - code
+      - expires_in
+    AttendanceFailedResponse:
+      type: object
+      properties:
+        detail:
+          type: string
+          description: One of "failed" or "already_marked"
+      required:
+      - detail
+    AttendanceSerializers:
+      type: object
+      properties:
+        student_id:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+          readOnly: true
+        is_present:
+          type: boolean
+        course_id:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        date:
+          type: string
+          format: date
+          readOnly: true
+        id:
+          type: integer
+          readOnly: true
+      required:
+      - course_id
+      - created_at
+      - date
+      - id
+      - student_id
+    ChatBotRequest:
+      type: object
+      properties:
+        message:
+          type: string
+          description: The query/message to the chatbot
+      required:
+      - message
+    ChatBotResponse:
+      type: object
+      properties:
+        response:
+          type: string
+          description: The chatbot's reply
+      required:
+      - response
+    ChatGroup:
+      type: object
+      description: Course chat-group listing (used by the REST discovery endpoint).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        course_code:
+          type: string
+          readOnly: true
+        course_name:
+          type: string
+          readOnly: true
+      required:
+      - course_code
+      - course_name
+      - id
+    ChatMessage:
+      type: object
+      description: Full message representation — shared by REST and WebSocket consumers.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        content:
+          type: string
+          minLength: 1
+          maxLength: 2000
+        sender:
+          allOf:
+          - $ref: '#/components/schemas/Sender'
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - content
+      - created_at
+      - id
+      - sender
+    CorrectChoiceEnum:
+      enum:
+      - 1
+      - 2
+      - 3
+      - 4
+      type: integer
+      description: |-
+        * `1` - Choice 1
+        * `2` - Choice 2
+        * `3` - Choice 3
+        * `4` - Choice 4
+    Course:
+      type: object
+      properties:
+        course_code:
+          type: string
+          maxLength: 20
+        course_name:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        credit_hours:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        department:
+          type: string
+        semester:
+          type: integer
+          maximum: 14
+          minimum: 1
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_by:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+          readOnly: true
+          nullable: true
+      required:
+      - course_code
+      - course_name
+      - created_at
+      - created_by
+      - credit_hours
+      - semester
+      - updated_at
+    CourseFaculty:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        faculty:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+        faculty_name:
+          type: string
+          readOnly: true
+        course:
+          type: string
+          readOnly: true
+        role:
+          $ref: '#/components/schemas/RoleEnum'
+        assigned_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - assigned_at
+      - course
+      - faculty
+      - faculty_name
+      - id
+      - role
+    CourseSerializerV2:
+      type: object
+      description: |-
+        v2 — adds the `prerequisites` field to the course representation.
+
+        Everything else is identical to the v1 CourseSerializer.
+        The v1 CourseSerializer (serializers.py) is never modified.
+      properties:
+        course_code:
+          type: string
+          maxLength: 20
+        course_name:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        credit_hours:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        department:
+          type: string
+        semester:
+          type: integer
+          maximum: 14
+          minimum: 1
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_by:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+          readOnly: true
+          nullable: true
+        prerequisites:
+          type: array
+          items:
+            type: string
+          readOnly: true
+      required:
+      - course_code
+      - course_name
+      - created_at
+      - created_by
+      - credit_hours
+      - prerequisites
+      - semester
+      - updated_at
+    CreateAttendanceRequest:
+      type: object
+      properties:
+        code:
+          type: string
+          description: The 6-character session code displayed by the faculty.
+      required:
+      - code
+    Department:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        code:
+          type: string
+          maxLength: 20
+        description:
+          type: string
+      required:
+      - code
+      - name
+    Enrollment:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        student:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+        student_name:
+          type: string
+          readOnly: true
+        course:
+          type: string
+          readOnly: true
+        status:
+          $ref: '#/components/schemas/Status01dEnum'
+        grade:
+          type: string
+          readOnly: true
+        enrolled_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - course
+      - enrolled_at
+      - grade
+      - id
+      - student
+      - student_name
+    EnrollmentSerializerV2:
+      type: object
+      description: |-
+        v2 enrollment serializer with prerequisite gate.
+
+        Accepted payload:
+            {
+                "student": <student_profile_pk>,   # same as v1
+                "course":  "<course_code>"         # same as v1 (read_only in v1, writable here)
+            }
+
+        Raises 400 with:
+            {"course": ["Missing prerequisite: <code>"]}
+        when the student has not completed all prerequisites of the target course.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        student:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+        student_name:
+          type: string
+          readOnly: true
+        course:
+          type: string
+        status:
+          $ref: '#/components/schemas/Status01dEnum'
+        grade:
+          type: integer
+          maximum: 100
+          minimum: 0
+          nullable: true
+        enrolled_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - course
+      - enrolled_at
+      - id
+      - student_name
+    Faculty:
+      type: object
+      properties:
+        college_id:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+          maxLength: 30
+        department:
+          type: string
+        first_name:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          title: Email address
+          maxLength: 254
+      required:
+      - college_id
+      - email
+      - first_name
+      - last_name
+    GPAResponse:
+      type: object
+      properties:
+        gpa:
+          type: string
+          description: Weighted GPA value
+      required:
+      - gpa
+    Material:
+      type: object
+      description: |-
+        Serializer for the Material model.
+
+        Read fields: id, course, uploaded_by, title, type, file, thumbnail,
+                     size_bytes, uploaded_at.
+
+        Write fields (POST / PUT / PATCH): course, title, file.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        course:
+          type: string
+          readOnly: true
+        uploaded_by:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+          readOnly: true
+          nullable: true
+        title:
+          type: string
+          maxLength: 200
+        type:
+          type: string
+          readOnly: true
+        file:
+          type: string
+          format: uri
+        thumbnail:
+          type: string
+          format: uri
+          readOnly: true
+          nullable: true
+        size_bytes:
+          type: integer
+          readOnly: true
+        uploaded_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - course
+      - file
+      - id
+      - size_bytes
+      - thumbnail
+      - title
+      - type
+      - uploaded_at
+      - uploaded_by
+    PaginatedChatMessageList:
+      type: object
+      required:
+      - count
+      - results
+      properties:
+        count:
+          type: integer
+          example: 123
+        next:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=4
+        previous:
+          type: string
+          nullable: true
+          format: uri
+          example: http://api.example.org/accounts/?page=2
+        results:
+          type: array
+          items:
+            $ref: '#/components/schemas/ChatMessage'
+    PatchedCourse:
+      type: object
+      properties:
+        course_code:
+          type: string
+          maxLength: 20
+        course_name:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        credit_hours:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        department:
+          type: string
+        semester:
+          type: integer
+          maximum: 14
+          minimum: 1
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_by:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+          readOnly: true
+          nullable: true
+    PatchedCourseSerializerV2:
+      type: object
+      description: |-
+        v2 — adds the `prerequisites` field to the course representation.
+
+        Everything else is identical to the v1 CourseSerializer.
+        The v1 CourseSerializer (serializers.py) is never modified.
+      properties:
+        course_code:
+          type: string
+          maxLength: 20
+        course_name:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        credit_hours:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        department:
+          type: string
+        semester:
+          type: integer
+          maximum: 14
+          minimum: 1
+        is_active:
+          type: boolean
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        updated_at:
+          type: string
+          format: date-time
+          readOnly: true
+        created_by:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+          readOnly: true
+          nullable: true
+        prerequisites:
+          type: array
+          items:
+            type: string
+          readOnly: true
+    PatchedDepartment:
+      type: object
+      properties:
+        name:
+          type: string
+          maxLength: 100
+        code:
+          type: string
+          maxLength: 20
+        description:
+          type: string
+    PatchedEnrollmentSerializerV2:
+      type: object
+      description: |-
+        v2 enrollment serializer with prerequisite gate.
+
+        Accepted payload:
+            {
+                "student": <student_profile_pk>,   # same as v1
+                "course":  "<course_code>"         # same as v1 (read_only in v1, writable here)
+            }
+
+        Raises 400 with:
+            {"course": ["Missing prerequisite: <code>"]}
+        when the student has not completed all prerequisites of the target course.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        student:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+        student_name:
+          type: string
+          readOnly: true
+        course:
+          type: string
+        status:
+          $ref: '#/components/schemas/Status01dEnum'
+        grade:
+          type: integer
+          maximum: 100
+          minimum: 0
+          nullable: true
+        enrolled_at:
+          type: string
+          format: date-time
+          readOnly: true
+    PatchedFaculty:
+      type: object
+      properties:
+        college_id:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+          maxLength: 30
+        department:
+          type: string
+        first_name:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          title: Email address
+          maxLength: 254
+    PatchedGradeSubmission:
+      type: object
+      description: |-
+        Serializer for faculty to grade a submission.
+        Only grade and feedback are writable; status / graded_at are managed in model.save().
+      properties:
+        grade:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          nullable: true
+        feedback:
+          type: string
+          nullable: true
+    PatchedPartialUpdateAttendanceRequest:
+      type: object
+      properties:
+        is_present:
+          type: boolean
+          description: true = present, false = absent.
+    PatchedQuizCreateUpdate:
+      type: object
+      description: |-
+        Writable serializer for faculty creating or updating a quiz.
+        Accepts nested questions with correct_choice.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        duration_minutes:
+          type: integer
+          maximum: 2147483647
+          minimum: 1
+          description: Time limit in minutes — enforced server-side.
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionWrite'
+    PatchedStudent:
+      type: object
+      properties:
+        college_id:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+          maxLength: 30
+        department:
+          type: string
+        first_name:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          title: Email address
+          maxLength: 254
+        student_profile:
+          $ref: '#/components/schemas/StudentProfile'
+    PatchedSubmission:
+      type: object
+      description: |-
+        Full read serializer for Submission.
+        Students see their own; faculty see all for their course assignments.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        assignment:
+          type: integer
+          readOnly: true
+        student:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+          readOnly: true
+        file:
+          type: string
+          format: uri
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+        grade:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        feedback:
+          type: string
+          readOnly: true
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SubmissionStatusEnum'
+          readOnly: true
+        graded_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+    PrerequisiteListResponse:
+      type: object
+      properties:
+        prerequisites:
+          type: array
+          items:
+            type: string
+          description: List of course codes
+      required:
+      - prerequisites
+    Question:
+      type: object
+      description: |-
+        Read-only serializer for students.
+        Deliberately excludes `correct_choice` to prevent answer leaking.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        text:
+          type: string
+        order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Display sequence — lower values appear first.
+        marks:
+          type: integer
+          maximum: 2147483647
+          minimum: 1
+          description: Points awarded for a correct answer.
+        choice_1:
+          type: string
+          maxLength: 500
+        choice_2:
+          type: string
+          maxLength: 500
+        choice_3:
+          type: string
+          maxLength: 500
+        choice_4:
+          type: string
+          maxLength: 500
+      required:
+      - choice_1
+      - choice_2
+      - choice_3
+      - choice_4
+      - id
+      - text
+    QuestionWrite:
+      type: object
+      description: |-
+        Write serializer used by faculty when creating / updating a quiz.
+        Includes `correct_choice` because only faculty/admin can write.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        text:
+          type: string
+        order:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          description: Display sequence — lower values appear first.
+        marks:
+          type: integer
+          maximum: 2147483647
+          minimum: 1
+          description: Points awarded for a correct answer.
+        choice_1:
+          type: string
+          maxLength: 500
+        choice_2:
+          type: string
+          maxLength: 500
+        choice_3:
+          type: string
+          maxLength: 500
+        choice_4:
+          type: string
+          maxLength: 500
+        correct_choice:
+          allOf:
+          - $ref: '#/components/schemas/CorrectChoiceEnum'
+          description: |-
+            The number (1-4) of the correct choice.
+
+            * `1` - Choice 1
+            * `2` - Choice 2
+            * `3` - Choice 3
+            * `4` - Choice 4
+          minimum: 0
+          maximum: 2147483647
+      required:
+      - choice_1
+      - choice_2
+      - choice_3
+      - choice_4
+      - correct_choice
+      - id
+      - text
+    QuizCreateUpdate:
+      type: object
+      description: |-
+        Writable serializer for faculty creating or updating a quiz.
+        Accepts nested questions with correct_choice.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        duration_minutes:
+          type: integer
+          maximum: 2147483647
+          minimum: 1
+          description: Time limit in minutes — enforced server-side.
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/QuestionWrite'
+      required:
+      - duration_minutes
+      - id
+      - questions
+      - title
+    QuizDetail:
+      type: object
+      description: Full detail — nested questions without correct_choice (student-safe).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        duration_minutes:
+          type: integer
+          maximum: 2147483647
+          minimum: 1
+          description: Time limit in minutes — enforced server-side.
+        questions:
+          type: array
+          items:
+            $ref: '#/components/schemas/Question'
+          readOnly: true
+      required:
+      - duration_minutes
+      - id
+      - questions
+      - title
+    QuizList:
+      type: object
+      description: Compact listing — shows question count instead of full nested list.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        title:
+          type: string
+          maxLength: 255
+        description:
+          type: string
+        duration_minutes:
+          type: integer
+          maximum: 2147483647
+          minimum: 1
+          description: Time limit in minutes — enforced server-side.
+        question_count:
+          type: integer
+          readOnly: true
+      required:
+      - duration_minutes
+      - id
+      - question_count
+      - title
+    QuizSubmit:
+      type: object
+      description: 'Input: the full submission payload — a list of answers.'
+      properties:
+        answers:
+          type: array
+          items:
+            $ref: '#/components/schemas/SubmitAnswer'
+      required:
+      - answers
+    RoleEnum:
+      enum:
+      - lecturer
+      - assistant
+      type: string
+      description: |-
+        * `lecturer` - Lecturer
+        * `assistant` - Assistant
+    Sender:
+      type: object
+      description: Lightweight user representation embedded in message payloads.
+      properties:
+        college_id:
+          type: string
+        full_name:
+          type: string
+          readOnly: true
+      required:
+      - college_id
+      - full_name
+    Status01dEnum:
+      enum:
+      - active
+      - dropped
+      - completed
+      type: string
+      description: |-
+        * `active` - Active
+        * `dropped` - Dropped
+        * `completed` - Completed
+    Student:
+      type: object
+      properties:
+        college_id:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+          maxLength: 30
+        department:
+          type: string
+        first_name:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          title: Email address
+          maxLength: 254
+        student_profile:
+          $ref: '#/components/schemas/StudentProfile'
+      required:
+      - college_id
+      - email
+      - first_name
+      - last_name
+      - student_profile
+    StudentProfile:
+      type: object
+      properties:
+        join_date_year:
+          type: integer
+          maximum: 32767
+          minimum: 0
+          description: The calendar year the student enrolled, e.g. 2023
+        gpa:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,2})?$
+          readOnly: true
+          description: GPA on a 4.0 scale
+      required:
+      - gpa
+      - join_date_year
+    Submission:
+      type: object
+      description: |-
+        Full read serializer for Submission.
+        Students see their own; faculty see all for their course assignments.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        assignment:
+          type: integer
+          readOnly: true
+        student:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+          readOnly: true
+        file:
+          type: string
+          format: uri
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+        grade:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,3}(?:\.\d{0,2})?$
+          readOnly: true
+          nullable: true
+        feedback:
+          type: string
+          readOnly: true
+          nullable: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/SubmissionStatusEnum'
+          readOnly: true
+        graded_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - assignment
+      - feedback
+      - file
+      - grade
+      - graded_at
+      - id
+      - status
+      - student
+      - submitted_at
+    SubmissionStatusEnum:
+      enum:
+      - pending
+      - graded
+      - late
+      type: string
+      description: |-
+        * `pending` - Pending
+        * `graded` - Graded
+        * `late` - Late
+    SubmitAnswer:
+      type: object
+      description: 'Input: one answer from a student — question id and chosen option.'
+      properties:
+        question_id:
+          type: integer
+        selected_choice:
+          type: integer
+          maximum: 4
+          minimum: 1
+      required:
+      - question_id
+      - selected_choice
+    TokenBlacklist:
+      type: object
+      properties:
+        refresh:
+          type: string
+          writeOnly: true
+      required:
+      - refresh
+    TokenObtainPair:
+      type: object
+      properties:
+        college_id:
+          type: string
+          writeOnly: true
+        password:
+          type: string
+          writeOnly: true
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+          readOnly: true
+      required:
+      - access
+      - college_id
+      - password
+      - refresh
+    TokenRefresh:
+      type: object
+      properties:
+        access:
+          type: string
+          readOnly: true
+        refresh:
+          type: string
+      required:
+      - access
+      - refresh
+    User:
+      type: object
+      properties:
+        college_id:
+          type: string
+          description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+          maxLength: 30
+        department:
+          type: string
+        first_name:
+          type: string
+          maxLength: 150
+        last_name:
+          type: string
+          maxLength: 150
+        email:
+          type: string
+          format: email
+          title: Email address
+          maxLength: 254
+      required:
+      - college_id
+      - email
+      - first_name
+      - last_name
+    UserProfile:
+      oneOf:
+      - $ref: '#/components/schemas/Student'
+      - $ref: '#/components/schemas/Faculty'
+      - $ref: '#/components/schemas/User'
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+servers:
+- url: https://campus-hup-api--ahmedarafa20044.replit.app
+  description: Production
+- url: http://127.0.0.1:8000/
+  description: Local

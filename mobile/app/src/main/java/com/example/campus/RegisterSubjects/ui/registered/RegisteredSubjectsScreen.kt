@@ -22,13 +22,17 @@ import com.example.campus.RegisterSubjects.model.Semester
 import com.example.campus.RegisterSubjects.ui.components.SemesterTabs
 import com.example.campus.RegisterSubjects.ui.components.SubjectCard
 
+import com.example.campus.CampusHubApp
+import androidx.compose.ui.platform.LocalContext
+
 @Composable
 fun RegisteredSubjectsScreen(
-    onRegisterClick:
-        (Semester) -> Unit,
-    viewModel:
-    RegisteredSubjectsViewModel =
-        viewModel()
+    onRegisterClick: (Semester) -> Unit,
+    viewModel: RegisteredSubjectsViewModel = viewModel(
+        factory = RegisteredSubjectsViewModel.Factory(
+            (LocalContext.current.applicationContext as CampusHubApp).repository
+        )
+    )
 ) {
 
     val uiState by

@@ -13,17 +13,16 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.campus.core.model.QuizDetail
+import com.example.campus.core.model.QuizSubmitResponse
 
 @Composable
 fun ResultScreen(
-    result: QuizDetail,
+    quiz: QuizDetail,
+    result: QuizSubmitResponse,
     onSeeResults: () -> Unit,
     onBackHome: () -> Unit
 ) {
-    // Calculate score from questions
-    // The API returns the full quiz detail after submit
-    // We show question count as total for now
-    val total = result.questions.size
+    val totalQs = quiz.questions.size
 
     Box(
         modifier = Modifier
@@ -61,21 +60,21 @@ fun ResultScreen(
                         verticalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            text = "Quiz Done!",
+                            text = "Quiz Score",
                             fontSize = 18.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = result.title,
+                            text = quiz.title,
                             fontSize = 13.sp,
                             color = Color.White.copy(alpha = 0.85f),
                             fontWeight = FontWeight.Normal
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
-                            text = "$total Qs",
+                            text = "${result.score} pts",
                             fontSize = 28.sp,
                             fontWeight = FontWeight.Bold,
                             color = Color.White

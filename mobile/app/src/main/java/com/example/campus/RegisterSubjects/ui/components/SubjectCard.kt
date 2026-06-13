@@ -25,6 +25,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.material3.MaterialTheme
 import com.example.campus.RegisterSubjects.model.Subject
 import com.example.campus.RegisterSubjects.model.SubjectStatus
 
@@ -56,7 +57,7 @@ fun SubjectCard(
             .padding(bottom = 10.dp)
             .clickable { onClick() },
         colors = CardDefaults.cardColors(
-            containerColor = Color.White
+            containerColor = MaterialTheme.colorScheme.surface
         )
     ) {
 
@@ -93,8 +94,7 @@ fun SubjectCard(
 
                     Text(
                         text = subject.code,
-                        color =
-                        Color(0xFF8A9BB0)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Spacer(
@@ -106,7 +106,7 @@ fun SubjectCard(
                         text =
                         "${subject.creditHours} cr. hrs",
                         color =
-                        Color(0xFF8A9BB0)
+                        MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
 

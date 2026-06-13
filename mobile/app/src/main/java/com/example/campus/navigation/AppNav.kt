@@ -82,8 +82,8 @@ import com.example.campus.quiz.ui.QuizScreen
 import com.example.campus.quiz.ui.ResultScreen
 import com.example.campus.quiz.ui.ReviewScreen
 import com.example.campus.sheet.ui.SheetEditorScreen
-import com.example.campus.sheet.ui.SheetsScreen
-import com.example.campus.sheet.logic.SheetsViewModel
+// import com.example.campus.sheet.ui.SheetsScreen
+// import com.example.campus.sheet.logic.SheetsViewModel
 import com.example.campus.account.logic.AccountScreenRoute
 import com.example.campus.ai.ui.AiChatScreen
 import com.example.campus.ai.ui.FloatingAiButton
@@ -96,7 +96,9 @@ import com.example.campus.book.logic.BooksViewModel
 import com.example.campus.book.model.NotificationsDetails
 import com.example.campus.book.model.NotificationType
 import com.example.campus.book.ui.BookReaderScreen
+import com.example.campus.assignment.ui.AllAssignmentsScreen
 import com.example.campus.book.ui.AllBooksScreen
+import com.example.campus.course.logic.CourseViewModel
 import com.example.campus.book.ui.BookScreen.BooksScreen
 import com.example.campus.chat.logic.ChatViewModel
 import com.example.campus.chat.logic.CommunityViewModel
@@ -123,14 +125,14 @@ data class BottomNavItem(
 
 val bottomNavItems = listOf(
     BottomNavItem("Home",      Routes.HomeScreen.route,      Icons.Filled.Home,         Icons.Outlined.Home),
-    BottomNavItem("Assignments", Routes.SheetsScreen.route,    Icons.Filled.Assignment, Icons.Outlined.Assignment),
+    BottomNavItem("Assignments", Routes.AllAssignmentsScreen.route,    Icons.Filled.Assignment, Icons.Outlined.Assignment),
     BottomNavItem("Community", Routes.CommunityScreen.route, Icons.Filled.Chat,         Icons.Outlined.Chat),
     BottomNavItem("Books",     Routes.AllBooksScreen.route,  Icons.Filled.Book,         Icons.Outlined.Book),
 )
 
 private val mainRoutes = setOf(
     Routes.HomeScreen.route,
-    Routes.SheetsScreen.route,
+    Routes.AllAssignmentsScreen.route,
     Routes.CommunityScreen.route,
     Routes.AllBooksScreen.route,
 )
@@ -138,7 +140,7 @@ private val mainRoutes = setOf(
 // Returns true if the current route is one of the main (bottom-bar) screens
 private fun isMainRoute(route: String?) =
     route == Routes.HomeScreen.route ||
-    route == Routes.SheetsScreen.route ||
+    route == Routes.AllAssignmentsScreen.route ||
     route == Routes.CommunityScreen.route ||
     route == Routes.AllBooksScreen.route ||
     (route?.startsWith("bookScreen/") == true)
@@ -155,6 +157,7 @@ val drawerMenuItems = listOf(
     DrawerMenuItem("Notifications", Routes.NotificationScreen.route, Icons.Filled.Notifications),
     DrawerMenuItem("Account",       Routes.AccountScreen.route,      Icons.Filled.AccountCircle),
     DrawerMenuItem("Register Subjects", Routes.RegisterSubjectsScreen.route, Icons.Filled.School),
+    DrawerMenuItem("Attendance",    Routes.AttendanceScreen.route,   Icons.Filled.Assignment),
 )
 
 // ── Main navigation composable ────────────────────────────────────────────────
@@ -162,7 +165,6 @@ val drawerMenuItems = listOf(
 @Composable
 fun AppNav() {
     val navController = rememberNavController()
-    val sheetsViewModel: SheetsViewModel = viewModel()
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
 
@@ -174,6 +176,7 @@ fun AppNav() {
         currentRoute != Routes.ChatScreen.route &&
         currentRoute != Routes.QuizScreen.route &&
         currentRoute != Routes.RegisterSubjectsScreen.route &&
+        currentRoute != Routes.AttendanceScreen.route &&
         currentRoute != Routes.SheetEditorScreen.route
     val themeToggle = LocalThemeToggle.current
     val isDark = LocalIsDarkTheme.current
@@ -384,7 +387,7 @@ fun AppNav() {
                             }
                         },
                         onSheetsClick = { _ ->
-                            navController.navigate(Routes.SheetsScreen.route) {
+                            navController.navigate(Routes.AllAssignmentsScreen.route) {
                                 launchSingleTop = true
                                 restoreState = true
                             }
@@ -544,11 +547,12 @@ fun AppNav() {
 
                     val detailState by quizViewModel.detailState.collectAsStateWithLifecycle()
 
-                    val submittedQuiz = (detailState as? QuizDetailState.Submitted)?.result
+                    val submittedState = detailState as? QuizDetailState.Submitted
 
-                    if (submittedQuiz != null) {
+                    if (submittedState != null) {
                         ResultScreen(
-                            result = submittedQuiz,
+                            quiz = submittedState.quiz,
+                            result = submittedState.result,
                             onSeeResults = {
                                 navController.navigate(
                                     Routes.ReviewScreen.createRoute(courseCode)
@@ -596,11 +600,11 @@ fun AppNav() {
                     val detailState by quizViewModel.detailState.collectAsStateWithLifecycle()
                     val answers by quizViewModel.answers.collectAsStateWithLifecycle()
 
-                    val submittedQuiz = (detailState as? QuizDetailState.Submitted)?.result
+                    val submittedState = detailState as? QuizDetailState.Submitted
 
-                    if (submittedQuiz != null) {
+                    if (submittedState != null) {
                         ReviewScreen(
-                            quiz = submittedQuiz,
+                            quiz = submittedState.quiz,
                             selectedAnswers = answers,
                             onFinish = {
                                 quizViewModel.resetDetail()
@@ -620,19 +624,31 @@ fun AppNav() {
                     }
                 }
 
-                composable(Routes.SheetsScreen.route) {
-                    SheetsScreen(
-                        viewModel = sheetsViewModel,
-                        onSheetClick = {
-                            navController.navigate(Routes.SheetEditorScreen.route)
+                composable(Routes.AllAssignmentsScreen.route) {
+                    val context = LocalContext.current
+                    val app = context.applicationContext as CampusHubApp
+                    val activity = context as ComponentActivity
+
+                    val courseViewModel: CourseViewModel = viewModel(
+                        viewModelStoreOwner = activity,
+                        key = "courseViewModel",
+                        factory = object : ViewModelProvider.Factory {
+                            override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>): T {
+                                @Suppress("UNCHECKED_CAST")
+                                return CourseViewModel(app.repository) as T
+                            }
+                        }
+                    )
+
+                    AllAssignmentsScreen(
+                        courseViewModel = courseViewModel,
+                        onCourseClick = { courseCode ->
+                            navController.navigate(Routes.AssignmentsScreen.createRoute(courseCode))
                         }
                     )
                 }
 
-                composable(Routes.SheetEditorScreen.route) {
-                    SheetEditorScreen(viewModel = sheetsViewModel)
-                }
-
+                // SheetEditorScreen removed
                 composable(Routes.CommunityScreen.route) {
                     val context = LocalContext.current
                     val app = context.applicationContext as CampusHubApp
@@ -703,6 +719,10 @@ fun AppNav() {
 
                 composable(Routes.RegisterSubjectsScreen.route) {
                     RegisterSubjectsScreen()
+                }
+
+                composable(Routes.AttendanceScreen.route) {
+                    com.example.campus.attendance.ui.AttendanceScreen()
                 }
 
                 composable(Routes.AiChatScreen.route) {

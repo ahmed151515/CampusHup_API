@@ -74,6 +74,74 @@ class CampusHubRepository(
         }
     }
 
+    suspend fun getDepartmentCourses(deptCode: String): Result<List<Course>> {
+        return try {
+            val response = api.getDepartmentCourses(deptCode)
+            if (response.isSuccessful) Result.Success(response.body()!!)
+            else Result.Error("Error ${response.code()}")
+        } catch (e: Exception) {
+            Result.Error("No internet connection")
+        }
+    }
+
+    // ── Enrollments & Prerequisites ───────────────────────
+    suspend fun getEnrollments(courseCode: String): Result<List<Enrollment>> {
+        return try {
+            val response = api.getEnrollments(courseCode)
+            if (response.isSuccessful) Result.Success(response.body() ?: emptyList())
+            else Result.Error("Error ${response.code()}")
+        } catch (e: Exception) {
+            Result.Error("No internet connection")
+        }
+    }
+
+    suspend fun enrollInCourse(courseCode: String, studentId: String): Result<Enrollment> {
+        return try {
+            val response = api.enrollCourse(EnrollmentRequest(student = studentId, course = courseCode))
+            if (response.isSuccessful && response.body() != null) Result.Success(response.body()!!)
+            else {
+                val errorBody = response.errorBody()?.string() ?: "Error ${response.code()}"
+                Result.Error(errorBody)
+            }
+        } catch (e: Exception) {
+            Result.Error("No internet connection")
+        }
+    }
+
+    suspend fun getPrerequisites(courseCode: String): Result<List<String>> {
+        return try {
+            val response = api.getPrerequisites(courseCode)
+            if (response.isSuccessful) Result.Success(response.body()?.prerequisites ?: emptyList())
+            else Result.Error("Error ${response.code()}")
+        } catch (e: Exception) {
+            Result.Error("No internet connection")
+        }
+    }
+
+    suspend fun getEligibleCourses(): Result<List<String>> {
+        return try {
+            val response = api.getEligibleCourses()
+            if (response.isSuccessful) {
+                val codes = response.body()?.eligibleCourses?.map { it.courseCode } ?: emptyList()
+                Result.Success(codes)
+            } else {
+                Result.Error("Error ${response.code()}")
+            }
+        } catch (e: Exception) {
+            Result.Error("No internet connection")
+        }
+    }
+
+    suspend fun getMyEnrollments(): Result<List<Enrollment>> {
+        return try {
+            val response = api.getMyEnrollments()
+            if (response.isSuccessful) Result.Success(response.body() ?: emptyList())
+            else Result.Error("Error ${response.code()}")
+        } catch (e: Exception) {
+            Result.Error("No internet connection")
+        }
+    }
+
     // ── Assignments ───────────────────────────────────────
     suspend fun getAssignments(courseCode: String): Result<List<Assignment>> {
         return try {
@@ -252,7 +320,7 @@ class CampusHubRepository(
         courseCode: String,
         id: Int,
         answers: List<SubmitAnswer>
-    ): Result<QuizDetail> {
+    ): Result<QuizSubmitResponse> {
         return try {
             val response = api.submitQuiz(courseCode, id, QuizSubmitRequest(answers))
             if (response.isSuccessful) Result.Success(response.body()!!)
