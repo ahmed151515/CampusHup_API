@@ -6,7 +6,6 @@ env/
 logs/
 *.log
 
-
 # Python
 __pycache__/
 *.py[cod]
@@ -88,7 +87,8 @@ mypy.ini
 node_modules/
 
 plan.md
-
+Compatibility Resolution Rules.md
+plan_test.md
 .opencode/*
 # Added by code-review-graph
 .code-review-graph/

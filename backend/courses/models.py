@@ -1,3 +1,4 @@
+from django.core.exceptions import ValidationError
 from django.db import models
 from django.conf import settings
 from django.core.validators import MinValueValidator, MaxValueValidator
@@ -22,8 +23,25 @@ class Course(models.Model):
         validators=[MinValueValidator(1), MaxValueValidator(14)]
     )
     is_active = models.BooleanField(default=True)
+    prerequisites = models.ManyToManyField(
+        "self",
+        symmetrical=False,
+        blank=True,
+        related_name="required_by",
+    )  # Task 7 — self-referential, non-symmetrical; v1 serializer does NOT expose this
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
+
+    def clean(self):
+        """Reject self-prerequisites (A cannot require itself).
+
+        Task 7 — called automatically by ModelForm and full_clean().
+        The M2M is saved before clean() so we can inspect it.
+        """
+        if self.pk and self.prerequisites.filter(pk=self.pk).exists():
+            raise ValidationError(
+                "A course cannot be its own prerequisite."
+            )
 
     def __str__(self):
         return f"{self.course_code} - {self.course_name}"
@@ -68,7 +86,11 @@ class Enrollment(models.Model):
         Course, on_delete=models.CASCADE, related_name="enrollments"
     )
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="active")
-    grade = models.CharField(max_length=5, null=True, blank=True)
+    grade = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        validators=[MinValueValidator(0), MaxValueValidator(100)],
+    )
     enrolled_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

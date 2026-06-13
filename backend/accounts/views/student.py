@@ -1,4 +1,6 @@
-from rest_framework import viewsets
+from rest_framework import viewsets, status
+from rest_framework.decorators import action
+from rest_framework.response import Response
 from drf_spectacular.utils import extend_schema_view, extend_schema, OpenApiResponse
 from ..models import User
 from ..serializers import StudentSerializer
@@ -107,3 +109,35 @@ class StudentViewSet(viewsets.ModelViewSet):
         # soft delete — never hard delete
         instance.is_active = False
         instance.save()
+
+
+# ---------------------------------------------------------------------------
+# v2 StudentViewSet (Task 6)
+# ---------------------------------------------------------------------------
+
+
+class StudentViewSetV2(StudentViewSet):
+    """v2 — adds GPA refresh action.  Inherits ALL v1 behavior unchanged.
+
+    The v1 StudentViewSet is never modified — this class only extends it.
+    """
+
+    @action(
+        detail=True,
+        methods=["post"],
+        url_path="refresh-gpa",
+        permission_classes=[IsAdmin],
+    )
+    def refresh_gpa(self, request, college_id=None):
+        """Recalculate and return the student's current GPA.
+
+        POST /api/v2/students/{college_id}/refresh-gpa/
+        Returns: {"gpa": "3.43"}
+        """
+        student = self.get_object()          # 404 if not found
+        student.student_profile.refresh_gpa()
+        student.student_profile.refresh_from_db()
+        return Response(
+            {"gpa": str(student.student_profile.gpa)},
+            status=status.HTTP_200_OK,
+        )
