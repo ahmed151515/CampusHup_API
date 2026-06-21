@@ -21,9 +21,10 @@ class ChatbotPermissionTests(TestCase):
         response = self.client.post(self.url, {"message": "Hello"})
         self.assertEqual(response.status_code, 401)
 
-    @patch('chatbot.views.chat_bot')
-    def test_authenticated_user_can_access_chatbot(self, mock_chat_bot):
-        mock_chat_bot.return_value = "Hello from AI"
+    @patch('AI.Chat.genai.Client')
+    def test_authenticated_user_can_access_chatbot(self, mock_client_class):
+        mock_client = mock_client_class.return_value
+        mock_client.models.generate_content.return_value.text = "Hello from AI"
         self.client.force_authenticate(user=self.user)
         response = self.client.post(self.url, {"message": "Hello"})
         self.assertEqual(response.status_code, 200)

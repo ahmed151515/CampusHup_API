@@ -12,6 +12,34 @@ from courses.models import Course, Enrollment
 from courses.views.course_v2 import get_eligible_courses
 
 
+def _fetch_department_courses(dept):
+    courses = Course.objects.filter(department=dept, is_active=True).prefetch_related("prerequisites").order_by("course_code")
+    course_info = []
+    for course in courses:
+        course_info.append({
+            "course_code": course.course_code,
+            "name": course.course_name,
+            "credits": course.credit_hours,
+            "prerequisites": [p.course_code for p in course.prerequisites.all()]
+        })
+    return courses, course_info
+
+
+def _fetch_enrollment_summary(profile):
+    enrollments = Enrollment.objects.filter(student=profile).select_related("course")
+    completed_courses = []
+    current_courses = []
+    for e in enrollments:
+        if e.status == "active":
+            current_courses.append(e.course.course_code)
+        elif e.status == "completed":
+            completed_courses.append({
+                "course_code": e.course.course_code,
+                "grade": e.grade if e.grade is not None else "Pass"
+            })
+    return enrollments, current_courses, completed_courses
+
+
 def build_academic_context(user):
     """Builds a JSON string representing the student's academic context."""
     if not hasattr(user, "student_profile"):
@@ -20,39 +48,16 @@ def build_academic_context(user):
     profile = user.student_profile
     dept = user.department
 
-    # Get department courses
-    dept_courses = Course.objects.filter(department=dept, is_active=True).prefetch_related("prerequisites").order_by("course_code")
-    
-    # Map for easy lookup
-    course_info = []
-    for c in dept_courses:
-        course_info.append({
-            "course_code": c.course_code,
-            "name": c.course_name,
-            "credits": c.credit_hours,
-            "prerequisites": [p.course_code for p in c.prerequisites.all()]
-        })
+    dept_courses_qs, course_info = _fetch_department_courses(dept)
+    enrollments_qs, current_courses, completed_courses = _fetch_enrollment_summary(profile)
 
-    # Get enrollments
-    enrollments = Enrollment.objects.filter(student=profile).select_related("course")
-    
-    completed_courses = []
-    current_courses = []
-    enrollment_map = {}
-    
-    for e in enrollments:
-        enrollment_map[e.course.course_code] = e
-        if e.status == "active":
-            current_courses.append(e.course.course_code)
-        elif e.status == "completed":
-            completed_courses.append({
-                "course_code": e.course.course_code,
-                "grade": e.grade if e.grade is not None else "Pass"
-            })
-
-    # Calculate eligible courses using the centralized function
-    eligible_course_objects = get_eligible_courses(profile)
-    eligible_courses = [c.course_code for c in eligible_course_objects]
+    # Calculate eligible courses using pre-fetched data to avoid duplicate queries
+    eligible_course_objects = get_eligible_courses(
+        profile, 
+        department_courses=dept_courses_qs, 
+        enrollments=enrollments_qs
+    )
+    eligible_courses = [course.course_code for course in eligible_course_objects]
 
     context_data = {
         "student_profile": {
@@ -89,13 +94,23 @@ def build_academic_context(user):
             fields={
                 "response": serializers.CharField(help_text="The chatbot's reply")
             },
+        ),
+        400: inline_serializer(
+            name="ChatBotErrorResponse",
+            fields={
+                "detail": serializers.CharField()
+            }
         )
     },
 )
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def chat_bot_view(request):
-    response = chat_bot(request.data["message"])
+    message = request.data.get("message", "")
+    if not message:
+        return Response({"detail": "Message is required."}, status=status.HTTP_400_BAD_REQUEST)
+        
+    response = chat_bot(message)
     return Response({"response": response})
 
 

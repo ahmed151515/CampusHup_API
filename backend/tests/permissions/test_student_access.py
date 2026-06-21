@@ -22,15 +22,12 @@ class StudentAccessTests(BasePermissionTestCase):
         })
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
-    def test_student_cannot_view_student_list(self):
-        url = reverse("v1:student-list")
-        response = self.student1_client.get(url)
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-
-    def test_student_cannot_view_faculty_list(self):
-        url = reverse("v1:faculty-list")
-        response = self.student1_client.get(url)
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+    def test_student_cannot_view_admin_endpoints(self):
+        for endpoint in ["v1:student-list", "v1:faculty-list"]:
+            with self.subTest(endpoint=endpoint):
+                url = reverse(endpoint)
+                response = self.student1_client.get(url)
+                self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_student_can_view_own_profile(self):
         url = reverse("v1:me")

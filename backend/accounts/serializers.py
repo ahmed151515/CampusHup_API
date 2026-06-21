@@ -97,3 +97,28 @@ class FacultySerializer(UserSerializer):
             profile.save()
 
         return instance
+
+
+class DepartmentCourseSerializerV2(serializers.ModelSerializer):
+    """v2 — Department course list representation.
+
+    Returns exactly: course_code, course_name, credit_hours, semester, and prerequisites.
+    """
+
+
+    prerequisites = serializers.SlugRelatedField(
+        many=True,
+        read_only=True,
+        slug_field="course_code",
+    )
+
+    class Meta:
+        from courses.models import Course
+        model = Course
+        fields = [
+            "course_code",
+            "course_name",
+            "credit_hours",
+            "semester",
+            "prerequisites",
+        ]

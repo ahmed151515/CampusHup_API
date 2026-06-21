@@ -117,17 +117,18 @@ class AttendanceListTests(APITestCase):
         response = self.client.get(self.list_url, **auth_header(self.admin))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
-    # ---- student → 403 ----
+    # ---- restricted access ----
 
-    def test_list_as_enrolled_student_returns_403(self):
-        response = self.client.get(self.list_url, **auth_header(self.student))
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-
-    # ---- unauthenticated → 401 ----
-
-    def test_list_unauthenticated_returns_401(self):
-        response = self.client.get(self.list_url)
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+    def test_list_restricted_access(self):
+        cases = [
+            ("student", self.student, status.HTTP_403_FORBIDDEN),
+            ("unauthenticated", None, status.HTTP_401_UNAUTHORIZED),
+        ]
+        for role, user, expected_status in cases:
+            with self.subTest(role=role):
+                headers = auth_header(user) if user else {}
+                response = self.client.get(self.list_url, **headers)
+                self.assertEqual(response.status_code, expected_status)
 
 
 # ---------------------------------------------------------------------------
@@ -187,18 +188,27 @@ class AttendanceSubmitTests(APITestCase):
             ).exists()
         )
 
-    # ---- enrolled student, wrong code → 400 {"detail": "failed"} ----
+    # ---- enrolled student, invalid code → 400 {"detail": "failed"} ----
 
-    def test_submit_wrong_code_returns_400(self):
-        cache.set(self.CACHE_KEY, self.VALID_CODE, CACHE_TTL)
-        response = self.client.post(
-            self.list_url,
-            {"code": "wrong1"},
-            format="json",
-            **auth_header(self.student),
-        )
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(response.data.get("detail"), "failed")
+    def test_submit_invalid_code_returns_400(self):
+        cases = [
+            ("wrong_code", "wrong1", True),
+            ("expired_code", self.VALID_CODE, False),
+        ]
+        for name, code, set_cache in cases:
+            with self.subTest(scenario=name):
+                if set_cache:
+                    cache.set(self.CACHE_KEY, self.VALID_CODE, CACHE_TTL)
+                else:
+                    cache.clear()
+                response = self.client.post(
+                    self.list_url,
+                    {"code": code},
+                    format="json",
+                    **auth_header(self.student),
+                )
+                self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+                self.assertEqual(response.data.get("detail"), "failed")
 
     def test_submit_wrong_code_does_not_create_record(self):
         cache.set(self.CACHE_KEY, self.VALID_CODE, CACHE_TTL)
@@ -214,19 +224,6 @@ class AttendanceSubmitTests(APITestCase):
                 student=self.student.student_profile,
             ).exists()
         )
-
-    # ---- expired code (nothing in cache) → 400 {"detail": "failed"} ----
-
-    def test_submit_expired_code_returns_400(self):
-        # cache not set → expired/missing
-        response = self.client.post(
-            self.list_url,
-            {"code": self.VALID_CODE},
-            format="json",
-            **auth_header(self.student),
-        )
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertEqual(response.data.get("detail"), "failed")
 
     # ---- student already marked today → 400 {"detail": "already_marked"} ----
 
@@ -249,40 +246,25 @@ class AttendanceSubmitTests(APITestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertEqual(response.data.get("detail"), "already_marked")
 
-    # ---- not-enrolled student → 403 ----
+    # ---- restricted access ----
 
-    def test_submit_unenrolled_student_returns_403(self):
+    def test_submit_restricted_access(self):
         cache.set(self.CACHE_KEY, self.VALID_CODE, CACHE_TTL)
-        response = self.client.post(
-            self.list_url,
-            {"code": self.VALID_CODE},
-            format="json",
-            **auth_header(self.unenrolled_student),
-        )
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-
-    # ---- faculty submits → 403 ----
-
-    def test_submit_as_faculty_returns_403(self):
-        cache.set(self.CACHE_KEY, self.VALID_CODE, CACHE_TTL)
-        response = self.client.post(
-            self.list_url,
-            {"code": self.VALID_CODE},
-            format="json",
-            **auth_header(self.faculty),
-        )
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-
-    # ---- unauthenticated → 401 ----
-
-    def test_submit_unauthenticated_returns_401(self):
-        cache.set(self.CACHE_KEY, self.VALID_CODE, CACHE_TTL)
-        response = self.client.post(
-            self.list_url,
-            {"code": self.VALID_CODE},
-            format="json",
-        )
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+        cases = [
+            ("unenrolled_student", self.unenrolled_student, status.HTTP_403_FORBIDDEN),
+            ("faculty", self.faculty, status.HTTP_403_FORBIDDEN),
+            ("unauthenticated", None, status.HTTP_401_UNAUTHORIZED),
+        ]
+        for role, user, expected_status in cases:
+            with self.subTest(role=role):
+                headers = auth_header(user) if user else {}
+                response = self.client.post(
+                    self.list_url,
+                    {"code": self.VALID_CODE},
+                    format="json",
+                    **headers,
+                )
+                self.assertEqual(response.status_code, expected_status)
 
 
 # ---------------------------------------------------------------------------
@@ -329,30 +311,19 @@ class AttendanceMeTests(APITestCase):
         records = get_list_data(response)
         self.assertEqual(len(records), 1)
 
-    def test_me_does_not_include_other_students_records(self):
-        # other_student also has a record, but me/ must not return it
-        response = self.client.get(self.me_url, **auth_header(self.student))
-        records = get_list_data(response)
-        # Only the current student's single record should be present
-        self.assertEqual(len(records), 1)
+    # ---- restricted access ----
 
-    # ---- not-enrolled student → 403 ----
-
-    def test_me_unenrolled_student_returns_403(self):
-        response = self.client.get(self.me_url, **auth_header(self.unenrolled_student))
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-
-    # ---- faculty → 403 ----
-
-    def test_me_as_faculty_returns_403(self):
-        response = self.client.get(self.me_url, **auth_header(self.faculty))
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-
-    # ---- unauthenticated → 401 ----
-
-    def test_me_unauthenticated_returns_401(self):
-        response = self.client.get(self.me_url)
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+    def test_me_restricted_access(self):
+        cases = [
+            ("unenrolled_student", self.unenrolled_student, status.HTTP_403_FORBIDDEN),
+            ("faculty", self.faculty, status.HTTP_403_FORBIDDEN),
+            ("unauthenticated", None, status.HTTP_401_UNAUTHORIZED),
+        ]
+        for role, user, expected_status in cases:
+            with self.subTest(role=role):
+                headers = auth_header(user) if user else {}
+                response = self.client.get(self.me_url, **headers)
+                self.assertEqual(response.status_code, expected_status)
 
 
 # ---------------------------------------------------------------------------
@@ -385,14 +356,10 @@ class AttendanceCodeTests(APITestCase):
 
     # ---- lecturer, no code in cache → 200, new code generated and cached ----
 
-    def test_code_no_cache_returns_200(self):
+    def test_code_no_cache_returns_200_with_code_and_expires_in(self):
         response = self.client.get(self.code_url, **auth_header(self.lecturer))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
-
-    def test_code_no_cache_response_has_code_and_expires_in(self):
-        response = self.client.get(self.code_url, **auth_header(self.lecturer))
         self.assertIn("code", response.data)
-        self.assertIn("expires_in", response.data)
         self.assertEqual(response.data["expires_in"], CACHE_TTL)
 
     def test_code_no_cache_saves_code_in_cache(self):
@@ -407,35 +374,26 @@ class AttendanceCodeTests(APITestCase):
 
     # ---- lecturer, code exists in cache → 200, returns same code, extends TTL ----
 
-    def test_code_existing_cache_returns_same_code(self):
+    def test_code_existing_cache_returns_same_code_and_expires_in(self):
         existing_code = "zzz999"
         cache.set(self.CACHE_KEY, existing_code, CACHE_TTL)
         response = self.client.get(self.code_url, **auth_header(self.lecturer))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["code"], existing_code)
-
-    def test_code_existing_cache_response_has_expires_in(self):
-        cache.set(self.CACHE_KEY, "zzz999", CACHE_TTL)
-        response = self.client.get(self.code_url, **auth_header(self.lecturer))
         self.assertEqual(response.data["expires_in"], CACHE_TTL)
 
-    # ---- assistant (not lecturer) → 403 ----
+    # ---- restricted access ----
 
-    # def test_code_as_assistant_returns_403(self):
-    #     response = self.client.get(self.code_url, **auth_header(self.assistant))
-    #     self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-
-    # ---- student → 403 ----
-
-    def test_code_as_student_returns_403(self):
-        response = self.client.get(self.code_url, **auth_header(self.student))
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-
-    # ---- unauthenticated → 401 ----
-
-    def test_code_unauthenticated_returns_401(self):
-        response = self.client.get(self.code_url)
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+    def test_code_restricted_access(self):
+        cases = [
+            ("student", self.student, status.HTTP_403_FORBIDDEN),
+            ("unauthenticated", None, status.HTTP_401_UNAUTHORIZED),
+        ]
+        for role, user, expected_status in cases:
+            with self.subTest(role=role):
+                headers = auth_header(user) if user else {}
+                response = self.client.get(self.code_url, **headers)
+                self.assertEqual(response.status_code, expected_status)
 
 
 # ---------------------------------------------------------------------------
@@ -499,26 +457,23 @@ class AttendanceManualPatchTests(APITestCase):
         self.record.refresh_from_db()
         self.assertTrue(self.record.is_present)
 
-    # ---- student tries → 403 ----
+    # ---- restricted access ----
 
-    def test_patch_as_student_returns_403(self):
-        response = self.client.patch(
-            self.detail_url,
-            {"is_present": False},
-            format="json",
-            **auth_header(self.student),
-        )
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-
-    # ---- unauthenticated → 401 ----
-
-    def test_patch_unauthenticated_returns_401(self):
-        response = self.client.patch(
-            self.detail_url,
-            {"is_present": False},
-            format="json",
-        )
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+    def test_patch_restricted_access(self):
+        cases = [
+            ("student", self.student, status.HTTP_403_FORBIDDEN),
+            ("unauthenticated", None, status.HTTP_401_UNAUTHORIZED),
+        ]
+        for role, user, expected_status in cases:
+            with self.subTest(role=role):
+                headers = auth_header(user) if user else {}
+                response = self.client.patch(
+                    self.detail_url,
+                    {"is_present": False},
+                    format="json",
+                    **headers,
+                )
+                self.assertEqual(response.status_code, expected_status)
 
     # ---- nonexistent record → 404 ----
 

@@ -151,17 +151,11 @@ class QuizTestBase(APITestCase):
 class QuizListTests(QuizTestBase):
     """GET /api/v1/<course_code>/quiz/"""
 
-    def test_list_as_faculty_returns_200(self):
-        r = self.client.get(self.list_url, **auth_header(self.faculty_user))
-        self.assertEqual(r.status_code, status.HTTP_200_OK)
-
-    def test_list_as_student_returns_200(self):
-        r = self.client.get(self.list_url, **auth_header(self.student_user))
-        self.assertEqual(r.status_code, status.HTTP_200_OK)
-
-    def test_list_as_admin_returns_200(self):
-        r = self.client.get(self.list_url, **auth_header(self.admin_user))
-        self.assertEqual(r.status_code, status.HTTP_200_OK)
+    def test_list_returns_200_for_authorised_roles(self):
+        for user in [self.faculty_user, self.student_user, self.admin_user]:
+            with self.subTest(user=user.role):
+                r = self.client.get(self.list_url, **auth_header(user))
+                self.assertEqual(r.status_code, status.HTTP_200_OK)
 
     def test_list_unauthenticated_returns_401(self):
         r = self.client.get(self.list_url)
@@ -407,18 +401,12 @@ class QuizSubmitTests(QuizTestBase):
             **auth_header(self.student_user)
         )
 
-    def test_submit_as_student_returns_200(self):
+    def test_submit_all_correct_answers_returns_200_with_score(self):
         r = self.client.post(
             self.submit_url, self.valid_answers, format="json",
             **auth_header(self.student_user)
         )
         self.assertEqual(r.status_code, status.HTTP_200_OK)
-
-    def test_submit_returns_score(self):
-        r = self.client.post(
-            self.submit_url, self.valid_answers, format="json",
-            **auth_header(self.student_user)
-        )
         self.assertIn("score", r.data)
 
     def test_submit_calculates_score_correctly(self):
@@ -571,13 +559,11 @@ class QuizSubmissionsTests(QuizTestBase):
             score=4,
         )
 
-    def test_faculty_can_list_submissions_returns_200(self):
-        r = self.client.get(self.submissions_url, **auth_header(self.faculty_user))
-        self.assertEqual(r.status_code, status.HTTP_200_OK)
-
-    def test_admin_can_list_submissions_returns_200(self):
-        r = self.client.get(self.submissions_url, **auth_header(self.admin_user))
-        self.assertEqual(r.status_code, status.HTTP_200_OK)
+    def test_list_submissions_returns_200_for_authorised_roles(self):
+        for user in [self.faculty_user, self.admin_user]:
+            with self.subTest(user=user.role):
+                r = self.client.get(self.submissions_url, **auth_header(user))
+                self.assertEqual(r.status_code, status.HTTP_200_OK)
 
     def test_student_cannot_list_submissions_returns_403(self):
         r = self.client.get(self.submissions_url, **auth_header(self.student_user))

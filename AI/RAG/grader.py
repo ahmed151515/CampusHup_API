@@ -19,6 +19,9 @@ from langchain_core.prompts import ChatPromptTemplate
 from AI.RAG.searcher import search_course_material  # Importing your IndexFlatL2 search module
 from dotenv import load_dotenv
 
+class GraderError(Exception):
+    """Raised when the AI grading pipeline fails for a known, recoverable reason."""
+
 load_dotenv()
 
 # 1. UPDATED SCHEMA: Adjusted fields to explicitly hold source document strings
@@ -42,7 +45,7 @@ def grader(question: str, student_answer: str, course_id: int, max_grade: float 
     search_results = search_course_material(question, course_id=course_id, k=3)
     
     if not search_results:
-        return {"status": "error", "message": "Could not find relevant course material to evaluate this question."}
+        raise GraderError("Could not find relevant course material to evaluate this question.")
     
     # 3. UPDATED CONTEXT EXTRACTOR: Pulling both the file source name AND the page number
     context_blocks = []
@@ -101,7 +104,7 @@ def grader(question: str, student_answer: str, course_id: int, max_grade: float 
         evaluation_result = structured_llm.invoke(final_prompt)
         return {"status": "success", "data": evaluation_result}
     except Exception as e:
-        return {"status": "error", "message": f"Gemini evaluation failed: {str(e)}"}
+        raise GraderError(f"Gemini evaluation failed: {str(e)}")
 
 # --- Local Verification Test ---
 if __name__ == "__main__":

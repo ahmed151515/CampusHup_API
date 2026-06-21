@@ -197,3 +197,6 @@ CACHES = {
         "BACKEND": "django.core.cache.backends.locmem.LocMemCache",
     }
 }
+
+ENABLE_ASYNC_INDEXING = True
+ENABLE_ASYNC_GRADING = True

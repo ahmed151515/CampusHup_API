@@ -8,11 +8,11 @@ from rest_framework_simplejwt.views import (
 
 app_name = "v1"
 urlpatterns = [
-    path("accounts/", include("accounts.urls")),
-    path("courses/", include("courses.urls")),
+    path("accounts/", include("accounts.urls.urls_v1")),
+    path("courses/", include("courses.urls.urls_v1")),
     path("<str:course_code>/attendance/", include("attendances.urls")),
     path("<str:course_code>/contents/", include("contents.urls")),
-    path("<str:course_code>/quiz/", include("quiz.urls")),
+    path("<str:course_code>/quiz/", include("quiz.urls.urls_v1")),
     path("<str:course_code>/assignments/", include("assignments.urls")),
     path("chat/", include("communication.urls")),
     path("chatbot/", include("chatbot.urls")),

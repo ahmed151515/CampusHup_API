@@ -86,7 +86,7 @@ class TestV2CourseDetailEndpoint(TestCase):
         """plan_test: test_v2_enrollment_requires_prerequisites — 400 when unmet."""
         student = make_student("202710001")
         response = self.client.post(
-            "/api/v2/enrollments/",
+            "/api/v2/courses/enrollments/",
             {"course": self.ai.course_code, "student": student.student_profile.pk},
             format="json",
             **auth_header(self.admin),
@@ -101,7 +101,7 @@ class TestV2CourseDetailEndpoint(TestCase):
             grade=80, status="completed",
         )
         response = self.client.post(
-            "/api/v2/enrollments/",
+            "/api/v2/courses/enrollments/",
             {"course": self.ai.course_code, "student": student.student_profile.pk},
             format="json",
             **auth_header(self.admin),

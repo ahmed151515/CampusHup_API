@@ -37,7 +37,7 @@ class TestDepartmentCoursesEndpoint(TestCase):
     def test_list_department_courses(self):
         """Returns department courses only."""
         response = self.client.get(
-            f"/api/v2/departments/{self.dept_cs.code}/courses/",
+            f"/api/v2/accounts/departments/{self.dept_cs.code}/courses/",
             **auth_header(self.admin)
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -49,7 +49,7 @@ class TestDepartmentCoursesEndpoint(TestCase):
     def test_list_department_courses_returns_prerequisites_correctly(self):
         """Returns prerequisites correctly in flat list."""
         response = self.client.get(
-            f"/api/v2/departments/{self.dept_cs.code}/courses/",
+            f"/api/v2/accounts/departments/{self.dept_cs.code}/courses/",
             **auth_header(self.admin)
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -59,14 +59,14 @@ class TestDepartmentCoursesEndpoint(TestCase):
 
     def test_list_department_courses_nonexistent_returns_404(self):
         response = self.client.get(
-            "/api/v2/departments/NONEXIST/courses/",
+            "/api/v2/accounts/departments/NONEXIST/courses/",
             **auth_header(self.admin)
         )
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
     def test_list_department_courses_case_insensitive_url(self):
         response = self.client.get(
-            f"/api/v2/departments/{self.dept_cs.code.lower()}/courses/",
+            f"/api/v2/accounts/departments/{self.dept_cs.code.lower()}/courses/",
             **auth_header(self.admin)
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)

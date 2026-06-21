@@ -125,7 +125,7 @@ class TestV2CaseNormalization(TestCase):
 
         # Enroll in AI101 using uppercase code
         response = self.client.post(
-            "/api/v2/enrollments/",
+            "/api/v2/courses/enrollments/",
             {"course": "AI101", "student": student.student_profile.pk},
             format="json",
             **auth_header(self.admin),

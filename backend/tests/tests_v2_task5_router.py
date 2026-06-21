@@ -33,31 +33,13 @@ class TestV2RouterExists(TestCase):
         self.admin = make_admin()
         self.client = APIClient()
 
-    def test_v2_root_returns_200_unauthenticated(self):
-        """GET /api/v2/ must return 200 (DRF browsable API root is public by default)."""
-        response = self.client.get("/api/v2/")
-        self.assertEqual(
-            response.status_code, 200,
-            f"Expected 200 from /api/v2/, got {response.status_code}. "
-            "Is config/routers/v2.py created and mounted in urls.py?"
+    def test_v2_accounts_endpoint_is_reachable(self):
+        """v2 router is mounted — a real v2 endpoint responds."""
+        response = self.client.get(
+            "/api/v2/accounts/students/",
+            **auth_header(self.admin),
         )
-
-    def test_v2_root_returns_json_response(self):
-        """The /api/v2/ root must respond with JSON (DRF API root format)."""
-        response = self.client.get("/api/v2/", HTTP_ACCEPT="application/json")
         self.assertEqual(response.status_code, 200)
-        # DRF DefaultRouter root is always a dict
-        self.assertIsInstance(response.data, dict)
-
-    def test_v2_root_is_separate_from_v1(self):
-        """The v2 root URL must differ from the v1 root URL.
-        v1 uses manual urlpatterns (no root view → 404); v2 uses DefaultRouter → 200.
-        """
-        r2 = self.client.get("/api/v2/", HTTP_ACCEPT="application/json")
-        self.assertEqual(r2.status_code, 200)
-        # Confirm v2 is distinct — /api/v1/accounts/ is served but /api/v1/ is not
-        r1_accounts = self.client.get("/api/v1/accounts/students/", **auth_header(self.admin))
-        self.assertEqual(r1_accounts.status_code, 200)
 
 
 # ---------------------------------------------------------------------------
@@ -123,23 +105,17 @@ class TestV2DoesNotShadowV1(TestCase):
     """Ensure v2 routes do not override or intercept v1 routes."""
 
     def setUp(self):
+        self.admin = make_admin()
         self.client = APIClient()
 
-    def test_v1_and_v2_return_different_url_sets(self):
-        """v1 uses manual urlpatterns (no root view); v2 uses DefaultRouter (has root).
-        At Task 5 the v2 router is empty — its root returns an empty dict.
-        Tasks 6 and 11 subsequently added students, enrollments, and courses.
-        Crucially, v2 must NOT serve any v1-only endpoint (e.g. accounts).
-        """
-        r2 = self.client.get("/api/v2/", HTTP_ACCEPT="application/json")
-        self.assertEqual(r2.status_code, 200)
-        self.assertIsInstance(r2.data, dict)
-        # v2 serves these endpoints (registered by Tasks 6 and 11)
-        self.assertIn("students", r2.data)
-        self.assertIn("courses", r2.data)
-        self.assertIn("enrollments", r2.data)
-        # v1-only root must NOT bleed into v2
-        self.assertNotIn("accounts", r2.data)
+    def test_v2_does_not_serve_v1_only_endpoints(self):
+        """v2 must not intercept v1-only routes (faculty endpoint is v1-only)."""
+        # v1 faculty is accessible at v1
+        r1 = self.client.get("/api/v1/accounts/faculty/", **auth_header(self.admin))
+        self.assertEqual(r1.status_code, 200)
+        # v2 does NOT have a faculty endpoint — it must 404
+        r2 = self.client.get("/api/v2/accounts/faculty/", **auth_header(self.admin))
+        self.assertEqual(r2.status_code, 404)
 
     def test_404_at_nonexistent_v2_endpoint(self):
         """/api/v2/nonexistent/ must 404, not fall through to v1."""

@@ -20,3 +20,6 @@ CHANNEL_LAYERS = {
         "BACKEND": "channels.layers.InMemoryChannelLayer",
     }
 }
+
+ENABLE_ASYNC_INDEXING = False
+ENABLE_ASYNC_GRADING = False

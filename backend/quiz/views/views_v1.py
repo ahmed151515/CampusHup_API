@@ -6,9 +6,9 @@ from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from drf_spectacular.utils import extend_schema, extend_schema_view
 
-from .models import Quiz, QuizSubmission
-from .permissions import IsFacultyOrAdmin, IsFacultyOfCourse, IsEnroll, DenyAll
-from .serializers import (
+from quiz.models import Quiz, QuizSubmission
+from quiz.permissions import IsFacultyOrAdmin, IsFacultyOfCourse, IsEnroll, DenyAll
+from quiz.serializers import (
     QuizListSerializer,
     QuizDetailSerializer,
     QuizFacultyDetailSerializer,

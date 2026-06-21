@@ -92,3 +92,6 @@ plan_test.md
 .opencode/*
 # Added by code-review-graph
 .code-review-graph/
+
+# Scratch files
+scratch_*.py

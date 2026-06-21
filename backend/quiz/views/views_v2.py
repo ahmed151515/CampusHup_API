@@ -23,12 +23,24 @@ from quiz.serializers.v2 import (
 
 
 @extend_schema_view(
-    list=extend_schema(tags=["quiz-v2"], summary="List quizzes for a course (v2)"),
-    create=extend_schema(tags=["quiz-v2"], summary="Create a quiz with nested questions (v2)"),
-    retrieve=extend_schema(tags=["quiz-v2"], summary="Retrieve a quiz with its questions (starts timer for students) (v2)"),
-    update=extend_schema(tags=["quiz-v2"], summary="Replace a quiz (blocked if submissions exist) (v2)"),
-    partial_update=extend_schema(tags=["quiz-v2"], summary="Partially update a quiz (blocked if submissions exist) (v2)"),
-    destroy=extend_schema(tags=["quiz-v2"], summary="Delete a quiz (blocked if submissions exist) (v2)"),
+    list=extend_schema(tags=["Quiz V2"], summary="List quizzes for a course (v2)"),
+    create=extend_schema(
+        tags=["Quiz V2"], summary="Create a quiz with nested questions (v2)"
+    ),
+    retrieve=extend_schema(
+        tags=["Quiz V2"],
+        summary="Retrieve a quiz with its questions (starts timer for students) (v2)",
+    ),
+    update=extend_schema(
+        tags=["Quiz V2"], summary="Replace a quiz (blocked if submissions exist) (v2)"
+    ),
+    partial_update=extend_schema(
+        tags=["Quiz V2"],
+        summary="Partially update a quiz (blocked if submissions exist) (v2)",
+    ),
+    destroy=extend_schema(
+        tags=["quiz-v2"], summary="Delete a quiz (blocked if submissions exist) (v2)"
+    ),
 )
 class QuizViewSetV2(QuizViewSet):
     """
@@ -142,7 +154,9 @@ class QuizViewSetV2(QuizViewSet):
         feedback = serializer.validated_data.get("feedback", "")
 
         try:
-            answer = SubmissionAnswer.objects.select_related("submission", "question").get(
+            answer = SubmissionAnswer.objects.select_related(
+                "submission", "question"
+            ).get(
                 submission_id=submission_id,
                 submission__quiz=quiz,
                 question_id=question_id,
@@ -151,20 +165,22 @@ class QuizViewSetV2(QuizViewSet):
             raise NotFound("Answer not found for the given submission and question.")
 
         if answer.question.question_type != "essay":
-            raise ValidationError({"detail": "Only essay questions can be manually graded."})
+            raise ValidationError(
+                {"detail": "Only essay questions can be manually graded."}
+            )
 
         # Update answer
         answer.score = score
         answer.feedback = feedback
         answer.graded_by = request.user.faculty_profile
         answer.graded_at = timezone.now()
-        
+
         # Validation checks
         try:
             answer.clean()
         except DjangoValidationError as exc:
             raise ValidationError({"detail": exc.message})
-            
+
         answer.save(update_fields=["score", "feedback", "graded_by", "graded_at"])
 
         # Re-calculate the submission's total score since a new grade was applied

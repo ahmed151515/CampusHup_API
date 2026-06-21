@@ -18,7 +18,13 @@ from django.test import TestCase
 from rest_framework import status
 from rest_framework.test import APIClient
 
-from accounts.tests import auth_header, make_admin, make_department, make_faculty, make_student
+from accounts.tests import (
+    auth_header,
+    make_admin,
+    make_department,
+    make_faculty,
+    make_student,
+)
 from courses.models import Course, Enrollment
 
 
@@ -40,7 +46,7 @@ def make_course(admin, dept, code: str, credit_hours: int = 3) -> Course:
 
 
 def v2_enroll_url():
-    return "/api/v2/enrollments/"
+    return "/api/v2/courses/enrollments/"
 
 
 def v1_enroll_course_url(course_code: str) -> str:
@@ -76,8 +82,10 @@ class TestV2EnrollmentWithoutPrerequisites(TestCase):
 
     def test_enrollment_blocked_when_prerequisite_only_active(self):
         Enrollment.objects.create(
-            course=self.algo, student=self.student.student_profile,
-            grade=None, status="active",
+            course=self.algo,
+            student=self.student.student_profile,
+            grade=None,
+            status="active",
         )
         response = self.client.post(
             v2_enroll_url(),
@@ -89,8 +97,10 @@ class TestV2EnrollmentWithoutPrerequisites(TestCase):
 
     def test_enrollment_blocked_when_prerequisite_dropped(self):
         Enrollment.objects.create(
-            course=self.algo, student=self.student.student_profile,
-            grade=None, status="dropped",
+            course=self.algo,
+            student=self.student.student_profile,
+            grade=None,
+            status="dropped",
         )
         response = self.client.post(
             v2_enroll_url(),
@@ -170,8 +180,10 @@ class TestV2EnrollmentWithCompletedPrerequisites(TestCase):
         self.ai = make_course(self.admin, self.dept, "AI203")
         self.ai.prerequisites.add(self.algo)
         Enrollment.objects.create(
-            course=self.algo, student=self.student.student_profile,
-            grade=85, status="completed",
+            course=self.algo,
+            student=self.student.student_profile,
+            grade=85,
+            status="completed",
         )
 
     def test_enrollment_allowed_when_prerequisites_completed(self):
@@ -188,8 +200,10 @@ class TestV2EnrollmentWithCompletedPrerequisites(TestCase):
         math = make_course(self.admin, self.dept, "MATH103")
         self.ai.prerequisites.add(math)
         Enrollment.objects.create(
-            course=math, student=self.student.student_profile,
-            grade=90, status="completed",
+            course=math,
+            student=self.student.student_profile,
+            grade=90,
+            status="completed",
         )
         response = self.client.post(
             v2_enroll_url(),
@@ -203,7 +217,10 @@ class TestV2EnrollmentWithCompletedPrerequisites(TestCase):
         free_course = make_course(self.admin, self.dept, "FREE103")
         response = self.client.post(
             v2_enroll_url(),
-            {"course": free_course.course_code, "student": self.student.student_profile.pk},
+            {
+                "course": free_course.course_code,
+                "student": self.student.student_profile.pk,
+            },
             format="json",
             **auth_header(self.admin),
         )
@@ -216,7 +233,7 @@ class TestV2EnrollmentWithCompletedPrerequisites(TestCase):
 
 
 class TestStudentSelfEnrollment(TestCase):
-    """Students POST /api/v2/enrollments/ with just {"course": "..."}.
+    """Students POST /api/v2/courses/enrollments/ with just {"course": "..."}.
     The student field is auto-filled from request.user.
     """
 
@@ -250,8 +267,10 @@ class TestStudentSelfEnrollment(TestCase):
 
     def test_student_self_enroll_with_completed_prereq_returns_201(self):
         Enrollment.objects.create(
-            course=self.algo, student=self.student.student_profile,
-            grade=80, status="completed",
+            course=self.algo,
+            student=self.student.student_profile,
+            grade=80,
+            status="completed",
         )
         response = self.client.post(
             v2_enroll_url(),
@@ -273,11 +292,15 @@ class TestStudentSelfEnrollment(TestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertTrue(
-            Enrollment.objects.filter(student=self.student.student_profile, course=free).exists(),
+            Enrollment.objects.filter(
+                student=self.student.student_profile, course=free
+            ).exists(),
             "Enrollment must be for the calling student, not the supplied PK",
         )
         self.assertFalse(
-            Enrollment.objects.filter(student=other.student_profile, course=free).exists(),
+            Enrollment.objects.filter(
+                student=other.student_profile, course=free
+            ).exists(),
         )
 
     def test_faculty_cannot_enroll_returns_403(self):
@@ -299,16 +322,20 @@ class TestStudentSelfEnrollment(TestCase):
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     def test_student_sees_only_own_enrollments_in_list(self):
-        """GET /api/v2/enrollments/ as student returns only their own."""
+        """GET /api/v2/courses/enrollments/ as student returns only their own."""
         other = make_student("202708012")
         free = make_course(self.admin, self.dept, "FREE203")
         Enrollment.objects.create(
-            course=self.algo, student=self.student.student_profile,
-            grade=None, status="active",
+            course=self.algo,
+            student=self.student.student_profile,
+            grade=None,
+            status="active",
         )
         Enrollment.objects.create(
-            course=free, student=other.student_profile,
-            grade=None, status="active",
+            course=free,
+            student=other.student_profile,
+            grade=None,
+            status="active",
         )
         response = self.client.get(v2_enroll_url(), **auth_header(self.student))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
@@ -322,11 +349,13 @@ class TestStudentSelfEnrollment(TestCase):
 
     def test_student_cannot_patch_own_enrollment(self):
         enrollment = Enrollment.objects.create(
-            course=self.algo, student=self.student.student_profile,
-            grade=None, status="active",
+            course=self.algo,
+            student=self.student.student_profile,
+            grade=None,
+            status="active",
         )
         response = self.client.patch(
-            f"/api/v2/enrollments/{enrollment.pk}/",
+            f"/api/v2/courses/enrollments/{enrollment.pk}/",
             {"status": "completed", "grade": 95},
             format="json",
             **auth_header(self.student),
@@ -335,11 +364,13 @@ class TestStudentSelfEnrollment(TestCase):
 
     def test_student_cannot_delete_own_enrollment(self):
         enrollment = Enrollment.objects.create(
-            course=self.algo, student=self.student.student_profile,
-            grade=None, status="active",
+            course=self.algo,
+            student=self.student.student_profile,
+            grade=None,
+            status="active",
         )
         response = self.client.delete(
-            f"/api/v2/enrollments/{enrollment.pk}/",
+            f"/api/v2/courses/enrollments/{enrollment.pk}/",
             **auth_header(self.student),
         )
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)

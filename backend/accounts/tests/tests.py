@@ -167,17 +167,17 @@ class StudentListCreateTests(APITestCase):
         college_ids = [s["college_id"] for s in get_list_data(response)]
         self.assertNotIn(self.student.college_id, college_ids)
 
-    def test_list_students_unauthenticated_returns_401(self):
-        response = self.client.get(self.list_url)
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
-
-    def test_list_students_as_student_returns_403(self):
-        response = self.client.get(self.list_url, **auth_header(self.student))
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-
-    def test_list_students_as_faculty_returns_403(self):
-        response = self.client.get(self.list_url, **auth_header(self.faculty))
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+    def test_list_students_restricted_access(self):
+        cases = [
+            ("student", self.student, status.HTTP_403_FORBIDDEN),
+            ("faculty", self.faculty, status.HTTP_403_FORBIDDEN),
+            ("unauthenticated", None, status.HTTP_401_UNAUTHORIZED),
+        ]
+        for role, user, expected_status in cases:
+            with self.subTest(role=role):
+                headers = auth_header(user) if user else {}
+                response = self.client.get(self.list_url, **headers)
+                self.assertEqual(response.status_code, expected_status)
 
     # ---- create ----
 
@@ -224,18 +224,21 @@ class StudentListCreateTests(APITestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
-    def test_create_student_unauthenticated_returns_401(self):
-        response = self.client.post(self.list_url, self.VALID_PAYLOAD, format="json")
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
-
-    def test_create_student_as_non_admin_returns_403(self):
-        response = self.client.post(
-            self.list_url,
-            self.VALID_PAYLOAD,
-            format="json",
-            **auth_header(self.student),
-        )
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+    def test_create_student_restricted_access(self):
+        cases = [
+            ("student", self.student, status.HTTP_403_FORBIDDEN),
+            ("unauthenticated", None, status.HTTP_401_UNAUTHORIZED),
+        ]
+        for role, user, expected_status in cases:
+            with self.subTest(role=role):
+                headers = auth_header(user) if user else {}
+                response = self.client.post(
+                    self.list_url,
+                    self.VALID_PAYLOAD,
+                    format="json",
+                    **headers,
+                )
+                self.assertEqual(response.status_code, expected_status)
 
 
 class StudentDetailTests(APITestCase):
@@ -350,15 +353,16 @@ class StudentDetailTests(APITestCase):
         self.student.student_profile.refresh_from_db()
         self.assertEqual(self.student.student_profile.join_date_year, 2026)
 
-    def test_partial_update_student_unauthenticated_returns_401(self):
-        response = self.client.patch(self.detail_url, {}, format="json")
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
-
-    def test_partial_update_student_as_non_admin_returns_403(self):
-        response = self.client.patch(
-            self.detail_url, {}, format="json", **auth_header(self.faculty)
-        )
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+    def test_partial_update_student_restricted_access(self):
+        cases = [
+            ("faculty", self.faculty, status.HTTP_403_FORBIDDEN),
+            ("unauthenticated", None, status.HTTP_401_UNAUTHORIZED),
+        ]
+        for role, user, expected_status in cases:
+            with self.subTest(role=role):
+                headers = auth_header(user) if user else {}
+                response = self.client.patch(self.detail_url, {}, format="json", **headers)
+                self.assertEqual(response.status_code, expected_status)
 
     # ---- soft-delete (DELETE) ----
 
@@ -383,13 +387,16 @@ class StudentDetailTests(APITestCase):
         college_ids = [s["college_id"] for s in get_list_data(response)]
         self.assertNotIn(self.student.college_id, college_ids)
 
-    def test_delete_student_unauthenticated_returns_401(self):
-        response = self.client.delete(self.detail_url)
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
-
-    def test_delete_student_as_non_admin_returns_403(self):
-        response = self.client.delete(self.detail_url, **auth_header(self.student))
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+    def test_delete_student_restricted_access(self):
+        cases = [
+            ("student", self.student, status.HTTP_403_FORBIDDEN),
+            ("unauthenticated", None, status.HTTP_401_UNAUTHORIZED),
+        ]
+        for role, user, expected_status in cases:
+            with self.subTest(role=role):
+                headers = auth_header(user) if user else {}
+                response = self.client.delete(self.detail_url, **headers)
+                self.assertEqual(response.status_code, expected_status)
 
     def test_delete_nonexistent_student_returns_404(self):
         url = reverse("v1:student-detail", kwargs={"college_id": "NOTEXIST"})
@@ -444,17 +451,17 @@ class FacultyListCreateTests(APITestCase):
         college_ids = [f["college_id"] for f in get_list_data(response)]
         self.assertNotIn(self.faculty.college_id, college_ids)
 
-    def test_list_faculty_unauthenticated_returns_401(self):
-        response = self.client.get(self.list_url)
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
-
-    def test_list_faculty_as_student_returns_403(self):
-        response = self.client.get(self.list_url, **auth_header(self.student))
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
-
-    def test_list_faculty_as_faculty_returns_403(self):
-        response = self.client.get(self.list_url, **auth_header(self.faculty))
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+    def test_list_faculty_restricted_access(self):
+        cases = [
+            ("faculty", self.faculty, status.HTTP_403_FORBIDDEN),
+            ("student", self.student, status.HTTP_403_FORBIDDEN),
+            ("unauthenticated", None, status.HTTP_401_UNAUTHORIZED),
+        ]
+        for role, user, expected_status in cases:
+            with self.subTest(role=role):
+                headers = auth_header(user) if user else {}
+                response = self.client.get(self.list_url, **headers)
+                self.assertEqual(response.status_code, expected_status)
 
     # ---- create ----
 
@@ -501,18 +508,21 @@ class FacultyListCreateTests(APITestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
-    def test_create_faculty_unauthenticated_returns_401(self):
-        response = self.client.post(self.list_url, self.VALID_PAYLOAD, format="json")
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
-
-    def test_create_faculty_as_non_admin_returns_403(self):
-        response = self.client.post(
-            self.list_url,
-            self.VALID_PAYLOAD,
-            format="json",
-            **auth_header(self.student),
-        )
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+    def test_create_faculty_restricted_access(self):
+        cases = [
+            ("faculty", self.faculty, status.HTTP_403_FORBIDDEN),
+            ("unauthenticated", None, status.HTTP_401_UNAUTHORIZED),
+        ]
+        for role, user, expected_status in cases:
+            with self.subTest(role=role):
+                headers = auth_header(user) if user else {}
+                response = self.client.post(
+                    self.list_url,
+                    self.VALID_PAYLOAD,
+                    format="json",
+                    **headers,
+                )
+                self.assertEqual(response.status_code, expected_status)
 
 
 class FacultyDetailTests(APITestCase):
@@ -621,15 +631,16 @@ class FacultyDetailTests(APITestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
-    def test_partial_update_faculty_unauthenticated_returns_401(self):
-        response = self.client.patch(self.detail_url, {}, format="json")
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
-
-    def test_partial_update_faculty_as_non_admin_returns_403(self):
-        response = self.client.patch(
-            self.detail_url, {}, format="json", **auth_header(self.student)
-        )
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+    def test_partial_update_faculty_restricted_access(self):
+        cases = [
+            ("student", self.student, status.HTTP_403_FORBIDDEN),
+            ("unauthenticated", None, status.HTTP_401_UNAUTHORIZED),
+        ]
+        for role, user, expected_status in cases:
+            with self.subTest(role=role):
+                headers = auth_header(user) if user else {}
+                response = self.client.patch(self.detail_url, {}, format="json", **headers)
+                self.assertEqual(response.status_code, expected_status)
 
     # ---- soft-delete (DELETE) ----
 
@@ -654,13 +665,16 @@ class FacultyDetailTests(APITestCase):
         college_ids = [f["college_id"] for f in get_list_data(response)]
         self.assertNotIn(self.faculty.college_id, college_ids)
 
-    def test_delete_faculty_unauthenticated_returns_401(self):
-        response = self.client.delete(self.detail_url)
-        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
-
-    def test_delete_faculty_as_non_admin_returns_403(self):
-        response = self.client.delete(self.detail_url, **auth_header(self.faculty))
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+    def test_delete_faculty_restricted_access(self):
+        cases = [
+            ("student", self.student, status.HTTP_403_FORBIDDEN),
+            ("unauthenticated", None, status.HTTP_401_UNAUTHORIZED),
+        ]
+        for role, user, expected_status in cases:
+            with self.subTest(role=role):
+                headers = auth_header(user) if user else {}
+                response = self.client.delete(self.detail_url, **headers)
+                self.assertEqual(response.status_code, expected_status)
 
     def test_delete_nonexistent_faculty_returns_404(self):
         url = reverse("v1:faculty-detail", kwargs={"college_id": "NOTEXIST"})
@@ -687,11 +701,18 @@ class MeEndpointTests(APITestCase):
         response = self.client.get(self.me_url)
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
-    # ---- student ----
+    # ---- returns 200 ----
 
-    def test_me_as_student_returns_200(self):
-        response = self.client.get(self.me_url, **auth_header(self.student))
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
+    def test_me_returns_200_for_all_roles(self):
+        cases = [
+            (self.student, "student"),
+            (self.faculty, "faculty"),
+            (self.admin, "admin"),
+        ]
+        for user, role in cases:
+            with self.subTest(role=role):
+                response = self.client.get(self.me_url, **auth_header(user))
+                self.assertEqual(response.status_code, status.HTTP_200_OK)
 
     def test_me_as_student_returns_correct_college_id(self):
         response = self.client.get(self.me_url, **auth_header(self.student))
@@ -707,10 +728,6 @@ class MeEndpointTests(APITestCase):
 
     # ---- faculty ----
 
-    def test_me_as_faculty_returns_200(self):
-        response = self.client.get(self.me_url, **auth_header(self.faculty))
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-
     def test_me_as_faculty_returns_correct_college_id(self):
         response = self.client.get(self.me_url, **auth_header(self.faculty))
         self.assertEqual(response.data["college_id"], self.faculty.college_id)
@@ -725,28 +742,15 @@ class MeEndpointTests(APITestCase):
 
     # ---- admin ----
 
-    def test_me_as_admin_returns_200(self):
-        response = self.client.get(self.me_url, **auth_header(self.admin))
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-
     def test_me_as_admin_returns_correct_college_id(self):
         response = self.client.get(self.me_url, **auth_header(self.admin))
         self.assertEqual(response.data["college_id"], self.admin.college_id)
 
     # ---- only GET is allowed ----
 
-    def test_me_post_not_allowed_returns_405(self):
-        response = self.client.post(
-            self.me_url, {}, format="json", **auth_header(self.student)
-        )
-        self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
-
-    def test_me_put_not_allowed_returns_405(self):
-        response = self.client.put(
-            self.me_url, {}, format="json", **auth_header(self.student)
-        )
-        self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
-
-    def test_me_delete_not_allowed_returns_405(self):
-        response = self.client.delete(self.me_url, **auth_header(self.student))
-        self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)
+    def test_me_write_methods_not_allowed(self):
+        for method in ["post", "put", "delete"]:
+            with self.subTest(method=method):
+                fn = getattr(self.client, method)
+                response = fn(self.me_url, {}, format="json", **auth_header(self.student)) if method != "delete" else fn(self.me_url, **auth_header(self.student))
+                self.assertEqual(response.status_code, status.HTTP_405_METHOD_NOT_ALLOWED)

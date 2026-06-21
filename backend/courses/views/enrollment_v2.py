@@ -72,7 +72,7 @@ class IsAdminOrStudent(BasePermission):
 class EnrollmentViewSetV2(viewsets.ModelViewSet):
     """v2 enrollment with prerequisite gate.
 
-    POST /api/v2/enrollments/
+    POST /api/v2/courses/enrollments/
       - Student payload:  {"course": "<code>"}
       - Admin payload:    {"student": <pk>, "course": "<code>"}
     """

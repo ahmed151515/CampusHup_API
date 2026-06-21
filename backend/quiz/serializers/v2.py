@@ -73,6 +73,11 @@ class QuizCreateUpdateSerializerV2(serializers.ModelSerializer):
             return quiz
 
     def update(self, instance, validated_data):
+        """
+        Replaces the quiz and its questions.
+        Note: If submissions exist, deleting old questions will raise a ProtectedError.
+        The caller (e.g., the ViewSet) is responsible for blocking updates if submissions exist.
+        """
         questions_data = validated_data.pop("questions", None)
         with transaction.atomic():
             for attr, value in validated_data.items():

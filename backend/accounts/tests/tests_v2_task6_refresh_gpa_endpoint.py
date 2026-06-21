@@ -39,7 +39,7 @@ def make_course(admin, dept, code: str, credit_hours: int = 3) -> Course:
 
 
 def refresh_gpa_url(college_id: str) -> str:
-    return f"/api/v2/students/{college_id}/refresh-gpa/"
+    return f"/api/v2/accounts/students/{college_id}/refresh-gpa/"
 
 
 # ---------------------------------------------------------------------------
@@ -245,6 +245,6 @@ class TestV1StudentEndpointsUnchangedAfterTask6(TestCase):
     def test_v2_student_list_also_works(self):
         """v2 inherits v1 list — it should also list students."""
         response = self.client.get(
-            "/api/v2/students/", **auth_header(self.admin)
+            "/api/v2/accounts/students/", **auth_header(self.admin)
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)

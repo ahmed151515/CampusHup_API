@@ -15,6 +15,9 @@ from AI.RAG.chunker import chunker
 from AI.RAG.embedder import embedder
 from AI.vector_store import insert_chunks
 
+class IndexingError(Exception):
+    """Raised when the AI indexing pipeline fails for a known, recoverable reason."""
+
 def build_course_index(document_path: str, course_id: int, material_id: int):
     """
     Unified pipeline function for the Campus Hub backend.
@@ -33,7 +36,7 @@ def build_course_index(document_path: str, course_id: int, material_id: int):
     if not os.path.exists(document_path):
         error_msg = f"Ingestion Error: The file '{document_path}' could not be located."
         print(f"❌ {error_msg}")
-        return {"status": "error", "message": error_msg}
+        raise IndexingError(error_msg)
         
     try:
         # 2. Execute Phase 1: Clean parsing & semantic character chunking
@@ -65,7 +68,7 @@ def build_course_index(document_path: str, course_id: int, material_id: int):
     except Exception as e:
         error_msg = f"Pipeline execution failed due to system error: {str(e)}"
         print(f"❌ {error_msg}")
-        return {"status": "error", "message": error_msg}
+        raise IndexingError(error_msg)
 
 # --- Local Verification Test ---
 if __name__ == "__main__":

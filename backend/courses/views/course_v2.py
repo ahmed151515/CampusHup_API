@@ -19,29 +19,38 @@ from rest_framework import status, serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
-from drf_spectacular.utils import extend_schema_view, extend_schema, OpenApiResponse, inline_serializer, OpenApiParameter
+from drf_spectacular.utils import (
+    extend_schema_view,
+    extend_schema,
+    OpenApiResponse,
+    inline_serializer,
+    OpenApiParameter,
+)
 from drf_spectacular.types import OpenApiTypes
 
 from accounts.permissions import IsAdmin
 from accounts.models import Department
 from courses.models import Course, Enrollment
-from courses.serializers_v2 import CourseSerializerV2, DepartmentCourseSerializerV2
+from courses.serializers_v2 import CourseSerializerV2
 from courses.views.course import CourseViewSet
 
 
-def get_eligible_courses(student_profile):
+def get_eligible_courses(student_profile, department_courses=None, enrollments=None):
     """Evaluate academic planning eligibility rules to find eligible courses."""
-    dept = student_profile.user.department
-    department_courses = Course.objects.filter(
-        department=dept,
-        is_active=True
-    ).prefetch_related("prerequisites").order_by("course_code")
+    if department_courses is None:
+        dept = student_profile.user.department
+        department_courses = (
+            Course.objects.filter(department=dept, is_active=True)
+            .prefetch_related("prerequisites")
+            .order_by("course_code")
+        )
 
-    # Get all enrollments for this student
-    enrollments = Enrollment.objects.filter(student=student_profile)
-    
+    if enrollments is None:
+        # Get all enrollments for this student
+        enrollments = Enrollment.objects.filter(student=student_profile).select_related("course")
+
     # Map course_code to enrollment
-    enrollment_map = {e.course_id: e for e in enrollments}
+    enrollment_map = {e.course.course_code: e for e in enrollments}
 
     eligible_courses = []
     for course in department_courses:
@@ -72,7 +81,7 @@ def get_eligible_courses(student_profile):
             if prereq_enrollment.grade is not None and prereq_enrollment.grade < 50:
                 prereqs_satisfied = False
                 break
-        
+
         if not prereqs_satisfied:
             continue
 
@@ -80,36 +89,37 @@ def get_eligible_courses(student_profile):
 
     return eligible_courses
 
+
 @extend_schema_view(
     list=extend_schema(
         tags=["Courses V2"],
         summary="List all courses (v2)",
-        description="Returns list of active courses including their prerequisites list."
+        description="Returns list of active courses including their prerequisites list.",
     ),
     create=extend_schema(
         tags=["Courses V2"],
         summary="Create a course (v2)",
-        description="Creates a course with lowercase, stripped course code. Requires administrator privileges."
+        description="Creates a course with lowercase, stripped course code. Requires administrator privileges.",
     ),
     retrieve=extend_schema(
         tags=["Courses V2"],
         summary="Retrieve a course (v2)",
-        description="Retrieve a single course by its course code (case-insensitive in v2). Includes its prerequisites."
+        description="Retrieve a single course by its course code (case-insensitive in v2). Includes its prerequisites.",
     ),
     update=extend_schema(
         tags=["Courses V2"],
         summary="Update a course (v2)",
-        description="Fully updates a course. Requires administrator privileges."
+        description="Fully updates a course. Requires administrator privileges.",
     ),
     partial_update=extend_schema(
         tags=["Courses V2"],
         summary="Update a course partially (v2)",
-        description="Partially updates one or more fields on a course. Requires administrator privileges."
+        description="Partially updates one or more fields on a course. Requires administrator privileges.",
     ),
     destroy=extend_schema(
         tags=["Courses V2"],
         summary="Delete a course (v2)",
-        description="Deletes a course. Requires administrator privileges."
+        description="Deletes a course. Requires administrator privileges.",
     ),
 )
 class CourseViewSetV2(CourseViewSet):
@@ -124,7 +134,9 @@ class CourseViewSetV2(CourseViewSet):
         """Override to support case-insensitive lookups on course_code (primary key)."""
         lookup_url_kwarg = self.lookup_url_kwarg or self.lookup_field
         if lookup_url_kwarg in self.kwargs:
-            self.kwargs[lookup_url_kwarg] = self.kwargs[lookup_url_kwarg].strip().lower()
+            self.kwargs[lookup_url_kwarg] = (
+                self.kwargs[lookup_url_kwarg].strip().lower()
+            )
         return super().get_object()
 
     # ------------------------------------------------------------------
@@ -137,12 +149,20 @@ class CourseViewSetV2(CourseViewSet):
         description="Allows an administrator to add a prerequisite course dependency to the target course.",
         request=inline_serializer(
             name="AddPrerequisiteRequest",
-            fields={"prerequisite": serializers.CharField(help_text="Course code of the prerequisite course")},
+            fields={
+                "prerequisite": serializers.CharField(
+                    help_text="Course code of the prerequisite course"
+                )
+            },
         ),
         responses={
             200: CourseSerializerV2,
-            400: OpenApiResponse(description="Invalid request payload or validation failure (e.g. self-prerequisite, duplicate)."),
-            403: OpenApiResponse(description="Permission denied. Requires administrator privileges."),
+            400: OpenApiResponse(
+                description="Invalid request payload or validation failure (e.g. self-prerequisite, duplicate)."
+            ),
+            403: OpenApiResponse(
+                description="Permission denied. Requires administrator privileges."
+            ),
             404: OpenApiResponse(description="Target course not found."),
         },
     )
@@ -198,12 +218,20 @@ class CourseViewSetV2(CourseViewSet):
         description="Allows an administrator to remove a prerequisite course dependency from the target course.",
         request=inline_serializer(
             name="RemovePrerequisiteRequest",
-            fields={"prerequisite": serializers.CharField(help_text="Course code of the prerequisite to remove")},
+            fields={
+                "prerequisite": serializers.CharField(
+                    help_text="Course code of the prerequisite to remove"
+                )
+            },
         ),
         responses={
             200: CourseSerializerV2,
-            400: OpenApiResponse(description="Invalid request payload or prerequisite not found on target course."),
-            403: OpenApiResponse(description="Permission denied. Requires administrator privileges."),
+            400: OpenApiResponse(
+                description="Invalid request payload or prerequisite not found on target course."
+            ),
+            403: OpenApiResponse(
+                description="Permission denied. Requires administrator privileges."
+            ),
             404: OpenApiResponse(description="Target course not found."),
         },
     )
@@ -234,7 +262,11 @@ class CourseViewSetV2(CourseViewSet):
             prereq = course.prerequisites.get(course_code=prereq_code)
         except Course.DoesNotExist:
             return Response(
-                {"prerequisite": [f"'{prereq_code}' is not a prerequisite of this course."]},
+                {
+                    "prerequisite": [
+                        f"'{prereq_code}' is not a prerequisite of this course."
+                    ]
+                },
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
@@ -255,7 +287,12 @@ class CourseViewSetV2(CourseViewSet):
                 description="List of prerequisite codes.",
                 response=inline_serializer(
                     name="PrerequisiteListResponse",
-                    fields={"prerequisites": serializers.ListField(child=serializers.CharField(), help_text="List of course codes")},
+                    fields={
+                        "prerequisites": serializers.ListField(
+                            child=serializers.CharField(),
+                            help_text="List of course codes",
+                        )
+                    },
                 ),
             ),
             401: OpenApiResponse(description="Authentication required."),
@@ -291,12 +328,14 @@ class CourseViewSetV2(CourseViewSet):
                     "eligible_courses": inline_serializer(
                         name="EligibleCourse",
                         fields={"course_code": serializers.CharField()},
-                        many=True
+                        many=True,
                     )
-                }
+                },
             ),
-            403: OpenApiResponse(description="Permission denied. Only students can access this endpoint."),
-        }
+            403: OpenApiResponse(
+                description="Permission denied. Only students can access this endpoint."
+            ),
+        },
     )
     @action(
         detail=False,
@@ -314,49 +353,10 @@ class CourseViewSetV2(CourseViewSet):
 
         student_profile = user.student_profile
         eligible = get_eligible_courses(student_profile)
-        
+
         data = {
             "eligible_courses": [
                 {"course_code": course.course_code} for course in eligible
             ]
         }
         return Response(data, status=status.HTTP_200_OK)
-
-
-@extend_schema_view(
-    courses=extend_schema(
-        tags=["Courses V2"],
-        summary="List department courses",
-        description="Returns all active courses belonging to a department by its unique code. Access: Any authenticated user.",
-        parameters=[
-            OpenApiParameter(
-                name="code",
-                location=OpenApiParameter.PATH,
-                description="The unique department code (e.g. CS).",
-                required=True,
-                type=OpenApiTypes.STR,
-            )
-        ],
-        responses={
-            200: DepartmentCourseSerializerV2(many=True),
-            404: OpenApiResponse(description="No department with the given code."),
-        },
-    )
-)
-class DepartmentViewSetV2(viewsets.GenericViewSet):
-    permission_classes = [IsAuthenticated]
-    lookup_field = "code"
-    queryset = Department.objects.all()
-
-    @action(detail=True, methods=["get"], url_path="courses")
-    def courses(self, request, code=None):
-        try:
-            department = Department.objects.get(code__iexact=code.strip())
-        except Department.DoesNotExist:
-            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
-        
-        courses = Course.objects.filter(department=department, is_active=True).order_by("course_code")
-        serializer = DepartmentCourseSerializerV2(courses, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
-
-
