@@ -39,15 +39,19 @@ class UserManager(BaseUserManager):
         return user
 
     def create_superuser(self, college_id, password=None, **extra):
+        from accounts.models import AdminProfile
 
         extra.setdefault("role", "admin")
         extra.setdefault("is_staff", True)
         extra.setdefault("is_superuser", True)
         extra.setdefault("department_id", "05")
+        profile_data = extra.pop("admin_profile", {})
 
-        user = self.model(college_id=college_id, **extra)
-        user.set_password(password)
-        user.save(using=self._db)
+        with transaction.atomic():
+            user = self.model(college_id=college_id, **extra)
+            user.set_password(password)
+            user.save(using=self._db)
+            AdminProfile.objects.create(user=user, **profile_data)
         return user
 
     def create_admin(self, data: dict) -> User:  # noqa: F821
