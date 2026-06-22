@@ -18,17 +18,20 @@ urlpatterns = [
     path("chatbot/", include("chatbot.urls")),
     path(
         "auth/login/",
-        extend_schema(tags=["auth"])(TokenObtainPairView).as_view(),
+        extend_schema(tags=["auth"], deprecated=True)(TokenObtainPairView).as_view(),
         name="token_obtain_pair",
     ),
     path(
         "auth/token/refresh/",
-        extend_schema(tags=["auth"])(TokenRefreshView).as_view(),
+        extend_schema(
+            tags=["auth"],
+            deprecated=True,
+        )(TokenRefreshView).as_view(),
         name="token_refresh",
     ),
     path(
         "auth/logout/",
-        extend_schema(tags=["auth"])(TokenBlacklistView).as_view(),
+        extend_schema(tags=["auth"], deprecated=True)(TokenBlacklistView).as_view(),
         name="token_blacklist",
     ),
 ]

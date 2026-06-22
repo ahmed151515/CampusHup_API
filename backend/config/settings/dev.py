@@ -27,3 +27,6 @@ CHANNEL_LAYERS = {
 
 # Dev: allow all origins so file:// and localhost can call the API freely
 CORS_ALLOW_ALL_ORIGINS = True
+
+
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"

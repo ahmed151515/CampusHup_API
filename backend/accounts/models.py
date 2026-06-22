@@ -11,16 +11,16 @@ from .managers import UserManager
 
 GRADE_TO_GPA_SCALE = [
     (95, 100, 4.0),
-    (90, 94,  3.7),
-    (85, 89,  3.3),
-    (80, 84,  3.0),
-    (75, 79,  2.7),
-    (70, 74,  2.3),
-    (65, 69,  2.0),
-    (60, 64,  1.7),
-    (55, 59,  1.3),
-    (50, 54,  1.0),
-    (0,  49,  0.0),
+    (90, 94, 3.7),
+    (85, 89, 3.3),
+    (80, 84, 3.0),
+    (75, 79, 2.7),
+    (70, 74, 2.3),
+    (65, 69, 2.0),
+    (60, 64, 1.7),
+    (55, 59, 1.3),
+    (50, 54, 1.0),
+    (0, 49, 0.0),
 ]
 
 
@@ -76,13 +76,15 @@ class User(AbstractUser):
     REQUIRED_FIELDS = []
 
     @property
-    def profile(self) -> StudentProfile | FacultyProfile:
+    def profile(self) -> StudentProfile | FacultyProfile | AdminProfile:
         if self.role == "student":
             return self.student_profile
         elif self.role == "faculty":
             return self.faculty_profile
+        elif self.role == "admin":
+            return self.admin_profile
         raise AttributeError(
-            f"User '{self.college_id}' has role '{self.role}' — no profile"
+            f"User '{self.college_id}' has role '{self.role}' \u2014 no profile"
         )
 
     def __str__(self):
@@ -160,6 +162,21 @@ class FacultyProfile(models.Model):
 
     def __str__(self):
         return f"FacultyProfile({self.user.college_id})"
+
+
+class AdminProfile(models.Model):
+    """Extra data that only an admin member has."""
+
+    user = models.OneToOneField(
+        User,
+        on_delete=models.CASCADE,
+        related_name="admin_profile",
+        limit_choices_to={"role": "admin"},
+        primary_key=True,
+    )
+
+    def __str__(self):
+        return f"AdminProfile({self.user.college_id})"
 
 
 class Student(User):

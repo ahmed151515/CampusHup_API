@@ -23,3 +23,6 @@ CHANNEL_LAYERS = {
 
 ENABLE_ASYNC_INDEXING = False
 ENABLE_ASYNC_GRADING = False
+
+EMAIL_BACKEND = "django.core.mail.backends.locmem.EmailBackend"
+FRONTEND_URL = "http://localhost:5173"

@@ -2,15 +2,6 @@ from __future__ import annotations
 from django.contrib.auth.base_user import BaseUserManager
 from django.db import transaction
 
-# # fields that belong to User model
-# USER_FIELDS = {"college_id", "first_name", "last_name", "email"}
-
-# # fields that belong to StudentProfile
-# STUDENT_FIELDS = {"department", "join_date_year", "gpa"}
-
-# # fields that belong to FacultyProfile
-# FACULTY_FIELDS = {"department", "name"}
-
 
 class UserManager(BaseUserManager):
     def create_user(self, role, **extra) -> User:  # noqa: F821
@@ -60,10 +51,14 @@ class UserManager(BaseUserManager):
         return user
 
     def create_admin(self, data: dict) -> User:  # noqa: F821
+        from accounts.models import AdminProfile
+
         data.setdefault("is_staff", True)
         data.setdefault("is_superuser", False)
         data.setdefault("department_id", "05")
+        profile_data = data.pop("admin_profile", {})
 
         with transaction.atomic():
             user = self.create_user(role="admin", **data)
+            AdminProfile.objects.create(user=user, **profile_data)
         return user

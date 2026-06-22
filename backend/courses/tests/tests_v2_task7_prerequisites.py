@@ -176,7 +176,7 @@ class TestSelfPrerequisiteRejected(TestCase):
     def test_clean_passes_for_normal_prerequisite(self):
         """clean() must NOT raise for a valid (non-self) prerequisite."""
         dept = make_department()
-        admin = make_admin()
+        admin = make_admin("ADMIN02")
         other = make_course(admin, dept, "CS_T7_OTHER")
         self.course.prerequisites.add(other)
         # Should not raise
