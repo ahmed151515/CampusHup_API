@@ -6,14 +6,7 @@ from accounts.permissions import IsAdmin
 class IsFacultyOfCourse(permissions.BasePermission):
     def has_permission(self, request, view):
         course_code = view.kwargs.get("course_code", "")
-        print(
-            "course_code : ",
-            course_code,
-            "role : ",
-            request.user.role,
-            "college_id : ",
-            request.user.college_id,
-        )
+        
         return (
             request.user.role == "faculty"
             and CourseFaculty.objects.filter(

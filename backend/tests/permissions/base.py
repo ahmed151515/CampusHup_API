@@ -7,7 +7,7 @@ from accounts.models import User, FacultyProfile, StudentProfile, Department
 from courses.models import Course, CourseFaculty, Enrollment
 from assignments.models import Assignment
 from quiz.models import Quiz, Question
-from attendances.models import Attendance
+from attendances.models import Attendance, AttendanceSession
 from contents.models import Material
 
 
@@ -104,9 +104,14 @@ class BasePermissionTestCase(TestCase):
             max_grade=10.0,
         )
 
-        self.attendance1 = Attendance.objects.create(
-            course=self.course1, student=self.student1, is_present=True
+        self.attendance_session1 = AttendanceSession.start_session(
+            course=self.course1.course_code,
+            user=self.faculty1
         )
+        Attendance.objects.filter(
+            session=self.attendance_session1, student=self.student1
+        ).update(is_present=True)
+        self.attendance1 = Attendance.objects.get(session=self.attendance_session1, student=self.student1)
 
         # Helper clients
         self.admin_client = APIClient()

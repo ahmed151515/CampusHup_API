@@ -1,9 +1,24 @@
 import os
-from sentence_transformers import SentenceTransformer
 from AI.vector_store import search_chunks
 
-# Initialize the exact same local embedding model used during ingestion
-embedding_model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+_embedding_model = None
+
+def get_embedding_model():
+    """
+    Lazy-loads the SentenceTransformer model to avoid importing/loading weights 
+    at module import time (which slows down Django startup and management commands).
+    """
+    global _embedding_model
+    if _embedding_model is None:
+        from sentence_transformers import SentenceTransformer
+        # all-MiniLM-L6-v2 is fast, free, produces 384d vectors, and has no API rate limits.
+        # The model weights will be automatically downloaded and cached by huggingface_hub.
+        _embedding_model = SentenceTransformer("sentence-transformers/all-MiniLM-L6-v2")
+    return _embedding_model
+
+# Eagerly load model on import if in production
+if os.getenv("ENV") == "prod":
+    get_embedding_model()
 
 def search_course_material(query: str, course_id: int, k: int = 3):
     """
@@ -12,7 +27,8 @@ def search_course_material(query: str, course_id: int, k: int = 3):
     """
     try:
         # 1. Embed the search query locally
-        query_embedding = embedding_model.encode(query, normalize_embeddings=True).tolist()
+        model = get_embedding_model()
+        query_embedding = model.encode(query, normalize_embeddings=True).tolist()
 
         
         # 2. Perform the exact similarity search via Supabase RPC

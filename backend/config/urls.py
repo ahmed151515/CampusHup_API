@@ -28,7 +28,7 @@ from drf_spectacular.views import (
 urlpatterns = [
     path("admin/", admin.site.urls),
     path("api/v1/", include("config.routers.v1", "v1")),
-    path("api/v2/", include("config.routers.v2", "v2")),  # Task 5 — v2 router
+    path("api/v2/", include("config.routers.v2", "v2")),
     path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
     path("", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
     path("api/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),

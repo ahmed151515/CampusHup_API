@@ -1,2 +1,1 @@
-from .tests import *
-
+# Test suite for attendances

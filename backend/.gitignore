@@ -76,13 +76,12 @@ staticfiles/
 # Ruff
 .ruff_cache/
 
-# Migrations
-migrations/
+
 
 pyrightconfig.json
 mypy.ini
 
-*/migrations/*
+
 
 node_modules/
 
