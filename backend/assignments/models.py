@@ -110,11 +110,9 @@ class Submission(models.Model):
         is_new = self.pk is None
 
         if is_new:
-            # Mark as late if submitted after the due date.
             if timezone.now() > self.assignment.due_date:
                 self.status = self.STATUS_LATE
 
-        # When grade is applied, record the timestamp and flip status.
         if self.grade is not None and self.status != self.STATUS_GRADED:
             self.status = self.STATUS_GRADED
             if self.graded_at is None:

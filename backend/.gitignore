@@ -94,3 +94,7 @@ plan_test.md
 
 # Scratch files
 scratch_*.py
+
+
+graphify-out/*
+.graphifyignore

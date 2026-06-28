@@ -42,20 +42,14 @@ class MaterialSerializer(serializers.ModelSerializer):
             "uploaded_at",
         ]
 
-    # ------------------------------------------------------------------
-    # Validation
-    # ------------------------------------------------------------------
-
     def validate_file(self, value):
         """Enforce PDF-only uploads by checking both extension and MIME type."""
-        # Extension check
         filename: str = value.name.lower()
         if not filename.endswith(ALLOWED_EXTENSION):
             raise serializers.ValidationError(
                 "Only PDF files are allowed. The uploaded file does not have a .pdf extension."
             )
 
-        # Size guard
         if value.size > MAX_FILE_SIZE:
             raise serializers.ValidationError(
                 f"File size exceeds the maximum allowed size of {MAX_FILE_SIZE // (1024 * 1024)} MB."
@@ -66,9 +60,10 @@ class MaterialSerializer(serializers.ModelSerializer):
             value.seek(0)
             mime = magic.from_buffer(value.read(2048), mime=True)
             value.seek(0)
-        except Exception:
-            # If magic fails for any reason, fall back to a basic check.
-            mime = ALLOWED_MIME_TYPE
+        except OSError as exc:
+            raise serializers.ValidationError(
+                "Could not determine file type. Ensure the file is not corrupted."
+            ) from exc
 
         if mime != ALLOWED_MIME_TYPE:
             raise serializers.ValidationError(
@@ -76,10 +71,6 @@ class MaterialSerializer(serializers.ModelSerializer):
             )
 
         return value
-
-    # ------------------------------------------------------------------
-    # Create / Update
-    # ------------------------------------------------------------------
 
     def _attach_thumbnail(self, instance: Material) -> None:
         """Generate and save a thumbnail without raising on failure."""
@@ -90,26 +81,22 @@ class MaterialSerializer(serializers.ModelSerializer):
     def create(self, validated_data):
         file_obj = validated_data["file"]
 
-        # Auto-calculate size and force type.
         validated_data["size_bytes"] = file_obj.size
         validated_data["type"] = Material.TYPE_PDF
 
         instance: Material = super().create(validated_data)
 
-        # Generate thumbnail (failures are swallowed inside the service).
         self._attach_thumbnail(instance)
 
         return instance
 
     def update(self, instance: Material, validated_data):
-        # If a new file is being uploaded, recalculate size.
         if "file" in validated_data:
             validated_data["size_bytes"] = validated_data["file"].size
             validated_data["type"] = Material.TYPE_PDF
 
         instance = super().update(instance, validated_data)
 
-        # Regenerate thumbnail whenever the file changes.
         if "file" in validated_data:
             self._attach_thumbnail(instance)
 

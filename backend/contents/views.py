@@ -129,12 +129,7 @@ class MaterialViewSet(viewsets.ModelViewSet):
     """
 
     serializer_class = MaterialSerializer
-    lookup_field = "pk"
     parser_classes = [MultiPartParser, FormParser]
-
-    # ------------------------------------------------------------------
-    # Queryset
-    # ------------------------------------------------------------------
 
     def get_queryset(self):
         """Return only materials that belong to the course in the URL."""
@@ -143,10 +138,6 @@ class MaterialViewSet(viewsets.ModelViewSet):
             .select_related("uploaded_by", "course")
             .order_by("-uploaded_at")
         )
-
-    # ------------------------------------------------------------------
-    # Permissions
-    # ------------------------------------------------------------------
 
     def get_permissions(self):
         """
@@ -158,10 +149,6 @@ class MaterialViewSet(viewsets.ModelViewSet):
         else:
             permission_classes = [IsAuthenticated, IsFacultyOrAdmin]
         return [perm() for perm in permission_classes]
-
-    # ------------------------------------------------------------------
-    # Save helpers
-    # ------------------------------------------------------------------
 
     def perform_create(self, serializer):
         """Inject the uploader (FacultyProfile) and course from the URL.

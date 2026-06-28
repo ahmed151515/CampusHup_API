@@ -415,7 +415,7 @@ class MaterialCreateTests(APITestCase):
 
     # ---- wrong extension → 400 ----
 
-    def test_create_with_txt_extension_returns_400(self):
+    def test_create_with_txt_extension_returns_400_with_pdf_error_message(self):
         response = self.client.post(
             self.list_url,
             {"title": "Bad Extension", "file": make_txt_file()},
@@ -423,16 +423,7 @@ class MaterialCreateTests(APITestCase):
             **auth_header(self.faculty),
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
-
-    def test_create_with_txt_extension_error_mentions_pdf(self):
-        response = self.client.post(
-            self.list_url,
-            {"title": "Bad Extension", "file": make_txt_file()},
-            format="multipart",
-            **auth_header(self.faculty),
-        )
-        error_text = str(response.data).lower()
-        self.assertIn("pdf", error_text)
+        self.assertIn("pdf", str(response.data).lower())
 
     # ---- .pdf extension but non-PDF content → 400 ----
 
@@ -467,8 +458,8 @@ class MaterialCreateTests(APITestCase):
             **auth_header(self.faculty),
         )
         # Should succeed (type field is ignored) and still be "pdf"
-        if response.status_code == status.HTTP_201_CREATED:
-            self.assertEqual(response.data["type"], "pdf")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertEqual(response.data["type"], "pdf")
 
     def test_create_client_cannot_override_size_bytes(self):
         response = self.client.post(
@@ -477,8 +468,8 @@ class MaterialCreateTests(APITestCase):
             format="multipart",
             **auth_header(self.faculty),
         )
-        if response.status_code == status.HTTP_201_CREATED:
-            self.assertNotEqual(response.data["size_bytes"], 999)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertNotEqual(response.data["size_bytes"], 999)
 
     def test_create_client_cannot_override_uploaded_by(self):
         response = self.client.post(
@@ -491,9 +482,9 @@ class MaterialCreateTests(APITestCase):
             format="multipart",
             **auth_header(self.faculty),
         )
-        if response.status_code == status.HTTP_201_CREATED:
-            # Must still be the token user, not the injected value
-            self.assertEqual(response.data["uploaded_by"], self.faculty.college_id)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        # Must still be the token user, not the injected value
+        self.assertEqual(response.data["uploaded_by"], self.faculty.college_id)
 
 
 # ---------------------------------------------------------------------------

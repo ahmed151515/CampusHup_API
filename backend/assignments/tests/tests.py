@@ -7,6 +7,7 @@ from courses.models import Course, CourseFaculty, Enrollment
 from assignments.models import Assignment, Submission
 from django.utils import timezone
 import datetime
+from django.core.files.uploadedfile import SimpleUploadedFile
 
 class AssignmentsDataLeakageTests(TestCase):
     def setUp(self):
@@ -48,7 +49,7 @@ class AssignmentsDataLeakageTests(TestCase):
         self.submission = Submission.objects.create(
             assignment=self.assignment1,
             student=self.student,
-            file="dummy.pdf"
+            file=SimpleUploadedFile("dummy.pdf", b"fake-content", content_type="application/pdf")
         )
 
         self.list_url = reverse("v1:submission-list", kwargs={
@@ -66,4 +67,61 @@ class AssignmentsDataLeakageTests(TestCase):
         self.client.force_authenticate(user=self.faculty2_user)
         res = self.client.get(self.list_url)
         self.assertEqual(res.status_code, 403)
+
+class SubmissionModelTests(TestCase):
+    def setUp(self):
+        self.department = make_department(code="CS2", name="Computer Science 2")
+        self.course = Course.objects.create(
+            course_code="CS201", course_name="Advanced CS", credit_hours=3, department=self.department, semester=1
+        )
+        self.faculty_user = make_faculty("F3")
+        self.assignment = Assignment.objects.create(
+            course=self.course,
+            created_by=self.faculty_user.faculty_profile,
+            title="Assignment 2",
+            description="Test",
+            due_date=timezone.now() + datetime.timedelta(days=1),
+            max_grade=100.0
+        )
+        self.student_user = make_student("S2")
+        self.student = self.student_user.student_profile
+        Enrollment.objects.create(course=self.course, student=self.student)
+
+    def test_submission_after_due_date_is_marked_late(self):
+        self.assignment.due_date = timezone.now() - datetime.timedelta(days=1)
+        self.assignment.save()
+        
+        submission = Submission.objects.create(
+            assignment=self.assignment,
+            student=self.student,
+            file=SimpleUploadedFile("late.pdf", b"data", content_type="application/pdf")
+        )
+        self.assertEqual(submission.status, Submission.STATUS_LATE)
+
+    def test_graded_at_set_on_first_grade(self):
+        submission = Submission.objects.create(
+            assignment=self.assignment,
+            student=self.student,
+            file=SimpleUploadedFile("test.pdf", b"data", content_type="application/pdf")
+        )
+        self.assertEqual(submission.status, Submission.STATUS_PENDING)
+        self.assertIsNone(submission.graded_at)
+
+        submission.grade = 90.0
+        submission.save()
+        self.assertEqual(submission.status, Submission.STATUS_GRADED)
+        self.assertIsNotNone(submission.graded_at)
+
+    def test_grade_exceeding_max_grade_raises_validation_error(self):
+        from django.core.exceptions import ValidationError
+        submission = Submission.objects.create(
+            assignment=self.assignment,
+            student=self.student,
+            file=SimpleUploadedFile("test.pdf", b"data", content_type="application/pdf")
+        )
+        submission.grade = 105.0
+        with self.assertRaises(ValidationError) as context:
+            submission.save()
+        
+        self.assertIn("exceeds the maximum allowed grade", str(context.exception))
 

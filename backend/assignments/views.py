@@ -12,7 +12,9 @@ from rest_framework.parsers import FormParser, MultiPartParser
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from courses.models import Enrollment
+from django.shortcuts import get_object_or_404
+from courses.models import CourseFaculty, Enrollment
+from rest_framework.exceptions import PermissionDenied
 
 from .models import Assignment, Submission
 from .permissions import IsAssignedFaculty, IsEnrolledStudent, IsSubmissionOwner
@@ -24,9 +26,6 @@ from .serializers import (
     SubmissionSerializer,
 )
 
-# ---------------------------------------------------------------------------
-# Shared OpenAPI path parameter
-# ---------------------------------------------------------------------------
 
 _COURSE_CODE_PARAM = OpenApiParameter(
     name="course_code",
@@ -62,9 +61,6 @@ _SUBMISSION_UPLOAD_SCHEMA = {
 }
 
 
-# ---------------------------------------------------------------------------
-# AssignmentViewSet
-# ---------------------------------------------------------------------------
 
 @extend_schema_view(
     list=extend_schema(
@@ -160,11 +156,6 @@ class AssignmentViewSet(viewsets.ModelViewSet):
     """
 
     parser_classes = [MultiPartParser, FormParser]
-    lookup_field = "pk"
-
-    # ------------------------------------------------------------------
-    # Queryset
-    # ------------------------------------------------------------------
 
     def get_queryset(self):
         return (
@@ -173,18 +164,10 @@ class AssignmentViewSet(viewsets.ModelViewSet):
             .order_by("-created_at")
         )
 
-    # ------------------------------------------------------------------
-    # Serializer selection
-    # ------------------------------------------------------------------
-
     def get_serializer_class(self):
         if self.action in ("create", "update", "partial_update"):
             return AssignmentWriteSerializer
         return AssignmentSerializer
-
-    # ------------------------------------------------------------------
-    # Permissions
-    # ------------------------------------------------------------------
 
     def get_permissions(self):
         if self.action in ("list", "retrieve"):
@@ -192,7 +175,15 @@ class AssignmentViewSet(viewsets.ModelViewSet):
             return [IsAuthenticated()]
         return [IsAuthenticated(), IsAssignedFaculty()]
 
-    def check_read_permission(self, request, obj=None):
+    def initial(self, request, *args, **kwargs):
+        super().initial(request, *args, **kwargs)
+        if self.action in ("list", "retrieve") and not self._can_read(request):
+            self.permission_denied(
+                request,
+                message="You are not enrolled in or assigned to this course.",
+            )
+
+    def _can_read(self, request) -> bool:
         """
         For read actions, allow if the user is either an enrolled student
         or a faculty assigned to the course.
@@ -209,33 +200,12 @@ class AssignmentViewSet(viewsets.ModelViewSet):
             ).exists()
 
         if role == "faculty" and hasattr(user, "faculty_profile"):
-            from courses.models import CourseFaculty
             return CourseFaculty.objects.filter(
                 course_id=course_code,
                 faculty=user.faculty_profile,
             ).exists()
 
         return False
-
-    def list(self, request, *args, **kwargs):
-        if not self.check_read_permission(request):
-            return Response(
-                {"detail": "You are not enrolled in or assigned to this course."},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-        return super().list(request, *args, **kwargs)
-
-    def retrieve(self, request, *args, **kwargs):
-        if not self.check_read_permission(request):
-            return Response(
-                {"detail": "You are not enrolled in or assigned to this course."},
-                status=status.HTTP_403_FORBIDDEN,
-            )
-        return super().retrieve(request, *args, **kwargs)
-
-    # ------------------------------------------------------------------
-    # Save helpers
-    # ------------------------------------------------------------------
 
     def perform_create(self, serializer):
         serializer.save(
@@ -255,9 +225,6 @@ class AssignmentViewSet(viewsets.ModelViewSet):
         return obj
 
 
-# ---------------------------------------------------------------------------
-# SubmissionViewSet  (nested under an assignment)
-# ---------------------------------------------------------------------------
 
 @extend_schema_view(
     list=extend_schema(
@@ -330,46 +297,32 @@ class SubmissionViewSet(viewsets.ModelViewSet):
     """
 
     parser_classes = [MultiPartParser, FormParser]
-    lookup_field = "pk"
     http_method_names = ["get", "post", "patch", "head", "options"]
 
-    # ------------------------------------------------------------------
-    # Queryset
-    # ------------------------------------------------------------------
+    def _user_can_access_submissions(self, user, assignment) -> bool:
+        role = getattr(user, "role", None)
+        if role == "student":
+            return hasattr(user, "student_profile")
+        if role == "faculty" and hasattr(user, "faculty_profile"):
+            return CourseFaculty.objects.filter(
+                course_id=assignment.course_id,
+                faculty=user.faculty_profile,
+            ).exists()
+        return getattr(user, "is_staff", False)
 
     def get_queryset(self):
         assignment = self._get_assignment()
         user = self.request.user
-        role = getattr(user, "role", None)
-
-        qs = Submission.objects.filter(
-            assignment=assignment
-        ).select_related("assignment", "student")
-
-        # Students only see their own submissions.
-        if role == "student" and hasattr(user, "student_profile"):
-            qs = qs.filter(student=user.student_profile)
-        # Faculty only see submissions if they are assigned to the course.
-        elif role == "faculty" and hasattr(user, "faculty_profile"):
-            from courses.models import CourseFaculty
-            if not CourseFaculty.objects.filter(
-                course_id=assignment.course_id,
-                faculty=user.faculty_profile,
-            ).exists():
-                from rest_framework.exceptions import PermissionDenied
-                raise PermissionDenied("You are not assigned to this course.")
-        elif getattr(user, "is_staff", False):
-            # Allow admins full access
-            pass
-        else:
-            from rest_framework.exceptions import PermissionDenied
+        
+        if not self._user_can_access_submissions(user, assignment):
             raise PermissionDenied("You do not have permission to view these submissions.")
-
+            
+        qs = Submission.objects.filter(assignment=assignment).select_related("assignment", "student")
+        
+        if getattr(user, "role", None) == "student" and hasattr(user, "student_profile"):
+            qs = qs.filter(student=user.student_profile)
+            
         return qs.order_by("-submitted_at")
-
-    # ------------------------------------------------------------------
-    # Serializer selection
-    # ------------------------------------------------------------------
 
     def get_serializer_class(self):
         if self.action == "create":
@@ -378,10 +331,6 @@ class SubmissionViewSet(viewsets.ModelViewSet):
             return GradeSubmissionSerializer
         return SubmissionSerializer
 
-    # ------------------------------------------------------------------
-    # Permissions
-    # ------------------------------------------------------------------
-
     def get_permissions(self):
         if self.action in ("list", "retrieve"):
             return [IsAuthenticated()]
@@ -389,24 +338,17 @@ class SubmissionViewSet(viewsets.ModelViewSet):
             return [IsAuthenticated(), IsEnrolledStudent()]
         if self.action == "grade":
             return [IsAuthenticated(), IsAssignedFaculty()]
-        # Disable update / delete
         return [IsAuthenticated(), IsAssignedFaculty()]
 
     def _get_assignment(self):
-        from django.shortcuts import get_object_or_404
         return get_object_or_404(
             Assignment, pk=self.kwargs["assignment_pk"]
         )
-
-    # ------------------------------------------------------------------
-    # Create (student submit)
-    # ------------------------------------------------------------------
 
     def perform_create(self, serializer):
         assignment = self._get_assignment()
         student_profile = self.request.user.student_profile
 
-        # Enforce enrollment in the assignment's course.
         if not Enrollment.objects.filter(
             student=student_profile,
             course_id=assignment.course_id,
@@ -421,27 +363,20 @@ class SubmissionViewSet(viewsets.ModelViewSet):
             student=student_profile,
         )
 
-    # ------------------------------------------------------------------
-    # Grade action (faculty only)
-    # ------------------------------------------------------------------
-
     @action(detail=True, methods=["patch"], url_path="grade")
     def grade(self, request, *args, **kwargs):
         submission = self.get_object()
 
-        # Object-level faculty check.
         perm = IsAssignedFaculty()
         if not perm.has_object_permission(request, self, submission):
-            return Response(
-                {"detail": perm.message},
-                status=status.HTTP_403_FORBIDDEN,
-            )
+            self.permission_denied(request, message=perm.message)
 
         serializer = GradeSubmissionSerializer(
             submission, data=request.data, partial=True
         )
         serializer.is_valid(raise_exception=True)
         serializer.save()
+        submission.refresh_from_db()
 
         return Response(
             SubmissionSerializer(submission).data,

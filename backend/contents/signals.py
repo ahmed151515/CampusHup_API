@@ -21,11 +21,13 @@ def run_indexing(material_id: int):
     material.save(update_fields=['indexing_status'])
 
     try:
-        from AI.RAG.build_index import build_course_index, IndexingError
-        file_path = material.file.path
+        from AI.RAG.build_index import build_course_index_from_bytes, IndexingError
+        pdf_bytes = material.file.read()
+        file_name = material.file.name.rsplit("/", 1)[-1]
         
-        result = build_course_index(
-            document_path=file_path, 
+        result = build_course_index_from_bytes(
+            pdf_bytes=pdf_bytes,
+            file_name=file_name, 
             course_id=material.course_id, 
             material_id=material.id
         )
