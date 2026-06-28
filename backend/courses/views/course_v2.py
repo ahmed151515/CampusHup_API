@@ -28,7 +28,7 @@ from drf_spectacular.utils import (
 )
 from drf_spectacular.types import OpenApiTypes
 
-from accounts.permissions import IsAdmin
+from common.permissions import IsAdmin
 from accounts.models import Department
 from courses.models import Course, Enrollment
 from courses.serializers_v2 import CourseSerializerV2

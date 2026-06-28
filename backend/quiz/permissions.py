@@ -1,5 +1,5 @@
-# No duplication — direct imports from attendances.permissions.
-from attendances.permissions import (  # noqa: F401
+# No duplication — direct imports from common.permissions.
+from common.permissions import (  # noqa: F401
     IsFacultyOfCourse,
     IsEnroll,
     IsFacultyOrAdmin,

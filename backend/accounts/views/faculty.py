@@ -1,6 +1,6 @@
 from rest_framework import viewsets
 from drf_spectacular.utils import extend_schema_view, extend_schema, OpenApiResponse
-from ..permissions import IsAdmin
+from common.permissions import IsAdmin
 from ..models import User
 from ..serializers import FacultySerializer
 

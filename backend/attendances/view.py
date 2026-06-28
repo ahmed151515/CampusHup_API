@@ -13,7 +13,7 @@ from attendances.models import (
     AttendanceSession,
 )
 from django.core.cache import cache
-from attendances.permissions import (
+from common.permissions import (
     IsEnroll,
     IsFacultyOfCourse,
     IsFacultyOrAdmin,

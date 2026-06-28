@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from drf_spectacular.utils import extend_schema_view, extend_schema, OpenApiResponse, inline_serializer
 from ..models import User
 from ..serializers import StudentSerializer
-from ..permissions import IsAdmin
+from common.permissions import IsAdmin
 
 
 @extend_schema_view(

@@ -8,13 +8,13 @@ Both reuse the same logic as attendances.permissions so the same
 permission classes are kept in sync without duplication.
 """
 
-from attendances.permissions import (
+from common.permissions import (
     IsFacultyOfCourse,
     IsEnroll,
     IsAdmin,
-    permissions,
     IsFacultyOrAdmin,
 )  # noqa: F401
+from rest_framework import permissions
 
 
 class IsFacultyOrAdminOrEnroll(permissions.BasePermission):

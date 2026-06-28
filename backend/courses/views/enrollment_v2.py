@@ -18,7 +18,7 @@ from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 from drf_spectacular.utils import extend_schema_view, extend_schema, OpenApiResponse
 
-from accounts.permissions import IsAdmin
+from common.permissions import IsAdmin
 from courses.models import Enrollment
 from courses.serializers_v2 import EnrollmentSerializerV2
 

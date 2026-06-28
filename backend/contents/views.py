@@ -10,11 +10,11 @@ from rest_framework.parsers import MultiPartParser, FormParser
 from rest_framework.permissions import IsAuthenticated
 
 from .models import Material
-from .permissions import (
+from .permissions import IsFacultyOrAdminOrEnroll
+from common.permissions import (
     IsFacultyOrAdmin,
     IsFacultyOfCourse,
     IsEnroll,
-    IsFacultyOrAdminOrEnroll,
 )
 from .serializers import MaterialSerializer
 
