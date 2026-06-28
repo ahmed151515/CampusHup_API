@@ -160,3 +160,10 @@ class MaterialViewSet(viewsets.ModelViewSet):
             uploaded_by=getattr(self.request.user, "faculty_profile", None),
             course_id=course_code,
         )
+
+    def perform_destroy(self, instance):
+        """Block deletion if AI indexing is actively processing the file."""
+        from rest_framework.exceptions import ValidationError
+        if instance.indexing_status == Material.STATUS_INDEXING:
+            raise ValidationError("Cannot delete material while AI indexing is in progress.")
+        instance.delete()

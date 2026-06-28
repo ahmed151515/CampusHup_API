@@ -3,16 +3,20 @@ from __future__ import annotations
 from django.db import models
 from django.core.exceptions import ValidationError
 from django.utils import timezone
+from uuid import uuid4
+from pathlib import Path
 
 
 def assignment_upload_path(instance, filename: str) -> str:
     """Store assignment files under  sheets/<course_code>/<filename>."""
-    return f"sheets/{instance.course_id}/{filename}"
+    ext = Path(filename).suffix
+    return f"assignment/{instance.course_id}/{filename}_{str(uuid4())}{ext}"
 
 
 def submission_upload_path(instance, filename: str) -> str:
     """Store submission files under  sheets/submissions/<course_code>/<assignment_id>/<filename>."""
-    return f"sheets/submissions/{instance.assignment.course_id}/{instance.assignment_id}/{filename}"
+    ext = Path(filename).suffix
+    return f"submissions/{instance.assignment.course_id}/{instance.assignment_id}/{instance.student_id}_{str(uuid4())}{ext}"
 
 
 class Assignment(models.Model):
@@ -70,9 +74,7 @@ class Submission(models.Model):
     )
     file = models.FileField(upload_to=submission_upload_path)
     submitted_at = models.DateTimeField(auto_now_add=True)
-    grade = models.DecimalField(
-        max_digits=5, decimal_places=2, null=True, blank=True
-    )
+    grade = models.DecimalField(max_digits=5, decimal_places=2, null=True, blank=True)
     feedback = models.TextField(null=True, blank=True)
     status = models.CharField(
         max_length=10,
@@ -88,10 +90,7 @@ class Submission(models.Model):
 
     def clean(self) -> None:
         """Enforce grade ≤ max_grade business rule."""
-        if (
-            self.grade is not None
-            and self.grade > self.assignment.max_grade
-        ):
+        if self.grade is not None and self.grade > self.assignment.max_grade:
             raise ValidationError(
                 {
                     "grade": (

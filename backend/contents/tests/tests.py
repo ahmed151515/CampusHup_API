@@ -24,7 +24,7 @@ Validation tested
 - Non-PDF MIME type (text masquerading as PDF) → 400
 - File too large → 400
 - Correct PDF → 201
-- Read-only fields (type, size_bytes, uploaded_by, uploaded_at, thumbnail) cannot be set by client
+- Read-only fields (type, size_bytes, uploaded_by, uploaded_at) cannot be set by client
 """
 
 import io

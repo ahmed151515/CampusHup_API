@@ -64,6 +64,7 @@ INSTALLED_APPS = [
     "quiz",
     "assignments",
     "communication",
+    "django_cleanup",
 ]
 
 MIDDLEWARE = [

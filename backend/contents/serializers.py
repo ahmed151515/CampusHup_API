@@ -2,7 +2,6 @@ import magic
 from rest_framework import serializers
 
 from .models import Material
-from .services import generate_pdf_thumbnail
 
 ALLOWED_EXTENSION = ".pdf"
 ALLOWED_MIME_TYPE = "application/pdf"
@@ -28,7 +27,6 @@ class MaterialSerializer(serializers.ModelSerializer):
             "title",
             "type",
             "file",
-            "thumbnail",
             "size_bytes",
             "uploaded_at",
         ]
@@ -37,7 +35,6 @@ class MaterialSerializer(serializers.ModelSerializer):
             "course",
             "uploaded_by",
             "type",
-            "thumbnail",
             "size_bytes",
             "uploaded_at",
         ]
@@ -72,12 +69,6 @@ class MaterialSerializer(serializers.ModelSerializer):
 
         return value
 
-    def _attach_thumbnail(self, instance: Material) -> None:
-        """Generate and save a thumbnail without raising on failure."""
-        thumb = generate_pdf_thumbnail(instance.file, material_title=instance.title)
-        if thumb:
-            instance.thumbnail.save(thumb.name, thumb, save=True)
-
     def create(self, validated_data):
         file_obj = validated_data["file"]
 
@@ -85,8 +76,6 @@ class MaterialSerializer(serializers.ModelSerializer):
         validated_data["type"] = Material.TYPE_PDF
 
         instance: Material = super().create(validated_data)
-
-        self._attach_thumbnail(instance)
 
         return instance
 
@@ -96,8 +85,5 @@ class MaterialSerializer(serializers.ModelSerializer):
             validated_data["type"] = Material.TYPE_PDF
 
         instance = super().update(instance, validated_data)
-
-        if "file" in validated_data:
-            self._attach_thumbnail(instance)
 
         return instance

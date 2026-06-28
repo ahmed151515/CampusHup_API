@@ -1,14 +1,12 @@
 from django.db import models
+from uuid import uuid4
+from pathlib import Path
 
 
 def material_upload_path(instance, filename: str) -> str:
     """Store PDFs under  materials/<course_code>/<filename>."""
-    return f"materials/{instance.course_id}/{filename}"
-
-
-def material_thumbnail_path(instance, filename: str) -> str:
-    """Store thumbnails under  thumbnails/<course_code>/<filename>."""
-    return f"thumbnails/{instance.course_id}/{filename}"
+    ext = Path(filename).suffix
+    return f"materials/{instance.course_id}/{instance.title}_{str(uuid4())}{ext}"
 
 
 class Material(models.Model):
@@ -47,13 +45,9 @@ class Material(models.Model):
         editable=False,
     )
     file = models.FileField(upload_to=material_upload_path)
-    thumbnail = models.ImageField(
-        upload_to=material_thumbnail_path,
-        null=True,
-        blank=True,
-    )
+
     size_bytes = models.BigIntegerField(default=0, editable=False)
-    
+
     # AI Indexing Tracking
     indexing_status = models.CharField(
         max_length=20,
@@ -62,7 +56,7 @@ class Material(models.Model):
     )
     indexing_error = models.TextField(null=True, blank=True)
     indexed_at = models.DateTimeField(null=True, blank=True)
-    
+
     uploaded_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
