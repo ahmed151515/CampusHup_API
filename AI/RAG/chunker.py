@@ -1,6 +1,9 @@
 import os
 from langchain_community.document_loaders import DirectoryLoader, PyPDFLoader
 from langchain_text_splitters import RecursiveCharacterTextSplitter
+import io
+from pypdf import PdfReader
+from langchain_core.documents import Document
 
 def chunker(directory_path):
     """
@@ -54,3 +57,25 @@ def chunker(directory_path):
 #         print(f"Created a dummy folder at '{test_dir}'. Put your PDFs there to test!")
         
 #     all_chunks = chunker(test_dir)
+
+def chunker_from_bytes(pdf_bytes: bytes, source_name: str = "document.pdf") -> list:
+    """
+    Parse a PDF from raw bytes, split into semantic chunks with source tracking.
+    Accepts bytes so the pipeline works with any storage backend (local or S3).
+    Drop-in replacement for chunker() when a filesystem path is not available.
+    """
+    reader = PdfReader(io.BytesIO(pdf_bytes))
+    raw_docs = [
+        Document(
+            page_content=page.extract_text() or "",
+            metadata={"source": source_name, "page": i},
+        )
+        for i, page in enumerate(reader.pages)
+        if page.extract_text()
+    ]
+
+    if not raw_docs:
+        return []
+
+    splitter = RecursiveCharacterTextSplitter(chunk_size=800, chunk_overlap=150)
+    return splitter.split_documents(raw_docs)
