@@ -1,17 +1,6 @@
 """
 Task 2 — Migrate Enrollment.grade from Letter to Numeric
 ==========================================================
-
-Tests for the `Enrollment.grade` field change from `CharField(5)` to
-`PositiveSmallIntegerField(null=True, blank=True)` with validators
-`[MinValueValidator(0), MaxValueValidator(100)]`.
-
-All tests here must FAIL (or be skipped by Django due to wrong field type)
-until the implementation (field change + migration) is in place.
-
-Plan reference: plan.md § Task 2
-Test plan reference: plan_test.md § Task 2 — Numeric Grade Migration
-Compatibility rules: Compatibility Resolution Rules.md § Rule 6 (Grade Migration)
 """
 
 import pytest
@@ -20,7 +9,7 @@ from django.db import IntegrityError
 from django.test import TestCase
 
 from accounts.tests import make_admin, make_department, make_faculty, make_student
-from courses.models import Course, Enrollment
+from courses.models import Course, Enrollment, Curriculum, CurriculumLevel, CourseSlot
 
 
 # ---------------------------------------------------------------------------
@@ -28,24 +17,30 @@ from courses.models import Course, Enrollment
 # ---------------------------------------------------------------------------
 
 
-def make_course(admin, dept, code="CS_TASK2_01") -> Course:
+def make_course(admin, code="CS_TASK2_01") -> Course:
     return Course.objects.create(
         created_by=admin,
         course_code=code,
         course_name="Task 2 Test Course",
         description="",
         credit_hours=3,
-        department=dept,
-        semester=1,
     )
 
+def setup_curriculum(dept):
+    curriculum = Curriculum.objects.create(
+        department=dept, name="Test Curriculum", catalog_year=2025,
+        graduation_min_credits=120, max_credits_per_semester=18, max_credits_per_summer=6
+    )
+    level = CurriculumLevel.objects.create(curriculum=curriculum, level_number=1, min_credits=0)
+    return curriculum, level
 
-def make_enrollment(course, student, grade=None, status="active") -> Enrollment:
+def make_enrollment(slot, student, grade=None, status="active") -> Enrollment:
     return Enrollment.objects.create(
-        course=course,
+        course_slot=slot,
         student=student.student_profile,
         grade=grade,
         status=status,
+        academic_year="2025/2026"
     )
 
 
@@ -55,20 +50,15 @@ def make_enrollment(course, student, grade=None, status="active") -> Enrollment:
 
 
 class TestEnrollmentGradeFieldType(TestCase):
-    """Verify the grade field is PositiveSmallIntegerField, not CharField."""
-
     def setUp(self):
         self.dept = make_department()
         self.admin = make_admin()
         self.student = make_student("202702001")
-        self.course = make_course(self.admin, self.dept, "CS_TASK2_FT")
+        self.course = make_course(self.admin, "CS_TASK2_FT")
 
     def test_grade_field_is_integer_type(self):
-        """After migration, the DB field must be an integer field, not a char field."""
         field = Enrollment._meta.get_field("grade")
-        # PositiveSmallIntegerField → internal_type = 'SmallIntegerField' (in Django)
         internal_type = field.get_internal_type()
-        # Accept any integer variant — the plan specifies PositiveSmallIntegerField
         assert internal_type in (
             "PositiveSmallIntegerField",
             "SmallIntegerField",
@@ -90,34 +80,33 @@ class TestEnrollmentGradeFieldType(TestCase):
 
 
 class TestGradeAcceptsInteger(TestCase):
-    """plan_test: test_grade_accepts_integer — grade=95 must be accepted."""
-
     def setUp(self):
         self.dept = make_department()
         self.admin = make_admin()
         self.student = make_student("202702002")
-        self.course = make_course(self.admin, self.dept, "CS_TASK2_AI")
+        self.course = make_course(self.admin, "CS_TASK2_AI")
+        self.curriculum, self.level = setup_curriculum(self.dept)
+        self.slot = CourseSlot.objects.create(curriculum_level=self.level, type="REQUIRED", course=self.course, semester="1")
 
     def test_grade_accepts_integer_95(self):
-        """plan_test: test_grade_accepts_integer"""
-        enrollment = make_enrollment(self.course, self.student, grade=95)
+        enrollment = make_enrollment(self.slot, self.student, grade=95)
         enrollment.refresh_from_db()
         assert enrollment.grade == 95
 
     def test_grade_accepts_integer_0(self):
-        enrollment = make_enrollment(self.course, self.student, grade=0)
+        enrollment = make_enrollment(self.slot, self.student, grade=0)
         enrollment.refresh_from_db()
         assert enrollment.grade == 0
 
     def test_grade_accepts_integer_100(self):
         student2 = make_student("202702003")
-        enrollment = make_enrollment(self.course, student2, grade=100)
+        enrollment = make_enrollment(self.slot, student2, grade=100)
         enrollment.refresh_from_db()
         assert enrollment.grade == 100
 
     def test_grade_accepts_integer_50(self):
         student3 = make_student("202702004")
-        enrollment = make_enrollment(self.course, student3, grade=50)
+        enrollment = make_enrollment(self.slot, student3, grade=50)
         enrollment.refresh_from_db()
         assert enrollment.grade == 50
 
@@ -128,25 +117,24 @@ class TestGradeAcceptsInteger(TestCase):
 
 
 class TestGradeAllowsNull(TestCase):
-    """plan_test: test_grade_allows_null — grade=None must succeed."""
-
     def setUp(self):
         self.dept = make_department()
         self.admin = make_admin()
         self.student = make_student("202702005")
-        self.course = make_course(self.admin, self.dept, "CS_TASK2_NL")
+        self.course = make_course(self.admin, "CS_TASK2_NL")
+        self.curriculum, self.level = setup_curriculum(self.dept)
+        self.slot = CourseSlot.objects.create(curriculum_level=self.level, type="REQUIRED", course=self.course, semester="1")
 
     def test_grade_allows_null(self):
-        """plan_test: test_grade_allows_null"""
-        enrollment = make_enrollment(self.course, self.student, grade=None)
+        enrollment = make_enrollment(self.slot, self.student, grade=None)
         enrollment.refresh_from_db()
         assert enrollment.grade is None
 
     def test_new_enrollment_grade_defaults_to_null(self):
-        """Enrollment created without grade should have grade=None."""
         enrollment = Enrollment.objects.create(
-            course=self.course,
+            course_slot=self.slot,
             student=self.student.student_profile,
+            academic_year="2025/2026"
         )
         assert enrollment.grade is None
 
@@ -157,83 +145,79 @@ class TestGradeAllowsNull(TestCase):
 
 
 class TestGradeRejectsOutOfRange(TestCase):
-    """plan_test: test_grade_rejects_negative, test_grade_rejects_above_100
-    Validators are enforced via full_clean() — the same way DRF calls them."""
-
     def setUp(self):
         self.dept = make_department()
         self.admin = make_admin()
         self.student = make_student("202702006")
-        self.course = make_course(self.admin, self.dept, "CS_TASK2_OR")
+        self.course = make_course(self.admin, "CS_TASK2_OR")
+        self.curriculum, self.level = setup_curriculum(self.dept)
+        self.slot = CourseSlot.objects.create(curriculum_level=self.level, type="REQUIRED", course=self.course, semester="1")
 
     def test_grade_rejects_negative(self):
-        """plan_test: test_grade_rejects_negative — grade=-1 must fail validation."""
         enrollment = Enrollment(
-            course=self.course,
+            course_slot=self.slot,
             student=self.student.student_profile,
             grade=-1,
+            academic_year="2025/2026"
         )
         with pytest.raises(ValidationError):
             enrollment.full_clean()
 
     def test_grade_rejects_above_100(self):
-        """plan_test: test_grade_rejects_above_100 — grade=101 must fail validation."""
         enrollment = Enrollment(
-            course=self.course,
+            course_slot=self.slot,
             student=self.student.student_profile,
             grade=101,
+            academic_year="2025/2026"
         )
         with pytest.raises(ValidationError):
             enrollment.full_clean()
 
     def test_grade_rejects_large_negative(self):
         enrollment = Enrollment(
-            course=self.course,
+            course_slot=self.slot,
             student=self.student.student_profile,
             grade=-999,
+            academic_year="2025/2026"
         )
         with pytest.raises(ValidationError):
             enrollment.full_clean()
 
     def test_grade_rejects_200(self):
         enrollment = Enrollment(
-            course=self.course,
+            course_slot=self.slot,
             student=self.student.student_profile,
             grade=200,
+            academic_year="2025/2026"
         )
         with pytest.raises(ValidationError):
             enrollment.full_clean()
 
     def test_grade_exactly_0_passes_full_clean(self):
-        """Boundary: 0 is the minimum valid grade."""
         enrollment = Enrollment(
-            course=self.course,
+            course_slot=self.slot,
             student=self.student.student_profile,
             grade=0,
+            academic_year="2025/2026"
         )
-        # Should NOT raise
         enrollment.full_clean()
 
     def test_grade_exactly_100_passes_full_clean(self):
-        """Boundary: 100 is the maximum valid grade."""
         enrollment = Enrollment(
-            course=self.course,
+            course_slot=self.slot,
             student=self.student.student_profile,
             grade=100,
+            academic_year="2025/2026"
         )
-        # Should NOT raise
         enrollment.full_clean()
 
 
 # ---------------------------------------------------------------------------
-# v1 API contract tests — grade field exposed via v1 enrollment endpoint
+# v1 API contract tests
 # ---------------------------------------------------------------------------
 
 
 class TestV1EnrollmentGradeFieldInResponse(TestCase):
-    """Verify the v1 EnrollmentSerializer preserves the original letter-grade
-    contract even though the DB field is now numeric."""
-
     def setUp(self):
         from rest_framework.test import APIClient
         from accounts.tests import auth_header
@@ -241,17 +225,18 @@ class TestV1EnrollmentGradeFieldInResponse(TestCase):
         self.dept = make_department()
         self.admin = make_admin()
         self.student = make_student("202702007")
-        self.course = make_course(self.admin, self.dept, "CS_TASK2_V1")
+        self.course = make_course(self.admin, "CS_TASK2_V1")
+        self.curriculum, self.level = setup_curriculum(self.dept)
+        self.slot = CourseSlot.objects.create(curriculum_level=self.level, type="REQUIRED", course=self.course, semester="1")
+        
         self.enrollment = make_enrollment(
-            self.course, self.student, grade=85, status="completed"
+            self.slot, self.student, grade=85, status="completed"
         )
         self.client = APIClient()
         self._auth = auth_header(self.admin)
 
     def test_v1_list_enrollments_grade_is_letter(self):
-        """v1 must preserve letter-grade responses."""
         from django.urls import reverse
-
         url = reverse("v1:course-list-enrollments", kwargs={"course_code": self.course.course_code})
         response = self.client.get(url, **self._auth)
         assert response.status_code == 200
@@ -264,18 +249,16 @@ class TestV1EnrollmentGradeFieldInResponse(TestCase):
         assert grade_value == "B+"
 
     def test_v1_enrollment_response_grade_null_when_not_graded(self):
-        """Ungraded enrollment must return grade=null in v1 response."""
         from django.urls import reverse
-
         student2 = make_student("202702008")
         enrollment2 = Enrollment.objects.create(
-            course=self.course,
+            course_slot=self.slot,
             student=student2.student_profile,
+            academic_year="2025/2026"
         )
         url = reverse("v1:course-list-enrollments", kwargs={"course_code": self.course.course_code})
         response = self.client.get(url, **self._auth)
         assert response.status_code == 200
-        # Find our ungraded enrollment
         for item in response.data:
             if item["student"] == student2.college_id:
                 assert item["grade"] is None

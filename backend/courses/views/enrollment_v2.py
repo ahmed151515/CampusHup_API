@@ -18,18 +18,9 @@ from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
 from drf_spectacular.utils import extend_schema_view, extend_schema, OpenApiResponse
 
-from common.permissions import IsAdmin
+from common.permissions import IsAdmin, IsAdminOrStudent
 from courses.models import Enrollment
 from courses.serializers_v2 import EnrollmentSerializerV2
-
-
-class IsAdminOrStudent(BasePermission):
-    """Allow admins and students. Block faculty and unauthenticated."""
-
-    def has_permission(self, request, view):
-        if not request.user or not request.user.is_authenticated:
-            return False
-        return request.user.role in ("admin", "student")
 
 
 @extend_schema_view(
@@ -87,7 +78,7 @@ class EnrollmentViewSetV2(viewsets.ModelViewSet):
 
     def get_queryset(self):
         user = self.request.user
-        qs = Enrollment.objects.select_related("student__user", "course")
+        qs = Enrollment.objects.select_related("student__user", "course_slot__course")
         if user.role == "admin":
             return qs.order_by("enrolled_at")
         # Students see only their own enrollments
@@ -120,12 +111,12 @@ class EnrollmentViewSetV2(viewsets.ModelViewSet):
         serializer.is_valid(raise_exception=True)
 
         student = serializer.validated_data["student"]
-        course = serializer.validated_data["course"]
+        course_slot = serializer.validated_data["course_slot"]
 
         # Guard against duplicate enrollment (same as v1)
-        if Enrollment.objects.filter(student=student, course=course).exists():
+        if Enrollment.objects.filter(student=student, course_slot=course_slot).exists():
             return Response(
-                {"detail": "This student is already enrolled in this course."},
+                {"detail": "This student is already enrolled in this course slot."},
                 status=status.HTTP_400_BAD_REQUEST,
             )
 

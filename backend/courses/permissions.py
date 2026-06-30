@@ -37,7 +37,9 @@ class CourseAccessPermission(BasePermission):
         if role == "student":
             if view.action == "retrieve":
                 if hasattr(request.user, "student_profile"):
-                    return obj.enrollments.filter(
+                    from courses.models import Enrollment
+                    return Enrollment.objects.filter(
+                        course_slot__course=obj,
                         student=request.user.student_profile
                     ).exists()
             return False

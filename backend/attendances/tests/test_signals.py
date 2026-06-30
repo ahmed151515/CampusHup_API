@@ -24,7 +24,7 @@ class AttendanceSignalTests(AttendanceTestCase):
         
         # Manually trigger bulk_create with ignore_conflicts=True
         # to simulate signal firing twice
-        enrollments = Enrollment.objects.filter(course=self.course).select_related('student')
+        enrollments = Enrollment.objects.filter(course_slot=self.course_slot).select_related('student')
         attendances_to_create = [
             Attendance(session=session, student=enrollment.student)
             for enrollment in enrollments
@@ -58,7 +58,7 @@ class AttendanceSignalTests(AttendanceTestCase):
             email="student3@example.com", password="pass", college_id="STU3", role="student", department=self.department
         )
         student3_profile = StudentProfile.objects.create(user=student3_user, join_date_year=2024)
-        Enrollment.objects.create(course=self.course, student=student3_profile)
+        Enrollment.objects.create(course_slot=self.course_slot, student=student3_profile, academic_year="2025/2026")
         
         # session2 created after student3 enrolls
         session2 = self.create_session()

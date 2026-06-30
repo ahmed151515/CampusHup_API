@@ -28,66 +28,22 @@ from drf_spectacular.utils import (
 )
 from drf_spectacular.types import OpenApiTypes
 
-from common.permissions import IsAdmin
+from common.permissions import IsAdmin, IsStudent
 from accounts.models import Department
-from courses.models import Course, Enrollment
+from courses.models import Course
 from courses.serializers_v2 import CourseSerializerV2
 from courses.views.course import CourseViewSet
+from common.eligibility import (
+    get_eligible_required_slots,
+    get_eligible_elective_slots,
+)
+from common.formatters import (
+    format_required_slots,
+    format_elective_slots,
+)
 
 
-def get_eligible_courses(student_profile, department_courses=None, enrollments=None):
-    """Evaluate academic planning eligibility rules to find eligible courses."""
-    if department_courses is None:
-        dept = student_profile.user.department
-        department_courses = (
-            Course.objects.filter(department=dept, is_active=True)
-            .prefetch_related("prerequisites")
-            .order_by("course_code")
-        )
 
-    if enrollments is None:
-        # Get all enrollments for this student
-        enrollments = Enrollment.objects.filter(student=student_profile).select_related("course")
-
-    # Map course_code to enrollment
-    enrollment_map = {e.course.course_code: e for e in enrollments}
-
-    eligible_courses = []
-    for course in department_courses:
-        course_code = course.course_code
-
-        # Rule 1 & 2: Check student's enrollment status in this course
-        enrollment = enrollment_map.get(course_code)
-        if enrollment:
-            if enrollment.status == "active":
-                # Currently enrolled
-                continue
-            if enrollment.status == "completed":
-                # Completed/passed successfully (grade is None or grade >= 50)
-                if enrollment.grade is None or enrollment.grade >= 50:
-                    continue
-
-        # Rule 3: All prerequisites are satisfied
-        prereqs = course.prerequisites.all()
-        prereqs_satisfied = True
-        for prereq in prereqs:
-            prereq_enrollment = enrollment_map.get(prereq.course_code)
-            if not prereq_enrollment:
-                prereqs_satisfied = False
-                break
-            if prereq_enrollment.status != "completed":
-                prereqs_satisfied = False
-                break
-            if prereq_enrollment.grade is not None and prereq_enrollment.grade < 50:
-                prereqs_satisfied = False
-                break
-
-        if not prereqs_satisfied:
-            continue
-
-        eligible_courses.append(course)
-
-    return eligible_courses
 
 
 @extend_schema_view(
@@ -130,6 +86,18 @@ class CourseViewSetV2(CourseViewSet):
 
     serializer_class = CourseSerializerV2
 
+    def get_permissions(self):
+        match self.action:
+            case "eligible_courses":
+                perms = [IsStudent]
+            case "prerequisites":
+                perms = [IsAuthenticated]
+            case "add_prerequisite" | "remove_prerequisite":
+                perms = [IsAdmin]
+            case _:
+                perms = super().get_permissions()
+        return [p() for p in perms] if isinstance(perms[0], type) else perms
+
     def get_object(self):
         """Override to support case-insensitive lookups on course_code (primary key)."""
         lookup_url_kwarg = self.lookup_url_kwarg or self.lookup_field
@@ -139,9 +107,7 @@ class CourseViewSetV2(CourseViewSet):
             )
         return super().get_object()
 
-    # ------------------------------------------------------------------
-    # plan_test Task 10: POST /api/v2/courses/{code}/add-prerequisite/
-    # ------------------------------------------------------------------
+
 
     @extend_schema(
         tags=["Courses V2"],
@@ -170,7 +136,6 @@ class CourseViewSetV2(CourseViewSet):
         detail=True,
         methods=["post"],
         url_path="add-prerequisite",
-        permission_classes=[IsAdmin],
     )
     def add_prerequisite(self, request, course_code=None):
         """Admin adds a prerequisite to this course.
@@ -208,9 +173,7 @@ class CourseViewSetV2(CourseViewSet):
         serializer = self.get_serializer(course)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
-    # ------------------------------------------------------------------
-    # plan_test Task 10: DELETE /api/v2/courses/{code}/remove-prerequisite/
-    # ------------------------------------------------------------------
+
 
     @extend_schema(
         tags=["Courses V2"],
@@ -239,7 +202,6 @@ class CourseViewSetV2(CourseViewSet):
         detail=True,
         methods=["delete"],
         url_path="remove-prerequisite",
-        permission_classes=[IsAdmin],
     )
     def remove_prerequisite(self, request, course_code=None):
         """Admin removes a prerequisite from this course.
@@ -274,9 +236,7 @@ class CourseViewSetV2(CourseViewSet):
         serializer = self.get_serializer(course)
         return Response(serializer.data, status=status.HTTP_200_OK)
 
-    # ------------------------------------------------------------------
-    # plan_test Task 10: GET /api/v2/courses/{code}/prerequisites/
-    # ------------------------------------------------------------------
+
 
     @extend_schema(
         tags=["Courses V2"],
@@ -303,7 +263,6 @@ class CourseViewSetV2(CourseViewSet):
         detail=True,
         methods=["get"],
         url_path="prerequisites",
-        permission_classes=[IsAuthenticated],
     )
     def prerequisites(self, request, course_code=None):
         """Return the list of prerequisites for this course.
@@ -314,49 +273,34 @@ class CourseViewSetV2(CourseViewSet):
         codes = list(course.prerequisites.values_list("course_code", flat=True))
         return Response({"prerequisites": codes}, status=status.HTTP_200_OK)
 
-    # ------------------------------------------------------------------
-    # plan_test Step 3: GET /api/v2/courses/eligible-courses/
-    # ------------------------------------------------------------------
     @extend_schema(
         tags=["Courses V2"],
         summary="Get eligible courses for current student",
-        description="Returns a list of courses the authenticated student is eligible to enroll in.",
+        description="Returns a structured response of required and elective slots.",
         responses={
-            200: inline_serializer(
-                name="EligibleCoursesResponse",
-                fields={
-                    "eligible_courses": inline_serializer(
-                        name="EligibleCourse",
-                        fields={"course_code": serializers.CharField()},
-                        many=True,
-                    )
-                },
-            ),
-            403: OpenApiResponse(
-                description="Permission denied. Only students can access this endpoint."
-            ),
+            200: OpenApiResponse(description="Eligible slots"),
+            403: OpenApiResponse(description="Permission denied."),
         },
     )
     @action(
         detail=False,
         methods=["get"],
         url_path="eligible-courses",
-        permission_classes=[IsAuthenticated],
     )
     def eligible_courses(self, request):
         user = request.user
-        if user.role != "student" or not hasattr(user, "student_profile"):
-            return Response(
-                {"detail": "Only students can check their course eligibility."},
-                status=status.HTTP_403_FORBIDDEN,
-            )
 
         student_profile = user.student_profile
-        eligible = get_eligible_courses(student_profile)
+        if not student_profile.curriculum:
+            return Response(
+                {"detail": "Student has no assigned curriculum."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-        data = {
-            "eligible_courses": [
-                {"course_code": course.course_code} for course in eligible
-            ]
-        }
-        return Response(data, status=status.HTTP_200_OK)
+        req_slots = get_eligible_required_slots(student_profile)
+        elec_slots = get_eligible_elective_slots(student_profile)
+        
+        return Response({
+            "eligible_required": format_required_slots(req_slots),
+            "eligible_elective": format_elective_slots(elec_slots),
+        }, status=status.HTTP_200_OK)

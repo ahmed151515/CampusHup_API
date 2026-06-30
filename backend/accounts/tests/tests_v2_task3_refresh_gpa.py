@@ -33,17 +33,45 @@ def make_course(admin, dept, code: str, credit_hours: int = 3) -> Course:
         course_name=f"Course {code}",
         description="",
         credit_hours=credit_hours,
-        department=dept,
-        semester=1,
     )
 
 
 def enroll(course: Course, student, grade=None, status: str = "active") -> Enrollment:
-    return Enrollment.objects.create(
+    from courses.models import Curriculum, CurriculumLevel, CourseSlot
+    dept = student.student_profile.user.department
+    curriculum, _ = Curriculum.objects.get_or_create(
+        department=dept,
+        catalog_year=2025,
+        defaults={
+            "name": "Test Curriculum",
+            "graduation_min_credits": 120,
+            "max_credits_per_semester": 18,
+            "max_credits_per_summer": 6,
+        }
+    )
+    level, _ = CurriculumLevel.objects.get_or_create(
+        curriculum=curriculum,
+        level_number=1,
+        defaults={"min_credits": 0}
+    )
+    
+    if not student.student_profile.curriculum:
+        student.student_profile.curriculum = curriculum
+        student.student_profile.save()
+        
+    slot = CourseSlot.objects.create(
+        curriculum_level=level,
+        type="REQUIRED",
         course=course,
+        semester="1"
+    )
+
+    return Enrollment.objects.create(
+        course_slot=slot,
         student=student.student_profile,
         grade=grade,
         status=status,
+        academic_year="2025/2026"
     )
 
 

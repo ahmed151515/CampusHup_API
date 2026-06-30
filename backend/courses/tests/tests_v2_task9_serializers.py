@@ -1,28 +1,13 @@
 """
 Task 9 — v2 Serializers (CourseSerializerV2 with prerequisites)
 ================================================================
-
-Tests for:
-  1. `CourseSerializerV2` exposes `prerequisites` field
-  2. v1 `CourseSerializer` does NOT expose `prerequisites`
-  3. `EnrollmentSerializerV2` still enforces prerequisite validation
-  4. v1 `EnrollmentSerializer` still does NOT validate prerequisites
-
-All tests must FAIL until CourseSerializerV2 exists and is registered on the v2 router.
-
-Plan reference: plan.md § Task 9
-Test plan reference: plan_test.md § Task 9 — v2 Serializers
-  (test_course_serializer_v2_contains_prerequisites,
-   test_course_serializer_v1_has_no_prerequisites,
-   test_enrollment_serializer_v2_calls_validation,
-   test_enrollment_serializer_v1_does_not_validate_prerequisites)
 """
 
 from django.test import TestCase
 from rest_framework.test import APIClient
 
 from accounts.tests import auth_header, make_admin, make_department, make_student
-from courses.models import Course, Enrollment
+from courses.models import Course, Enrollment, Curriculum, CurriculumLevel, CourseSlot
 
 
 # ---------------------------------------------------------------------------
@@ -30,16 +15,22 @@ from courses.models import Course, Enrollment
 # ---------------------------------------------------------------------------
 
 
-def make_course(admin, dept, code: str, credit_hours: int = 3) -> Course:
+def make_course(admin, code: str, credit_hours: int = 3) -> Course:
     return Course.objects.create(
         created_by=admin,
         course_code=code,
         course_name=f"Course {code}",
         description="",
         credit_hours=credit_hours,
-        department=dept,
-        semester=1,
     )
+
+def setup_curriculum(dept):
+    curriculum = Curriculum.objects.create(
+        department=dept, name="Test Curriculum", catalog_year=2025,
+        graduation_min_credits=120, max_credits_per_semester=18, max_credits_per_summer=6
+    )
+    level = CurriculumLevel.objects.create(curriculum=curriculum, level_number=1, min_credits=0)
+    return curriculum, level
 
 
 # ---------------------------------------------------------------------------
@@ -48,21 +39,16 @@ def make_course(admin, dept, code: str, credit_hours: int = 3) -> Course:
 
 
 class TestCourseSerializerV2ContainsPrerequisites(TestCase):
-    """plan_test: test_course_serializer_v2_contains_prerequisites
-    GET /api/v2/courses/{code}/ must include a `prerequisites` key.
-    """
-
     def setUp(self):
         self.dept = make_department()
         self.admin = make_admin()
         self.client = APIClient()
 
-        self.algo = make_course(self.admin, self.dept, "ALGO_T9_A")
-        self.ai = make_course(self.admin, self.dept, "AI_T9_A")
+        self.algo = make_course(self.admin, "ALGO_T9_A")
+        self.ai = make_course(self.admin, "AI_T9_A")
         self.ai.prerequisites.add(self.algo)
 
     def test_v2_course_list_contains_prerequisites_field(self):
-        """plan_test: test_course_serializer_v2_contains_prerequisites — list"""
         response = self.client.get("/api/v2/courses/", **auth_header(self.admin))
         self.assertEqual(response.status_code, 200)
         results = (
@@ -78,7 +64,6 @@ class TestCourseSerializerV2ContainsPrerequisites(TestCase):
         )
 
     def test_v2_course_detail_contains_prerequisites_field(self):
-        """plan_test: test_course_serializer_v2_contains_prerequisites — detail"""
         response = self.client.get(
             f"/api/v2/courses/{self.ai.course_code}/",
             **auth_header(self.admin),
@@ -87,14 +72,12 @@ class TestCourseSerializerV2ContainsPrerequisites(TestCase):
         self.assertIn("prerequisites", response.data)
 
     def test_v2_course_detail_prerequisites_lists_correct_codes(self):
-        """The prerequisites list must contain the correct prerequisite course code."""
         response = self.client.get(
             f"/api/v2/courses/{self.ai.course_code}/",
             **auth_header(self.admin),
         )
         self.assertEqual(response.status_code, 200)
         prereq_data = response.data["prerequisites"]
-        # Accept either a list of codes (strings) or a list of dicts with course_code
         if prereq_data and isinstance(prereq_data[0], dict):
             codes = [p["course_code"] for p in prereq_data]
         else:
@@ -102,7 +85,6 @@ class TestCourseSerializerV2ContainsPrerequisites(TestCase):
         self.assertIn(self.algo.course_code, codes)
 
     def test_v2_course_detail_no_prerequisites_returns_empty_list(self):
-        """A course with no prerequisites must return prerequisites: []"""
         response = self.client.get(
             f"/api/v2/courses/{self.algo.course_code}/",
             **auth_header(self.admin),
@@ -118,20 +100,15 @@ class TestCourseSerializerV2ContainsPrerequisites(TestCase):
 
 
 class TestCourseSerializerV1HasNoPrerequisites(TestCase):
-    """plan_test: test_course_serializer_v1_has_no_prerequisites
-    v1 course endpoints must NOT expose `prerequisites`.
-    """
-
     def setUp(self):
         self.dept = make_department()
         self.admin = make_admin()
         self.client = APIClient()
-        self.algo = make_course(self.admin, self.dept, "ALGO_T9_B")
-        self.ai = make_course(self.admin, self.dept, "AI_T9_B")
+        self.algo = make_course(self.admin, "ALGO_T9_B")
+        self.ai = make_course(self.admin, "AI_T9_B")
         self.ai.prerequisites.add(self.algo)
 
     def test_v1_course_list_has_no_prerequisites_field(self):
-        """plan_test: test_course_serializer_v1_has_no_prerequisites"""
         response = self.client.get("/api/v1/courses/", **auth_header(self.admin))
         self.assertEqual(response.status_code, 200)
         results = (
@@ -155,9 +132,6 @@ class TestCourseSerializerV1HasNoPrerequisites(TestCase):
         self.assertNotIn("prerequisites", response.data)
 
     def test_v1_course_create_response_has_no_prerequisites_field(self):
-        """Creating via v1 must not expose prerequisites in the response."""
-        from accounts.models import Department
-        dept = Department.objects.first()
         response = self.client.post(
             "/api/v1/courses/",
             {
@@ -165,8 +139,6 @@ class TestCourseSerializerV1HasNoPrerequisites(TestCase):
                 "course_name": "New v1 Course",
                 "description": "",
                 "credit_hours": 3,
-                "department": dept.code,
-                "semester": 2,
             },
             format="json",
             **auth_header(self.admin),
@@ -181,44 +153,48 @@ class TestCourseSerializerV1HasNoPrerequisites(TestCase):
 
 
 class TestEnrollmentSerializerV2CallsValidation(TestCase):
-    """plan_test: test_enrollment_serializer_v2_calls_validation
-    Direct serializer-level check: EnrollmentSerializerV2 raises
-    when prerequisites are missing.
-    """
-
     def setUp(self):
         self.dept = make_department()
         self.admin = make_admin()
         self.student = make_student("202709001")
 
-        self.algo = make_course(self.admin, self.dept, "ALGO_T9_C")
-        self.ai = make_course(self.admin, self.dept, "AI_T9_C")
+        self.algo = make_course(self.admin, "ALGO_T9_C")
+        self.ai = make_course(self.admin, "AI_T9_C")
         self.ai.prerequisites.add(self.algo)
+        
+        self.curriculum, self.level = setup_curriculum(self.dept)
+        self.student.student_profile.curriculum = self.curriculum
+        self.student.student_profile.save()
+        
+        self.slot_algo = CourseSlot.objects.create(curriculum_level=self.level, type="REQUIRED", course=self.algo, semester="1")
+        self.slot_ai = CourseSlot.objects.create(curriculum_level=self.level, type="REQUIRED", course=self.ai, semester="2")
 
     def test_v2_serializer_is_invalid_when_prerequisite_not_met(self):
-        """plan_test: test_enrollment_serializer_v2_calls_validation"""
         from courses.serializers_v2 import EnrollmentSerializerV2
         serializer = EnrollmentSerializerV2(data={
             "student": self.student.student_profile.pk,
-            "course": self.ai.course_code,
+            "course_slot": self.slot_ai.pk,
+            "academic_year": "2025/2026"
         })
         self.assertFalse(
             serializer.is_valid(),
             "Serializer must be invalid when prerequisite not completed",
         )
-        self.assertIn("course", serializer.errors)
+        self.assertIn("course_slot", serializer.errors)
 
     def test_v2_serializer_is_valid_when_prerequisite_met(self):
         Enrollment.objects.create(
-            course=self.algo,
+            course_slot=self.slot_algo,
             student=self.student.student_profile,
             grade=75,
             status="completed",
+            academic_year="2025/2026"
         )
         from courses.serializers_v2 import EnrollmentSerializerV2
         serializer = EnrollmentSerializerV2(data={
             "student": self.student.student_profile.pk,
-            "course": self.ai.course_code,
+            "course_slot": self.slot_ai.pk,
+            "academic_year": "2025/2026"
         })
         self.assertTrue(
             serializer.is_valid(),
@@ -226,36 +202,38 @@ class TestEnrollmentSerializerV2CallsValidation(TestCase):
         )
 
     def test_v2_serializer_error_message_format(self):
-        """Error must be {"course": ["Missing prerequisite: <code>"]}"""
         from courses.serializers_v2 import EnrollmentSerializerV2
         serializer = EnrollmentSerializerV2(data={
             "student": self.student.student_profile.pk,
-            "course": self.ai.course_code,
+            "course_slot": self.slot_ai.pk,
+            "academic_year": "2025/2026"
         })
         serializer.is_valid()
-        error_text = " ".join(str(e) for e in serializer.errors.get("course", [])).lower()
+        error_text = " ".join(str(e) for e in serializer.errors.get("course_slot", [])).lower()
         self.assertIn("prerequisite", error_text)
         self.assertIn(self.algo.course_code.lower(), error_text)
 
     def test_v2_partial_update_still_validates_prerequisites(self):
-        free = make_course(self.admin, self.dept, "FREE_T9_C")
+        free = make_course(self.admin, "FREE_T9_C")
+        slot_free = CourseSlot.objects.create(curriculum_level=self.level, type="REQUIRED", course=free, semester="1")
         enrollment = Enrollment.objects.create(
-            course=free,
+            course_slot=slot_free,
             student=self.student.student_profile,
             grade=None,
             status="active",
+            academic_year="2025/2026"
         )
         from courses.serializers_v2 import EnrollmentSerializerV2
         serializer = EnrollmentSerializerV2(
             enrollment,
-            data={"course": self.ai.course_code},
+            data={"course_slot": self.slot_ai.pk},
             partial=True,
         )
         self.assertFalse(
             serializer.is_valid(),
             "Partial update must still enforce prerequisites",
         )
-        self.assertIn("course", serializer.errors)
+        self.assertIn("course_slot", serializer.errors)
 
 
 # ---------------------------------------------------------------------------
@@ -264,32 +242,23 @@ class TestEnrollmentSerializerV2CallsValidation(TestCase):
 
 
 class TestEnrollmentSerializerV1DoesNotValidatePrerequisites(TestCase):
-    """plan_test: test_enrollment_serializer_v1_does_not_validate_prerequisites
-    The v1 EnrollmentSerializer must never perform prerequisite validation.
-    """
-
     def setUp(self):
         self.dept = make_department()
         self.admin = make_admin()
         self.student = make_student("202709002")
 
-        self.algo = make_course(self.admin, self.dept, "ALGO_T9_D")
-        self.ai = make_course(self.admin, self.dept, "AI_T9_D")
+        self.algo = make_course(self.admin, "ALGO_T9_D")
+        self.ai = make_course(self.admin, "AI_T9_D")
         self.ai.prerequisites.add(self.algo)
-        # Deliberately NO completed enrollment in ALGO_T9_D
 
     def test_v1_serializer_is_valid_even_without_prerequisite(self):
-        """plan_test: test_enrollment_serializer_v1_does_not_validate_prerequisites"""
         from courses.serializers import EnrollmentSerializer
         serializer = EnrollmentSerializer(data={
             "student": self.student.student_profile.pk,
         })
-        # The v1 serializer accepts student alone (course comes from the URL in the view)
-        # It must not raise any prerequisite error
         self.assertNotIn("course", serializer.errors if not serializer.is_valid() else {})
 
     def test_v1_endpoint_still_enrolls_without_prerequisites(self):
-        """plan_test: test_enrollment_serializer_v1_does_not_validate_prerequisites — endpoint"""
         from rest_framework.test import APIClient
         client = APIClient()
         response = client.post(
@@ -301,7 +270,6 @@ class TestEnrollmentSerializerV1DoesNotValidatePrerequisites(TestCase):
         self.assertIn(
             response.status_code,
             (200, 201),
-            f"v1 must not check prerequisites. Got {response.status_code}: {response.data}",
         )
 
 
@@ -311,16 +279,12 @@ class TestEnrollmentSerializerV1DoesNotValidatePrerequisites(TestCase):
 
 
 class TestV2CourseDetailContainsPrerequisites(TestCase):
-    """plan_test: test_v2_course_detail_contains_prerequisites
-    Endpoint-level test: GET /api/v2/courses/{code}/ returns prerequisites.
-    """
-
     def setUp(self):
         self.dept = make_department()
         self.admin = make_admin()
         self.client = APIClient()
-        self.algo = make_course(self.admin, self.dept, "ALGO_T9_E")
-        self.ai = make_course(self.admin, self.dept, "AI_T9_E")
+        self.algo = make_course(self.admin, "ALGO_T9_E")
+        self.ai = make_course(self.admin, "AI_T9_E")
         self.ai.prerequisites.add(self.algo)
 
     def test_v2_course_detail_prerequisites_field_is_list(self):
@@ -332,7 +296,6 @@ class TestV2CourseDetailContainsPrerequisites(TestCase):
         self.assertIsInstance(response.data["prerequisites"], list)
 
     def test_v2_course_list_all_items_have_prerequisites_field(self):
-        """Every item in the v2 course list must have prerequisites."""
         response = self.client.get("/api/v2/courses/", **auth_header(self.admin))
         self.assertEqual(response.status_code, 200)
         results = (

@@ -112,6 +112,19 @@ class StudentProfile(models.Model):
         default=0.00,
     )
 
+    total_hours = models.PositiveSmallIntegerField(
+        help_text="Total credit hours the student has completed",
+        default=0,
+    )
+
+    curriculum = models.ForeignKey(
+        "courses.Curriculum",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="students",
+    )
+
     def __str__(self):
         return f"StudentProfile({self.user.college_id})"
 
@@ -130,14 +143,14 @@ class StudentProfile(models.Model):
             student=self,
             status="completed",
             grade__isnull=False,
-        ).select_related("course")
+        ).select_related("course_slot__course")
 
         total_points = 0.0
         total_credits = 0
 
         for enrollment in completed:
             points = grade_to_gpa_points(enrollment.grade)
-            credits = enrollment.course.credit_hours
+            credits = enrollment.course_slot.course.credit_hours
             total_points += points * credits
             total_credits += credits
 
@@ -146,7 +159,67 @@ class StudentProfile(models.Model):
         else:
             self.gpa = Decimal(str(round(total_points / total_credits, 2)))
 
-        self.save(update_fields=["gpa"])
+        self.total_hours = total_credits
+
+        self.save(update_fields=["gpa", "total_hours"])
+
+    def curriculum_study_plan(self) -> dict:
+        """Return the structured study plan for this student's curriculum.
+
+        Raises ValueError if no curriculum is assigned.
+        """
+        curriculum = self.curriculum
+        if not curriculum:
+            raise ValueError("No curriculum assigned.")
+
+        levels = []
+        for level in curriculum.levels.prefetch_related("slots__course"):
+            slots = [
+                {
+                    "id": slot.id,
+                    "type": slot.type,
+                    "semester": slot.semester,
+                    "course_code": slot.course.course_code if slot.course else None,
+                }
+                for slot in level.slots.all()
+            ]
+            levels.append({"level": level.level_number, "slots": slots})
+
+        return {"curriculum_name": curriculum.name, "levels": levels}
+
+    def graduation_audit(self) -> dict:
+        """Return completed/remaining slot counts and credit progress.
+
+        Requires self.curriculum to be set; raises ValueError if not.
+        """
+        from courses.models import CourseSlot, Enrollment
+
+        curriculum = self.curriculum
+        if not curriculum:
+            raise ValueError("No curriculum assigned.")
+
+        all_required = CourseSlot.objects.filter(
+            curriculum_level__curriculum=curriculum, type="REQUIRED"
+        ).count()
+        all_electives = CourseSlot.objects.filter(
+            curriculum_level__curriculum=curriculum, type="ELECTIVE"
+        ).count()
+
+        completed = Enrollment.objects.filter(
+            student=self, status="completed"
+        ).select_related("course_slot")
+
+        req_done = sum(1 for e in completed if e.course_slot.type == "REQUIRED")
+        elec_done = len(completed) - req_done
+
+        return {
+            "required_completed": req_done,
+            "required_remaining": max(0, all_required - req_done),
+            "elective_slots_filled": elec_done,
+            "elective_slots_remaining": max(0, all_electives - elec_done),
+            "credits_completed": self.total_hours,
+            "credits_remaining": max(0, curriculum.graduation_min_credits - self.total_hours),
+        }
 
 
 class FacultyProfile(models.Model):

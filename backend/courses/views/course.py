@@ -5,12 +5,14 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
 from ..permissions import CourseAccessPermission
-from ..models import Course
+from ..models import Course, Enrollment, CourseSlot
 from ..serializers import (
     CourseSerializer,
     EnrollmentSerializer,
     CourseFacultySerializer,
 )
+
+_V1_LEGACY_CURRICULUM_NAME = "__v1_legacy_dummy__"
 
 
 @extend_schema_view(
@@ -82,21 +84,19 @@ class CourseViewSet(viewsets.ModelViewSet):
             return Course.objects.none()
         elif role == "student":
             if hasattr(user, "student_profile"):
-                return qs.filter(enrollments__student=user.student_profile)
+                enrolled_slot_ids = Enrollment.objects.filter(
+                    student=user.student_profile
+                ).values_list("course_slot_id", flat=True)
+                course_ids = CourseSlot.objects.filter(
+                    pk__in=enrolled_slot_ids
+                ).values_list("course_id", flat=True)
+                return qs.filter(course_code__in=course_ids)
             return Course.objects.none()
 
         return Course.objects.none()
 
     def perform_create(self, serializer):
-        from accounts.models import Department
-
-        if "department" not in serializer.validated_data:
-            dept, _ = Department.objects.get_or_create(
-                code="03", defaults={"name": "cs"}
-            )
-            serializer.save(created_by=self.request.user, department=dept)
-        else:
-            serializer.save(created_by=self.request.user)
+        serializer.save(created_by=self.request.user)
 
     @extend_schema(
         tags=["courses"],
@@ -112,12 +112,15 @@ class CourseViewSet(viewsets.ModelViewSet):
         serializer = EnrollmentSerializer(data=request.data)
         if serializer.is_valid():
             student = serializer.validated_data.get("student")
-            if course.enrollments.filter(student=student).exists():
+            if Enrollment.objects.filter(course_slot__course=course, student=student).exists():
                 return Response(
                     {"detail": "This student is already enrolled in this course."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
-            serializer.save(course=course)
+            
+            # v1 legacy support: get or create a dummy slot
+            slot = self._get_or_create_v1_dummy_slot(course)
+            serializer.save(course_slot=slot, academic_year="2025/2026")
             return Response(serializer.data, status=status.HTTP_201_CREATED)
         return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
 
@@ -129,14 +132,46 @@ class CourseViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=["get"], url_path="enrollments")
     def list_enrollments(self, request, course_code=None):
         course = self.get_object()
-        enrollments = course.enrollments.all()
+        enrollments = Enrollment.objects.filter(course_slot__course=course)
         serializer = EnrollmentSerializer(enrollments, many=True)
         return Response(serializer.data)
+
+    def _get_or_create_v1_dummy_slot(self, course):
+        """Legacy v1 compatibility shim — maps old course-FK enrollments to the new slot structure.
+
+        v1 enrollment is deprecated. All new enrollment must use v2 with a real CourseSlot.
+        This method must NEVER be called from v2 code.
+        """
+        from courses.models import CourseSlot, CurriculumLevel, Curriculum
+        from accounts.models import Department
+
+        slot = CourseSlot.objects.filter(course=course).first()
+        if slot:
+            return slot
+
+        dept = course.created_by.department if course.created_by else Department.objects.first()
+        curriculum, _ = Curriculum.objects.get_or_create(
+            name=_V1_LEGACY_CURRICULUM_NAME,
+            defaults={
+                "department": dept,
+                "catalog_year": 0,
+                "graduation_min_credits": 0,
+                "max_credits_per_semester": 0,
+                "max_credits_per_summer": 0,
+            },
+        )
+        level, _ = CurriculumLevel.objects.get_or_create(
+            curriculum=curriculum, level_number=1, defaults={"min_credits": 0}
+        )
+        return CourseSlot.objects.create(
+            curriculum_level=level, type="REQUIRED", course=course, semester="1"
+        )
 
     @extend_schema(
         tags=["courses"],
         summary="Assign a faculty member to this course",
-        description="Assign a lecturer or assistant to the course. Requires Admin permissions.",
+        description="DEPRECATED: Use /api/v2/courses/{course_code}/faculty/ instead. Assign a lecturer or assistant to the course. Requires Admin permissions.",
+        deprecated=True,
         request=CourseFacultySerializer,
         responses={201: CourseFacultySerializer, 400: "Bad Request"},
     )
@@ -146,23 +181,16 @@ class CourseViewSet(viewsets.ModelViewSet):
         serializer = CourseFacultySerializer(data=request.data)
         if serializer.is_valid():
             faculty = serializer.validated_data.get("faculty")
-            role = serializer.validated_data.get("role")
+            academic_year = serializer.validated_data.get("academic_year")
+            semester = serializer.validated_data.get("semester")
 
-            # Check if this specific person is already assigned to this course
-            if course.faculty_assignments.filter(faculty=faculty).exists():
+            if course.faculty_assignments.filter(
+                faculty=faculty,
+                academic_year=academic_year,
+                semester=semester
+            ).exists():
                 return Response(
-                    {
-                        "detail": "This faculty member is already assigned to this course."
-                    },
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-
-            # Check if this role is already filled by someone else
-            if course.faculty_assignments.filter(role=role).exists():
-                return Response(
-                    {
-                        "detail": f"A {role} is already assigned to this course. Each course can have at most one lecturer and one assistant."
-                    },
+                    {"detail": "This faculty member is already assigned to this course for this term."},
                     status=status.HTTP_400_BAD_REQUEST,
                 )
             serializer.save(course=course)

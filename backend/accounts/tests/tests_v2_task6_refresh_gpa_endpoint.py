@@ -18,7 +18,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from accounts.tests import auth_header, make_admin, make_department, make_student, make_faculty
-from courses.models import Course, Enrollment
+from courses.models import Course, Enrollment, Curriculum, CurriculumLevel, CourseSlot
 
 
 # ---------------------------------------------------------------------------
@@ -33,8 +33,6 @@ def make_course(admin, dept, code: str, credit_hours: int = 3) -> Course:
         course_name=f"Course {code}",
         description="",
         credit_hours=credit_hours,
-        department=dept,
-        semester=1,
     )
 
 
@@ -61,17 +59,49 @@ class TestV2RefreshGpaSuccess(TestCase):
         # Create two completed enrollments so GPA = 3.43
         course_a = make_course(self.admin, self.dept, "CS_T6_A", credit_hours=3)
         course_b = make_course(self.admin, self.dept, "CS_T6_B", credit_hours=4)
-        Enrollment.objects.create(
+
+        self.curriculum = Curriculum.objects.create(
+            department=self.dept,
+            name="Test Curriculum",
+            catalog_year=2025,
+            graduation_min_credits=120,
+            max_credits_per_semester=18,
+            max_credits_per_summer=6,
+        )
+        self.level = CurriculumLevel.objects.create(
+            curriculum=self.curriculum,
+            level_number=1,
+            min_credits=0,
+        )
+        self.student.student_profile.curriculum = self.curriculum
+        self.student.student_profile.save()
+
+        slot_a = CourseSlot.objects.create(
+            curriculum_level=self.level,
+            type="REQUIRED",
             course=course_a,
+            semester="1",
+        )
+        slot_b = CourseSlot.objects.create(
+            curriculum_level=self.level,
+            type="REQUIRED",
+            course=course_b,
+            semester="1",
+        )
+
+        Enrollment.objects.create(
+            course_slot=slot_a,
             student=self.student.student_profile,
             grade=95,   # 4.0 × 3cr
             status="completed",
+            academic_year="2025/2026",
         )
         Enrollment.objects.create(
-            course=course_b,
+            course_slot=slot_b,
             student=self.student.student_profile,
             grade=80,   # 3.0 × 4cr
             status="completed",
+            academic_year="2025/2026",
         )
 
     def test_v2_refresh_gpa_returns_200(self):

@@ -5,7 +5,7 @@ from django.core.cache import cache
 import datetime
 
 from accounts.models import User, FacultyProfile, StudentProfile, Department
-from courses.models import Course, Enrollment, CourseFaculty
+from courses.models import Course, Enrollment, CourseFaculty, Curriculum, CurriculumLevel, CourseSlot
 from attendances.models import AttendanceSession, Attendance
 
 
@@ -36,12 +36,45 @@ class SharedAttendanceSetup:
         )
         
         self.course = Course.objects.create(
-            course_code="CS101", course_name="Intro to CS", credit_hours=3, department=self.department, semester=1
+            course_code="CS101", course_name="Intro to CS", credit_hours=3
         )
-        CourseFaculty.objects.create(course=self.course, faculty=self.faculty_profile, role="lecturer")
+        CourseFaculty.objects.create(
+            course=self.course,
+            faculty=self.faculty_profile,
+            academic_year="2025/2026",
+            semester="1",
+        )
         
-        self.enrollment1 = Enrollment.objects.create(course=self.course, student=self.student1_profile)
-        self.enrollment2 = Enrollment.objects.create(course=self.course, student=self.student2_profile)
+        self.curriculum = Curriculum.objects.create(
+            department=self.department,
+            name="Test Curriculum",
+            catalog_year=2025,
+            graduation_min_credits=120,
+            max_credits_per_semester=18,
+            max_credits_per_summer=6,
+        )
+        self.level = CurriculumLevel.objects.create(
+            curriculum=self.curriculum,
+            level_number=1,
+            min_credits=0,
+        )
+        self.course_slot = CourseSlot.objects.create(
+            curriculum_level=self.level,
+            type="REQUIRED",
+            course=self.course,
+            semester="1",
+        )
+        
+        self.enrollment1 = Enrollment.objects.create(
+            course_slot=self.course_slot,
+            student=self.student1_profile,
+            academic_year="2025/2026",
+        )
+        self.enrollment2 = Enrollment.objects.create(
+            course_slot=self.course_slot,
+            student=self.student2_profile,
+            academic_year="2025/2026",
+        )
 
     def tearDown(self):
         cache.clear()

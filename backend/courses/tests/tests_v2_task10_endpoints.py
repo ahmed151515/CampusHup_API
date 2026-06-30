@@ -1,21 +1,6 @@
 """
 Task 10 — v2 Endpoints: Prerequisite Management Actions
 =========================================================
-
-Tests for the v2 course viewset actions that manage prerequisites:
-  POST /api/v2/courses/{code}/add-prerequisite/
-  DELETE /api/v2/courses/{code}/remove-prerequisite/
-  GET  /api/v2/courses/{code}/prerequisites/
-
-Also includes the plan_test.md Task 10 endpoint-level tests:
-  test_v2_course_detail_contains_prerequisites  → already passing (Task 9)
-  test_v2_enrollment_requires_prerequisites     → already passing (Task 8)
-  test_v2_enrollment_allows_valid_student       → already passing (Task 8)
-
-All prerequisite management action tests FAIL until the actions are implemented.
-
-Plan reference: plan.md § Task 11 (v2 Viewsets & Router)
-Test plan reference: plan_test.md § Task 10 — v2 Endpoints
 """
 
 from django.test import TestCase
@@ -23,7 +8,7 @@ from rest_framework import status
 from rest_framework.test import APIClient
 
 from accounts.tests import auth_header, make_admin, make_department, make_faculty, make_student
-from courses.models import Course, Enrollment
+from courses.models import Course, Enrollment, Curriculum, CurriculumLevel, CourseSlot
 
 
 # ---------------------------------------------------------------------------
@@ -31,16 +16,22 @@ from courses.models import Course, Enrollment
 # ---------------------------------------------------------------------------
 
 
-def make_course(admin, dept, code: str) -> Course:
+def make_course(admin, code: str) -> Course:
     return Course.objects.create(
         created_by=admin,
         course_code=code,
         course_name=f"Course {code}",
         description="",
         credit_hours=3,
-        department=dept,
-        semester=1,
     )
+
+def setup_curriculum(dept):
+    curriculum = Curriculum.objects.create(
+        department=dept, name="Test Curriculum", catalog_year=2025,
+        graduation_min_credits=120, max_credits_per_semester=18, max_credits_per_summer=6
+    )
+    level = CurriculumLevel.objects.create(curriculum=curriculum, level_number=1, min_credits=0)
+    return curriculum, level
 
 
 def add_prereq_url(course_code: str) -> str:
@@ -56,24 +47,24 @@ def list_prereq_url(course_code: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# plan_test Task 10: test_v2_course_detail_contains_prerequisites  (already pass)
-# These are re-confirmed here at the endpoint level.
+# plan_test Task 10: test_v2_course_detail_contains_prerequisites
 # ---------------------------------------------------------------------------
 
 
 class TestV2CourseDetailEndpoint(TestCase):
-    """Endpoint-level confirmations — these pass immediately after Task 9."""
-
     def setUp(self):
         self.dept = make_department()
         self.admin = make_admin()
         self.client = APIClient()
-        self.algo = make_course(self.admin, self.dept, "ALGO_T10_A")
-        self.ai = make_course(self.admin, self.dept, "AI_T10_A")
+        self.algo = make_course(self.admin, "ALGO_T10_A")
+        self.ai = make_course(self.admin, "AI_T10_A")
         self.ai.prerequisites.add(self.algo)
+        
+        self.curriculum, self.level = setup_curriculum(self.dept)
+        self.slot_algo = CourseSlot.objects.create(curriculum_level=self.level, type="REQUIRED", course=self.algo, semester="1")
+        self.slot_ai = CourseSlot.objects.create(curriculum_level=self.level, type="REQUIRED", course=self.ai, semester="2")
 
     def test_v2_course_detail_contains_prerequisites(self):
-        """plan_test: test_v2_course_detail_contains_prerequisites"""
         response = self.client.get(
             f"/api/v2/courses/{self.ai.course_code}/",
             **auth_header(self.admin),
@@ -83,26 +74,30 @@ class TestV2CourseDetailEndpoint(TestCase):
         self.assertIn(self.algo.course_code, response.data["prerequisites"])
 
     def test_v2_enrollment_requires_prerequisites(self):
-        """plan_test: test_v2_enrollment_requires_prerequisites — 400 when unmet."""
         student = make_student("202710001")
+        student.student_profile.curriculum = self.curriculum
+        student.student_profile.save()
+        
         response = self.client.post(
             "/api/v2/courses/enrollments/",
-            {"course": self.ai.course_code, "student": student.student_profile.pk},
+            {"course_slot": self.slot_ai.pk, "student": student.student_profile.pk, "academic_year": "2025/2026"},
             format="json",
             **auth_header(self.admin),
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_v2_enrollment_allows_valid_student(self):
-        """plan_test: test_v2_enrollment_allows_valid_student — 201 when met."""
         student = make_student("202710002")
+        student.student_profile.curriculum = self.curriculum
+        student.student_profile.save()
+        
         Enrollment.objects.create(
-            course=self.algo, student=student.student_profile,
-            grade=80, status="completed",
+            course_slot=self.slot_algo, student=student.student_profile,
+            grade=80, status="completed", academic_year="2025/2026"
         )
         response = self.client.post(
             "/api/v2/courses/enrollments/",
-            {"course": self.ai.course_code, "student": student.student_profile.pk},
+            {"course_slot": self.slot_ai.pk, "student": student.student_profile.pk, "academic_year": "2025/2026"},
             format="json",
             **auth_header(self.admin),
         )
@@ -115,17 +110,14 @@ class TestV2CourseDetailEndpoint(TestCase):
 
 
 class TestAddPrerequisiteAction(TestCase):
-    """Admin can add a prerequisite to a course via a dedicated POST action."""
-
     def setUp(self):
         self.dept = make_department()
         self.admin = make_admin()
         self.client = APIClient()
-        self.algo = make_course(self.admin, self.dept, "ALGO_T10_B")
-        self.ai = make_course(self.admin, self.dept, "AI_T10_B")
+        self.algo = make_course(self.admin, "ALGO_T10_B")
+        self.ai = make_course(self.admin, "AI_T10_B")
 
     def test_admin_can_add_prerequisite(self):
-        """POST add-prerequisite returns 200 and link is created."""
         response = self.client.post(
             add_prereq_url(self.ai.course_code),
             {"prerequisite": self.algo.course_code},
@@ -136,7 +128,6 @@ class TestAddPrerequisiteAction(TestCase):
         self.assertIn(self.algo.course_code, self.ai.prerequisites.values_list("course_code", flat=True))
 
     def test_add_prerequisite_response_contains_prerequisites_list(self):
-        """Response must include the updated prerequisites list."""
         response = self.client.post(
             add_prereq_url(self.ai.course_code),
             {"prerequisite": self.algo.course_code},
@@ -147,7 +138,6 @@ class TestAddPrerequisiteAction(TestCase):
         self.assertIn("prerequisites", response.data)
 
     def test_add_self_as_prerequisite_returns_400(self):
-        """A course cannot be its own prerequisite."""
         response = self.client.post(
             add_prereq_url(self.ai.course_code),
             {"prerequisite": self.ai.course_code},
@@ -157,7 +147,6 @@ class TestAddPrerequisiteAction(TestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_add_nonexistent_prerequisite_returns_400(self):
-        """Adding a course that doesn't exist → 400."""
         response = self.client.post(
             add_prereq_url(self.ai.course_code),
             {"prerequisite": "DOES_NOT_EXIST"},
@@ -167,7 +156,6 @@ class TestAddPrerequisiteAction(TestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_non_admin_cannot_add_prerequisite_returns_403(self):
-        """Only admins can manage prerequisites."""
         student = make_student("202710010")
         response = self.client.post(
             add_prereq_url(self.ai.course_code),
@@ -193,18 +181,15 @@ class TestAddPrerequisiteAction(TestCase):
 
 
 class TestRemovePrerequisiteAction(TestCase):
-    """Admin can remove a prerequisite link."""
-
     def setUp(self):
         self.dept = make_department()
         self.admin = make_admin()
         self.client = APIClient()
-        self.algo = make_course(self.admin, self.dept, "ALGO_T10_C")
-        self.ai = make_course(self.admin, self.dept, "AI_T10_C")
+        self.algo = make_course(self.admin, "ALGO_T10_C")
+        self.ai = make_course(self.admin, "AI_T10_C")
         self.ai.prerequisites.add(self.algo)
 
     def test_admin_can_remove_prerequisite(self):
-        """DELETE remove-prerequisite returns 200 and link is removed."""
         response = self.client.delete(
             remove_prereq_url(self.ai.course_code),
             {"prerequisite": self.algo.course_code},
@@ -226,8 +211,7 @@ class TestRemovePrerequisiteAction(TestCase):
         self.assertEqual(list(response.data["prerequisites"]), [])
 
     def test_remove_nonexistent_prerequisite_returns_400(self):
-        """Removing a link that doesn't exist → 400."""
-        math = make_course(self.admin, self.dept, "MATH_T10_C")  # not a prereq
+        math = make_course(self.admin, "MATH_T10_C")
         response = self.client.delete(
             remove_prereq_url(self.ai.course_code),
             {"prerequisite": math.course_code},
@@ -253,15 +237,13 @@ class TestRemovePrerequisiteAction(TestCase):
 
 
 class TestListPrerequisitesAction(TestCase):
-    """GET /api/v2/courses/{code}/prerequisites/ returns the prerequisites list."""
-
     def setUp(self):
         self.dept = make_department()
         self.admin = make_admin()
         self.client = APIClient()
-        self.algo = make_course(self.admin, self.dept, "ALGO_T10_D")
-        self.math = make_course(self.admin, self.dept, "MATH_T10_D")
-        self.ai = make_course(self.admin, self.dept, "AI_T10_D")
+        self.algo = make_course(self.admin, "ALGO_T10_D")
+        self.math = make_course(self.admin, "MATH_T10_D")
+        self.ai = make_course(self.admin, "AI_T10_D")
         self.ai.prerequisites.add(self.algo, self.math)
 
     def test_list_returns_200_with_prerequisites(self):
@@ -291,10 +273,7 @@ class TestListPrerequisitesAction(TestCase):
         self.assertEqual(list(results), [])
 
     def test_student_can_view_prerequisites(self):
-        """Students should be able to see what is required before enrolling."""
         student = make_student("202710012")
-        # Need to enroll student in ai course first to make it visible via v2 course viewset
-        # But admin can always see — test with admin for now
         response = self.client.get(
             list_prereq_url(self.ai.course_code),
             **auth_header(self.admin),
@@ -303,19 +282,17 @@ class TestListPrerequisitesAction(TestCase):
 
 
 # ---------------------------------------------------------------------------
-# v1 contract — add/remove actions must NOT exist on v1
+# v1 contract
 # ---------------------------------------------------------------------------
 
 
 class TestV1CourseHasNoPrerequisiteActions(TestCase):
-    """v1 course endpoint must NOT have add-prerequisite or remove-prerequisite actions."""
-
     def setUp(self):
         self.dept = make_department()
         self.admin = make_admin()
         self.client = APIClient()
-        self.algo = make_course(self.admin, self.dept, "ALGO_T10_E")
-        self.ai = make_course(self.admin, self.dept, "AI_T10_E")
+        self.algo = make_course(self.admin, "ALGO_T10_E")
+        self.ai = make_course(self.admin, "AI_T10_E")
 
     def test_v1_add_prerequisite_action_not_found(self):
         response = self.client.post(

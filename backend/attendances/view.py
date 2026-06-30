@@ -74,7 +74,7 @@ class AttendanceViewSet(viewsets.GenericViewSet):
             case "list_session":
                 return qs.annotate(
                     total_students=Count(
-                        "course__enrollments",
+                        "course__required_slots__enrollments",
                         distinct=True,
                     ),
                     present_count=Count(
@@ -91,7 +91,7 @@ class AttendanceViewSet(viewsets.GenericViewSet):
                     .prefetch_related("attendances__student__user")
                     .annotate(
                         total_students=Count(
-                            "course__enrollments",
+                            "course__required_slots__enrollments",
                             distinct=True,
                         ),
                         present_count=Count(
@@ -107,7 +107,7 @@ class AttendanceViewSet(viewsets.GenericViewSet):
             case "create_session" | "extend_session":
                 return qs.filter(end_at__gt=timezone.now()).annotate(
                     total_students=Count(
-                        "course__enrollments",
+                        "course__required_slots__enrollments",
                         distinct=True,
                     ),
                     present_count=Count(

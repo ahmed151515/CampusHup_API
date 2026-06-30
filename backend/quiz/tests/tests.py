@@ -27,7 +27,7 @@ from accounts.tests import (
     make_faculty,
     make_student,
 )
-from courses.models import CourseFaculty, Enrollment, Course
+from courses.models import CourseFaculty, Enrollment, Course, Curriculum, CurriculumLevel, CourseSlot
 from quiz.models import Quiz, Question, QuizSubmission, SubmissionAnswer
 
 
@@ -35,14 +35,13 @@ from quiz.models import Quiz, Question, QuizSubmission, SubmissionAnswer
 # Helpers
 # ---------------------------------------------------------------------------
 
+
 def make_course(dept, code="cs101"):
     return Course.objects.get_or_create(
         course_code=code,
         defaults={
             "course_name": "Test Course",
             "credit_hours": 3,
-            "department": dept,
-            "semester": 1,
         },
     )[0]
 
@@ -106,6 +105,7 @@ VALID_QUIZ_PAYLOAD = {
 # Shared setUp mixin
 # ---------------------------------------------------------------------------
 
+
 class QuizTestBase(APITestCase):
     """
     Creates:
@@ -124,13 +124,38 @@ class QuizTestBase(APITestCase):
         CourseFaculty.objects.get_or_create(
             course=self.course,
             faculty=self.faculty_user.faculty_profile,
-            defaults={"role": "lecturer"},
+            defaults={"academic_year": "2025/2026", "semester": "1"},
         )
 
         self.student_user = make_student("202601001")
-        Enrollment.objects.get_or_create(
+        
+        # Shared Curriculum Setup
+        self.curriculum = Curriculum.objects.create(
+            department=self.dept,
+            name="Test Curriculum",
+            catalog_year=2025,
+            graduation_min_credits=120,
+            max_credits_per_semester=18,
+            max_credits_per_summer=6,
+        )
+        self.level = CurriculumLevel.objects.create(
+            curriculum=self.curriculum,
+            level_number=1,
+            min_credits=0,
+        )
+        self.slot = CourseSlot.objects.create(
+            curriculum_level=self.level,
+            type="REQUIRED",
             course=self.course,
+            semester="1",
+        )
+        self.student_user.student_profile.curriculum = self.curriculum
+        self.student_user.student_profile.save()
+
+        Enrollment.objects.get_or_create(
+            course_slot=self.slot,
             student=self.student_user.student_profile,
+            defaults={"academic_year": "2025/2026"},
         )
 
         self.other_faculty = make_faculty("DR002")  # not assigned to course
@@ -147,6 +172,7 @@ class QuizTestBase(APITestCase):
 # ---------------------------------------------------------------------------
 # QuizListTests
 # ---------------------------------------------------------------------------
+
 
 class QuizListTests(QuizTestBase):
     """GET /api/v1/<course_code>/quiz/"""
@@ -176,27 +202,34 @@ class QuizListTests(QuizTestBase):
 # QuizCreateTests
 # ---------------------------------------------------------------------------
 
+
 class QuizCreateTests(QuizTestBase):
     """POST /api/v1/<course_code>/quiz/"""
 
     def test_create_as_faculty_returns_201(self):
         r = self.client.post(
-            self.list_url, VALID_QUIZ_PAYLOAD, format="json",
-            **auth_header(self.faculty_user)
+            self.list_url,
+            VALID_QUIZ_PAYLOAD,
+            format="json",
+            **auth_header(self.faculty_user),
         )
         self.assertEqual(r.status_code, status.HTTP_201_CREATED)
 
     def test_create_as_admin_returns_403(self):
         r = self.client.post(
-            self.list_url, VALID_QUIZ_PAYLOAD, format="json",
-            **auth_header(self.admin_user)
+            self.list_url,
+            VALID_QUIZ_PAYLOAD,
+            format="json",
+            **auth_header(self.admin_user),
         )
         self.assertEqual(r.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_create_as_student_returns_403(self):
         r = self.client.post(
-            self.list_url, VALID_QUIZ_PAYLOAD, format="json",
-            **auth_header(self.student_user)
+            self.list_url,
+            VALID_QUIZ_PAYLOAD,
+            format="json",
+            **auth_header(self.student_user),
         )
         self.assertEqual(r.status_code, status.HTTP_403_FORBIDDEN)
 
@@ -206,15 +239,19 @@ class QuizCreateTests(QuizTestBase):
 
     def test_create_persists_quiz_in_db(self):
         self.client.post(
-            self.list_url, VALID_QUIZ_PAYLOAD, format="json",
-            **auth_header(self.faculty_user)
+            self.list_url,
+            VALID_QUIZ_PAYLOAD,
+            format="json",
+            **auth_header(self.faculty_user),
         )
         self.assertTrue(Quiz.objects.filter(title="New Quiz").exists())
 
     def test_create_persists_nested_questions(self):
         self.client.post(
-            self.list_url, VALID_QUIZ_PAYLOAD, format="json",
-            **auth_header(self.faculty_user)
+            self.list_url,
+            VALID_QUIZ_PAYLOAD,
+            format="json",
+            **auth_header(self.faculty_user),
         )
         quiz = Quiz.objects.get(title="New Quiz")
         self.assertEqual(quiz.questions.count(), 1)
@@ -222,16 +259,16 @@ class QuizCreateTests(QuizTestBase):
     def test_create_missing_title_returns_400(self):
         payload = {**VALID_QUIZ_PAYLOAD, "title": ""}
         r = self.client.post(
-            self.list_url, payload, format="json",
-            **auth_header(self.faculty_user)
+            self.list_url, payload, format="json", **auth_header(self.faculty_user)
         )
         self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_create_missing_duration_returns_400(self):
-        payload = {k: v for k, v in VALID_QUIZ_PAYLOAD.items() if k != "duration_minutes"}
+        payload = {
+            k: v for k, v in VALID_QUIZ_PAYLOAD.items() if k != "duration_minutes"
+        }
         r = self.client.post(
-            self.list_url, payload, format="json",
-            **auth_header(self.faculty_user)
+            self.list_url, payload, format="json", **auth_header(self.faculty_user)
         )
         self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
 
@@ -239,6 +276,7 @@ class QuizCreateTests(QuizTestBase):
 # ---------------------------------------------------------------------------
 # QuizRetrieveTests
 # ---------------------------------------------------------------------------
+
 
 class QuizRetrieveTests(QuizTestBase):
     """GET /api/v1/<course_code>/quiz/{id}/"""
@@ -280,28 +318,35 @@ class QuizRetrieveTests(QuizTestBase):
 # QuizUpdateTests
 # ---------------------------------------------------------------------------
 
+
 class QuizUpdateTests(QuizTestBase):
     """PUT/PATCH /api/v1/<course_code>/quiz/{id}/"""
 
     def test_partial_update_as_faculty_returns_200(self):
         r = self.client.patch(
-            self.detail_url, {"title": "Updated"}, format="json",
-            **auth_header(self.faculty_user)
+            self.detail_url,
+            {"title": "Updated"},
+            format="json",
+            **auth_header(self.faculty_user),
         )
         self.assertEqual(r.status_code, status.HTTP_200_OK)
 
     def test_partial_update_persists_title(self):
         self.client.patch(
-            self.detail_url, {"title": "Changed"}, format="json",
-            **auth_header(self.faculty_user)
+            self.detail_url,
+            {"title": "Changed"},
+            format="json",
+            **auth_header(self.faculty_user),
         )
         self.quiz.refresh_from_db()
         self.assertEqual(self.quiz.title, "Changed")
 
     def test_partial_update_as_student_returns_403(self):
         r = self.client.patch(
-            self.detail_url, {"title": "X"}, format="json",
-            **auth_header(self.student_user)
+            self.detail_url,
+            {"title": "X"},
+            format="json",
+            **auth_header(self.student_user),
         )
         self.assertEqual(r.status_code, status.HTTP_403_FORBIDDEN)
 
@@ -314,8 +359,10 @@ class QuizUpdateTests(QuizTestBase):
             score=2,
         )
         r = self.client.patch(
-            self.detail_url, {"title": "X"}, format="json",
-            **auth_header(self.faculty_user)
+            self.detail_url,
+            {"title": "X"},
+            format="json",
+            **auth_header(self.faculty_user),
         )
         self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
 
@@ -325,8 +372,10 @@ class QuizUpdateTests(QuizTestBase):
 
     def test_partial_update_as_admin_returns_403(self):
         r = self.client.patch(
-            self.detail_url, {"title": "X"}, format="json",
-            **auth_header(self.admin_user)
+            self.detail_url,
+            {"title": "X"},
+            format="json",
+            **auth_header(self.admin_user),
         )
         self.assertEqual(r.status_code, status.HTTP_403_FORBIDDEN)
 
@@ -334,6 +383,7 @@ class QuizUpdateTests(QuizTestBase):
 # ---------------------------------------------------------------------------
 # QuizDeleteTests
 # ---------------------------------------------------------------------------
+
 
 class QuizDeleteTests(QuizTestBase):
     """DELETE /api/v1/<course_code>/quiz/{id}/"""
@@ -371,18 +421,19 @@ class QuizDeleteTests(QuizTestBase):
         self.assertEqual(r.status_code, status.HTTP_403_FORBIDDEN)
 
 
-
-
 # ---------------------------------------------------------------------------
 # QuizSubmitTests
 # ---------------------------------------------------------------------------
+
 
 class QuizSubmitTests(QuizTestBase):
     """POST /api/v1/<course_code>/quiz/{id}/submit/"""
 
     def setUp(self):
         super().setUp()
-        self.submit_url = quiz_action_url(self.course.course_code, self.quiz.pk, "submit")
+        self.submit_url = quiz_action_url(
+            self.course.course_code, self.quiz.pk, "submit"
+        )
         self.retrieve_url = self.detail_url
         self.valid_answers = {
             "answers": [
@@ -392,19 +443,19 @@ class QuizSubmitTests(QuizTestBase):
         }
         self.student_user2 = make_student("202601002")
         Enrollment.objects.get_or_create(
-            course=self.course,
+            course_slot=self.slot,
             student=self.student_user2.student_profile,
+            defaults={"academic_year": "2025/2026"},
         )
         # Simulate student opening the quiz before submitting (starts timer)
-        self.client.get(
-            self.retrieve_url,
-            **auth_header(self.student_user)
-        )
+        self.client.get(self.retrieve_url, **auth_header(self.student_user))
 
     def test_submit_all_correct_answers_returns_200_with_score(self):
         r = self.client.post(
-            self.submit_url, self.valid_answers, format="json",
-            **auth_header(self.student_user)
+            self.submit_url,
+            self.valid_answers,
+            format="json",
+            **auth_header(self.student_user),
         )
         self.assertEqual(r.status_code, status.HTTP_200_OK)
         self.assertIn("score", r.data)
@@ -412,8 +463,10 @@ class QuizSubmitTests(QuizTestBase):
     def test_submit_calculates_score_correctly(self):
         """Both answers correct → score = 2+2 = 4."""
         r = self.client.post(
-            self.submit_url, self.valid_answers, format="json",
-            **auth_header(self.student_user)
+            self.submit_url,
+            self.valid_answers,
+            format="json",
+            **auth_header(self.student_user),
         )
         self.assertEqual(float(r.data["score"]), 4.0)
 
@@ -421,8 +474,7 @@ class QuizSubmitTests(QuizTestBase):
         """Answering only one question is allowed."""
         payload = {"answers": [{"question_id": self.q1.pk, "selected_choice": 1}]}
         r = self.client.post(
-            self.submit_url, payload, format="json",
-            **auth_header(self.student_user)
+            self.submit_url, payload, format="json", **auth_header(self.student_user)
         )
         self.assertEqual(r.status_code, status.HTTP_200_OK)
 
@@ -430,8 +482,7 @@ class QuizSubmitTests(QuizTestBase):
         """One correct answer out of two → score = 2."""
         payload = {"answers": [{"question_id": self.q1.pk, "selected_choice": 1}]}
         r = self.client.post(
-            self.submit_url, payload, format="json",
-            **auth_header(self.student_user)
+            self.submit_url, payload, format="json", **auth_header(self.student_user)
         )
         self.assertEqual(float(r.data["score"]), 2.0)
 
@@ -444,15 +495,16 @@ class QuizSubmitTests(QuizTestBase):
             ]
         }
         r = self.client.post(
-            self.submit_url, payload, format="json",
-            **auth_header(self.student_user)
+            self.submit_url, payload, format="json", **auth_header(self.student_user)
         )
         self.assertEqual(float(r.data["score"]), 0.0)
 
     def test_submit_sets_submitted_at(self):
         self.client.post(
-            self.submit_url, self.valid_answers, format="json",
-            **auth_header(self.student_user)
+            self.submit_url,
+            self.valid_answers,
+            format="json",
+            **auth_header(self.student_user),
         )
         sub = QuizSubmission.objects.get(
             quiz=self.quiz, student=self.student_user.student_profile
@@ -468,22 +520,23 @@ class QuizSubmitTests(QuizTestBase):
             self.submit_url,
             self.valid_answers,
             format="json",
-            **auth_header(self.student_user2)  # fresh student, never called retrieve
+            **auth_header(self.student_user2),  # fresh student, never called retrieve
         )
         self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
-        self.assertIn(
-            "You must open the quiz before submitting",
-            str(r.data["detail"])
-        )
+        self.assertIn("You must open the quiz before submitting", str(r.data["detail"]))
 
     def test_double_submit_returns_400(self):
         self.client.post(
-            self.submit_url, self.valid_answers, format="json",
-            **auth_header(self.student_user)
+            self.submit_url,
+            self.valid_answers,
+            format="json",
+            **auth_header(self.student_user),
         )
         r = self.client.post(
-            self.submit_url, self.valid_answers, format="json",
-            **auth_header(self.student_user)
+            self.submit_url,
+            self.valid_answers,
+            format="json",
+            **auth_header(self.student_user),
         )
         self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
 
@@ -493,18 +546,23 @@ class QuizSubmitTests(QuizTestBase):
             quiz=self.quiz,
             student=self.student_user.student_profile,
         ).update(
-            started_at=timezone.now() - timedelta(minutes=self.quiz.duration_minutes + 1)
+            started_at=timezone.now()
+            - timedelta(minutes=self.quiz.duration_minutes + 1)
         )
         r = self.client.post(
-            self.submit_url, self.valid_answers, format="json",
-            **auth_header(self.student_user)
+            self.submit_url,
+            self.valid_answers,
+            format="json",
+            **auth_header(self.student_user),
         )
         self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
 
     def test_submit_as_faculty_returns_403(self):
         r = self.client.post(
-            self.submit_url, self.valid_answers, format="json",
-            **auth_header(self.faculty_user)
+            self.submit_url,
+            self.valid_answers,
+            format="json",
+            **auth_header(self.faculty_user),
         )
         self.assertEqual(r.status_code, status.HTTP_403_FORBIDDEN)
 
@@ -518,8 +576,7 @@ class QuizSubmitTests(QuizTestBase):
         other_q = make_question(other_quiz, order=1)
         payload = {"answers": [{"question_id": other_q.pk, "selected_choice": 1}]}
         r = self.client.post(
-            self.submit_url, payload, format="json",
-            **auth_header(self.student_user)
+            self.submit_url, payload, format="json", **auth_header(self.student_user)
         )
         self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
 
@@ -533,8 +590,7 @@ class QuizSubmitTests(QuizTestBase):
         url = quiz_action_url(self.course.course_code, empty_quiz.pk, "submit")
         payload = {"answers": []}
         r = self.client.post(
-            url, payload, format="json",
-            **auth_header(self.student_user)
+            url, payload, format="json", **auth_header(self.student_user)
         )
         self.assertEqual(r.status_code, status.HTTP_400_BAD_REQUEST)
 
@@ -542,6 +598,7 @@ class QuizSubmitTests(QuizTestBase):
 # ---------------------------------------------------------------------------
 # QuizSubmissionsTests
 # ---------------------------------------------------------------------------
+
 
 class QuizSubmissionsTests(QuizTestBase):
     """GET /api/v1/<course_code>/quiz/{id}/submissions/"""
@@ -585,6 +642,7 @@ class QuizSubmissionsTests(QuizTestBase):
 # ---------------------------------------------------------------------------
 # MyGradeTests
 # ---------------------------------------------------------------------------
+
 
 class MyGradeTests(QuizTestBase):
     """GET /api/v1/<course_code>/quiz/{id}/my-grade/"""
@@ -634,7 +692,9 @@ class MyGradeTests(QuizTestBase):
     def test_my_grade_contains_total_marks(self):
         self._submit_quiz()
         r = self.client.get(self.my_grade_url, **auth_header(self.student_user))
-        self.assertEqual(float(r.data["total_marks"]), 4.0)  # 2 questions × 2 marks each
+        self.assertEqual(
+            float(r.data["total_marks"]), 4.0
+        )  # 2 questions × 2 marks each
 
     def test_my_grade_not_submitted_returns_404(self):
         r = self.client.get(self.my_grade_url, **auth_header(self.student_user))

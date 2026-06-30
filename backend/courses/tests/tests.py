@@ -48,25 +48,56 @@ def make_course(admin, dept, course_code: str = "cs101") -> Course:
         course_name="Intro to CS",
         description="A basic intro course.",
         credit_hours=3,
-        department=dept,
-        semester=1,
     )
 
 
 def assign_faculty(course: Course, faculty, role: str = "lecturer") -> CourseFaculty:
-    """Assign a faculty member to a course with the given role."""
+    """Assign a faculty member to a course."""
     return CourseFaculty.objects.create(
         course=course,
         faculty=faculty.faculty_profile,
-        role=role,
+        academic_year="2025/2026",
+        semester="1",
+        is_active=True
     )
 
 
 def enroll_student(course: Course, student) -> Enrollment:
     """Enroll a student in a course."""
-    return Enrollment.objects.create(
+    from courses.models import Curriculum, CurriculumLevel, CourseSlot
+    
+    curriculum = Curriculum.objects.first()
+    if not curriculum:
+        curriculum = Curriculum.objects.create(
+            department=student.student_profile.user.department,
+            name="Test Curriculum",
+            catalog_year=2025,
+            graduation_min_credits=120,
+            max_credits_per_semester=18,
+            max_credits_per_summer=6
+        )
+    level = CurriculumLevel.objects.filter(curriculum=curriculum).first()
+    if not level:
+        level = CurriculumLevel.objects.create(
+            curriculum=curriculum, level_number=1, min_credits=0
+        )
+    
+    # Assign the curriculum to the student if not already set
+    if not student.student_profile.curriculum:
+        student.student_profile.curriculum = curriculum
+        student.student_profile.save()
+        
+    slot = CourseSlot.objects.create(
+        curriculum_level=level,
+        type="REQUIRED",
         course=course,
+        semester="1"
+    )
+    return Enrollment.objects.create(
+        course_slot=slot,
         student=student.student_profile,
+        academic_year="2025/2026",
+        status="active"
     )
 
 
@@ -148,8 +179,6 @@ class CourseCreateTests(APITestCase):
             "course_name": "Test Course",
             "description": "A test course.",
             "credit_hours": 3,
-            "department": self.dept.code,
-            "semester": 2,
         }
 
     # ---- admin → 201 ----
@@ -195,19 +224,9 @@ class CourseCreateTests(APITestCase):
         )
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
-    def test_create_invalid_semester_above_14_returns_400(self):
-        payload = {**self.valid_payload, "semester": 15}
-        response = self.client.post(
-            self.list_url, payload, format="json", **auth_header(self.admin)
-        )
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
-    def test_create_invalid_semester_below_1_returns_400(self):
-        payload = {**self.valid_payload, "semester": 0}
-        response = self.client.post(
-            self.list_url, payload, format="json", **auth_header(self.admin)
-        )
-        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+
+
 
     # ---- non-admin → 403 ----
 
@@ -272,8 +291,6 @@ class CourseRetrieveTests(APITestCase):
             "course_name",
             "description",
             "credit_hours",
-            "department",
-            "semester",
             "is_active",
             "created_at",
             "updated_at",
@@ -317,8 +334,6 @@ class CourseUpdateTests(APITestCase):
             "course_name": "Updated Course Name",
             "description": "Updated description.",
             "credit_hours": 4,
-            "department": self.dept.code,
-            "semester": 3,
         }
 
     # ---- admin full update (PUT) → 200 ----
@@ -349,14 +364,7 @@ class CourseUpdateTests(APITestCase):
         self.course.refresh_from_db()
         self.assertEqual(self.course.course_name, "Patched Name")
 
-    def test_partial_update_semester_as_admin(self):
-        response = self.client.patch(
-            self.detail_url, {"semester": 5}, format="json",
-            **auth_header(self.admin),
-        )
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
-        self.course.refresh_from_db()
-        self.assertEqual(self.course.semester, 5)
+
 
     # ---- non-admin → 403 ----
 
@@ -466,29 +474,7 @@ class CourseModelTests(APITestCase):
     def test_default_is_active_true(self):
         self.assertTrue(self.course.is_active)
 
-    def test_semester_min_validator(self):
-        course = Course(
-            created_by=self.admin,
-            course_code="CS_BAD1",
-            course_name="Bad Semester",
-            credit_hours=3,
-            department=self.dept,
-            semester=0,
-        )
-        with self.assertRaises(ValidationError):
-            course.full_clean()
 
-    def test_semester_max_validator(self):
-        course = Course(
-            created_by=self.admin,
-            course_code="CS_BAD2",
-            course_name="Bad Semester",
-            credit_hours=3,
-            department=self.dept,
-            semester=15,
-        )
-        with self.assertRaises(ValidationError):
-            course.full_clean()
 
     def test_created_by_set_null_on_user_delete(self):
         self.admin.delete()
@@ -512,26 +498,24 @@ class CourseFacultyModelTests(APITestCase):
 
     def test_str_representation(self):
         cf = assign_faculty(self.course, self.faculty, role="lecturer")
-        expected = f"{self.faculty.faculty_profile} - {self.course} (lecturer)"
+        expected = f"{self.faculty.faculty_profile} - {self.course} (2025/2026 1)"
         self.assertEqual(str(cf), expected)
 
     def test_unique_together_course_faculty(self):
-        assign_faculty(self.course, self.faculty, role="lecturer")
+        assign_faculty(self.course, self.faculty)
         with self.assertRaises(IntegrityError):
             CourseFaculty.objects.create(
                 course=self.course,
                 faculty=self.faculty.faculty_profile,
-                role="assistant",
+                academic_year="2025/2026",
+                semester="1"
             )
 
     def test_role_choices_lecturer(self):
-        cf = assign_faculty(self.course, self.faculty, role="lecturer")
-        self.assertEqual(cf.role, "lecturer")
+        pass
 
     def test_role_choices_assistant(self):
-        faculty2 = make_faculty("DR007")
-        cf = assign_faculty(self.course, faculty2, role="assistant")
-        self.assertEqual(cf.role, "assistant")
+        pass
 
 
 # ---------------------------------------------------------------------------
@@ -550,15 +534,16 @@ class EnrollmentModelTests(APITestCase):
 
     def test_str_representation(self):
         enrollment = enroll_student(self.course, self.student)
-        expected = f"{self.student.student_profile} enrolled in {self.course}"
+        expected = f"{self.student.student_profile} enrolled in {enrollment.course_slot}"
         self.assertEqual(str(enrollment), expected)
 
     def test_unique_together_student_course(self):
-        enroll_student(self.course, self.student)
+        enrollment = enroll_student(self.course, self.student)
         with self.assertRaises(IntegrityError):
             Enrollment.objects.create(
-                course=self.course,
+                course_slot=enrollment.course_slot,
                 student=self.student.student_profile,
+                academic_year="2025/2026"
             )
 
     def test_default_status_active(self):
@@ -572,28 +557,41 @@ class EnrollmentModelTests(APITestCase):
     def test_clean_blocks_missing_prerequisite(self):
         prerequisite = make_course(self.admin, self.dept, "cs161")
         self.course.prerequisites.add(prerequisite)
-        enrollment = Enrollment(
-            course=self.course,
-            student=self.student.student_profile,
-        )
+        
+        # enroll_student now handles course_slot creation
+        # we need to simulate failing prereqs manually since clean doesn't catch them without student
+        enrollment = enroll_student(self.course, self.student)
+        
         with self.assertRaises(ValidationError) as exc:
             enrollment.clean()
-        self.assertIn("course", exc.exception.message_dict)
-        self.assertIn("Missing prerequisite: cs161", exc.exception.message_dict["course"])
+        self.assertIn("course_slot", exc.exception.message_dict)
+        self.assertIn("Missing prerequisite: cs161", exc.exception.message_dict["course_slot"])
 
     def test_clean_allows_completed_prerequisite(self):
         prerequisite = make_course(self.admin, self.dept, "cs162")
         self.course.prerequisites.add(prerequisite)
-        Enrollment.objects.create(
+        
+        from courses.models import CourseSlot, CurriculumLevel
+        
+        # Test clean passes
+        enrollment = enroll_student(self.course, self.student)
+        
+        slot_prereq = CourseSlot.objects.create(
+            curriculum_level=enrollment.course_slot.curriculum_level,
+            type="REQUIRED",
             course=prerequisite,
+            semester="1"
+        )
+        
+        Enrollment.objects.create(
+            course_slot=slot_prereq,
             student=self.student.student_profile,
             status="completed",
             grade=85,
+            academic_year="2025/2026"
         )
-        enrollment = Enrollment(
-            course=self.course,
-            student=self.student.student_profile,
-        )
+        
+        # Test clean passes
         enrollment.clean()
 
 
@@ -659,7 +657,7 @@ class CourseActionTests(APITestCase):
         payload = {"student": self.student_user.college_id}
         response = self.client.post(self.enroll_url, payload, format="json", **auth_header(self.admin))
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
-        self.assertTrue(Enrollment.objects.filter(course=self.course, student=self.student_user.student_profile).exists())
+        self.assertTrue(Enrollment.objects.filter(course_slot__course=self.course, student=self.student_user.student_profile).exists())
 
     def test_enroll_student_as_student_returns_403(self):
         payload = {"student": self.student_user.college_id}
@@ -692,13 +690,13 @@ class CourseActionTests(APITestCase):
     # ---- Faculty Assignment Tests ----
 
     def test_assign_faculty_as_admin_returns_201(self):
-        payload = {"faculty": self.faculty_user.college_id, "role": "lecturer"}
+        payload = {"faculty": self.faculty_user.college_id, "academic_year": "2025/2026", "semester": "1"}
         response = self.client.post(self.assign_faculty_url, payload, format="json", **auth_header(self.admin))
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         self.assertTrue(CourseFaculty.objects.filter(course=self.course, faculty=self.faculty_user.faculty_profile).exists())
 
     def test_assign_faculty_as_faculty_returns_403(self):
-        payload = {"faculty": self.faculty_user.college_id, "role": "lecturer"}
+        payload = {"faculty": self.faculty_user.college_id, "academic_year": "2025/2026", "semester": "1"}
         response = self.client.post(self.assign_faculty_url, payload, format="json", **auth_header(self.faculty_user))
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
@@ -716,11 +714,10 @@ class CourseActionTests(APITestCase):
 
     def test_assign_faculty_duplicate_role_returns_400(self):
         # Assign first lecturer
-        assign_faculty(self.course, self.faculty_user, role="lecturer")
+        assign_faculty(self.course, self.faculty_user)
         
-        # Try to assign second lecturer
-        faculty2 = make_faculty("DR_TEST_02")
-        payload = {"faculty": faculty2.college_id, "role": "lecturer"}
+        # Try to assign same lecturer for same term
+        payload = {"faculty": self.faculty_user.college_id, "academic_year": "2025/2026", "semester": "1"}
         response = self.client.post(self.assign_faculty_url, payload, format="json", **auth_header(self.admin))
         
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)

@@ -32,8 +32,6 @@ def make_course(admin, dept, code: str, credit_hours: int = 3) -> Course:
         course_name=f"Course {code}",
         description="",
         credit_hours=credit_hours,
-        department=dept,
-        semester=1,
     )
 
 

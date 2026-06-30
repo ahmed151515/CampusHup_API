@@ -11,10 +11,11 @@ class DepartmentSerializer(serializers.ModelSerializer):
 class StudentProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = StudentProfile
-        fields = ["join_date_year", "gpa"]
+        fields = ["join_date_year", "gpa", "curriculum"]
         read_only_fields = ["gpa"]
         extra_kwargs = {
             "join_date_year": {"required": True},
+            "curriculum": {"required": False, "allow_null": True},
         }
 
 

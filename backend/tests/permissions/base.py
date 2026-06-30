@@ -4,7 +4,7 @@ from django.utils import timezone
 import datetime
 
 from accounts.models import User, FacultyProfile, StudentProfile, Department
-from courses.models import Course, CourseFaculty, Enrollment
+from courses.models import Course, CourseFaculty, Enrollment, Curriculum, CurriculumLevel, CourseSlot
 from assignments.models import Assignment
 from quiz.models import Quiz, Question
 from attendances.models import Attendance, AttendanceSession
@@ -33,15 +33,11 @@ class BasePermissionTestCase(TestCase):
             course_code="CS101",
             course_name="Intro to CS",
             credit_hours=3,
-            department=self.department,
-            semester=1,
         )
         self.course2 = Course.objects.create(
             course_code="CS102",
             course_name="Data Structures",
             credit_hours=3,
-            department=self.department,
-            semester=2,
         )
 
         # 4. Faculty
@@ -54,7 +50,10 @@ class BasePermissionTestCase(TestCase):
         )
         self.faculty1 = FacultyProfile.objects.create(user=self.faculty1_user)
         CourseFaculty.objects.create(
-            course=self.course1, faculty=self.faculty1, role="lecturer"
+            course=self.course1,
+            faculty=self.faculty1,
+            academic_year="2025/2026",
+            semester="1",
         )
 
         self.faculty2_user = User.objects.create_user(
@@ -66,7 +65,37 @@ class BasePermissionTestCase(TestCase):
         )
         self.faculty2 = FacultyProfile.objects.create(user=self.faculty2_user)
         CourseFaculty.objects.create(
-            course=self.course2, faculty=self.faculty2, role="lecturer"
+            course=self.course2,
+            faculty=self.faculty2,
+            academic_year="2025/2026",
+            semester="1",
+        )
+
+        # Shared Curriculum Setup
+        self.curriculum = Curriculum.objects.create(
+            department=self.department,
+            name="Test Curriculum",
+            catalog_year=2025,
+            graduation_min_credits=120,
+            max_credits_per_semester=18,
+            max_credits_per_summer=6,
+        )
+        self.level = CurriculumLevel.objects.create(
+            curriculum=self.curriculum,
+            level_number=1,
+            min_credits=0,
+        )
+        self.slot1 = CourseSlot.objects.create(
+            curriculum_level=self.level,
+            type="REQUIRED",
+            course=self.course1,
+            semester="1",
+        )
+        self.slot2 = CourseSlot.objects.create(
+            curriculum_level=self.level,
+            type="REQUIRED",
+            course=self.course2,
+            semester="1",
         )
 
         # 5. Students
@@ -80,7 +109,11 @@ class BasePermissionTestCase(TestCase):
         self.student1 = StudentProfile.objects.create(
             user=self.student1_user, join_date_year=2024
         )
-        Enrollment.objects.create(course=self.course1, student=self.student1)
+        Enrollment.objects.create(
+            course_slot=self.slot1,
+            student=self.student1,
+            academic_year="2025/2026",
+        )
 
         self.student2_user = User.objects.create_user(
             email="s2@example.com",
@@ -92,7 +125,11 @@ class BasePermissionTestCase(TestCase):
         self.student2 = StudentProfile.objects.create(
             user=self.student2_user, join_date_year=2024
         )
-        Enrollment.objects.create(course=self.course2, student=self.student2)
+        Enrollment.objects.create(
+            course_slot=self.slot2,
+            student=self.student2,
+            academic_year="2025/2026",
+        )
 
         # 6. Resources for Course 1
         self.assignment1 = Assignment.objects.create(

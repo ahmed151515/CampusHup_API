@@ -1,10 +1,21 @@
 from rest_framework import viewsets, status, serializers
+
 from rest_framework.decorators import action
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from drf_spectacular.utils import extend_schema_view, extend_schema, OpenApiResponse, inline_serializer
 from ..models import User
 from ..serializers import StudentSerializer
-from common.permissions import IsAdmin
+from common.permissions import IsAdmin, IsStudent
+from courses.models import Curriculum
+from common.eligibility import (
+    get_eligible_required_slots,
+    get_eligible_elective_slots,
+)
+from common.formatters import (
+    format_required_slots,
+    format_elective_slots,
+)
 
 
 @extend_schema_view(
@@ -134,6 +145,16 @@ class StudentViewSetV2(StudentViewSet):
     The v1 StudentViewSet is never modified — this class only extends it.
     """
 
+    def get_permissions(self):
+        match self.action:
+            case "refresh_gpa" | "assign_curriculum":
+                perms = [IsAdmin]
+            case "my_curriculum" | "my_eligible_courses" | "my_graduation_audit":
+                perms = [IsStudent]
+            case _:
+                perms = self.permission_classes
+        return [p() for p in perms] if isinstance(perms[0], type) else perms
+
     @extend_schema(
         tags=["Students V2"],
         summary="Refresh student GPA",
@@ -155,7 +176,6 @@ class StudentViewSetV2(StudentViewSet):
         detail=True,
         methods=["post"],
         url_path="refresh-gpa",
-        permission_classes=[IsAdmin],
     )
     def refresh_gpa(self, request, college_id=None):
         """Recalculate and return the student's current GPA.
@@ -170,3 +190,73 @@ class StudentViewSetV2(StudentViewSet):
             {"gpa": str(student.student_profile.gpa)},
             status=status.HTTP_200_OK,
         )
+
+    @extend_schema(
+        tags=["Students V2"],
+        summary="Assign curriculum to student",
+        description="Requires Admin privileges.",
+        request=inline_serializer(
+            name="AssignCurriculumRequest",
+            fields={"curriculum": serializers.IntegerField()}
+        )
+    )
+    @action(detail=True, methods=["patch"], url_path="assign-curriculum")
+    def assign_curriculum(self, request, college_id=None):
+        student = self.get_object()
+        curriculum_id = request.data.get("curriculum")
+        if not curriculum_id:
+            return Response({"detail": "curriculum field is required."}, status=status.HTTP_400_BAD_REQUEST)
+        
+        try:
+            curriculum = Curriculum.objects.get(pk=curriculum_id)
+            student.student_profile.curriculum = curriculum
+            student.student_profile.save()
+            return Response({"detail": "Curriculum assigned successfully."}, status=status.HTTP_200_OK)
+        except Curriculum.DoesNotExist:
+            return Response({"detail": "Curriculum not found."}, status=status.HTTP_404_NOT_FOUND)
+    @extend_schema(
+        tags=["Students V2"],
+        summary="Get study plan for student",
+        description="Returns the study plan for the student's curriculum.",
+    )
+    @action(detail=False, methods=["get"], url_path="me/curriculum")
+    def my_curriculum(self, request):
+        profile = request.user.student_profile
+        try:
+            return Response(profile.curriculum_study_plan(), status=status.HTTP_200_OK)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @extend_schema(
+        tags=["Students V2"],
+        summary="Get eligible courses for student",
+        description="Returns a structured response of required and elective slots.",
+    )
+    @action(detail=False, methods=["get"], url_path="me/eligible-courses")
+    def my_eligible_courses(self, request):
+        profile = request.user.student_profile
+        try:
+            req_slots = get_eligible_required_slots(profile)
+            elec_slots = get_eligible_elective_slots(profile)
+            return Response(
+                {
+                    "eligible_required": format_required_slots(req_slots),
+                    "eligible_elective": format_elective_slots(elec_slots),
+                },
+                status=status.HTTP_200_OK,
+            )
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+
+    @extend_schema(
+        tags=["Students V2"],
+        summary="Get graduation audit",
+        description="Returns audit of completed vs remaining requirements.",
+    )
+    @action(detail=False, methods=["get"], url_path="me/graduation-audit")
+    def my_graduation_audit(self, request):
+        profile = request.user.student_profile
+        try:
+            return Response(profile.graduation_audit(), status=status.HTTP_200_OK)
+        except ValueError as exc:
+            return Response({"detail": str(exc)}, status=status.HTTP_400_BAD_REQUEST)

@@ -15,7 +15,7 @@ def create_attendance_rows_for_session(
     if not created:
         return
 
-    enrollments = instance.course.enrollments.select_related("student")
+    enrollments = Enrollment.objects.filter(course_slot__course=instance.course).select_related("student")
 
     Attendance.objects.bulk_create(
         [

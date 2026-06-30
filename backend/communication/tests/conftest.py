@@ -97,8 +97,6 @@ def course(db, department, admin_user):
         course_name="Data Structures",
         description="",
         credit_hours=3,
-        department=department,
-        semester=3,
         created_by=admin_user,
     )
 
@@ -119,7 +117,9 @@ def student_member(chat_group, student_user):
 @pytest.fixture
 def second_student_member(chat_group, second_student_user):
     """Add second_student_user as a member of chat_group."""
-    member, _ = ChatMember.objects.get_or_create(group=chat_group, user=second_student_user)
+    member, _ = ChatMember.objects.get_or_create(
+        group=chat_group, user=second_student_user
+    )
     return member
 
 

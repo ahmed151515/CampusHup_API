@@ -12,18 +12,18 @@ class IsEnroll(permissions.BasePermission):
         if getattr(user, "role", None) != "student":
             return False
             
-        course_code = view.kwargs.get("course_code", "")
+        course_code = view.kwargs.get("course_code", "").strip().lower()
         if course_code:
             # We support checking via student_profile or college_id
             if hasattr(user, "student_profile"):
                 return Enrollment.objects.filter(
-                    course_id=course_code,
+                    course_slot__course_id=course_code,
                     student=user.student_profile,
                     #status="active"
                 ).exists()
             else:
                 return Enrollment.objects.filter(
-                    course_id=course_code, 
+                    course_slot__course_id=course_code, 
                     student_id=user.college_id,
                    # status="active"
                 ).exists()

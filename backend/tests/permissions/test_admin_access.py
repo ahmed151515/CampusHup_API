@@ -31,6 +31,7 @@ class AdminAccessTests(BasePermissionTestCase):
         url = reverse("v1:course-assign-faculty", args=[self.course2.pk])
         response = self.admin_client.post(url, {
             "faculty": self.faculty1.pk,
-            "role": "assistant"
+            "academic_year": "2025/2026",
+            "semester": "1"
         })
         self.assertEqual(response.status_code, status.HTTP_201_CREATED)

@@ -33,18 +33,12 @@ class CourseSerializer(serializers.ModelSerializer):
             "course_name",
             "description",
             "credit_hours",
-            "department",
-            "semester",
             "is_active",
             "created_at",
             "updated_at",
             "created_by",
         ]
         read_only_fields = ["id", "created_at", "updated_at", "created_by"]
-
-        extra_kwargs = {
-            "department": {"required": False},
-        }
 
     def to_internal_value(self, data):
         """Normalize course_code to lowercase and strip whitespace before validation (e.g. UniqueValidator) runs."""
@@ -74,12 +68,12 @@ class EnrollmentSerializer(serializers.ModelSerializer):
             "id",
             "student",
             "student_name",
-            "course",
+            "course_slot",
             "status",
             "grade",
             "enrolled_at",
         ]
-        read_only_fields = ["id", "enrolled_at", "course"]
+        read_only_fields = ["id", "enrolled_at", "course_slot"]
 
     def get_grade(self, obj):
         return numeric_grade_to_v1_letter(obj.grade)
@@ -92,5 +86,5 @@ class CourseFacultySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = CourseFaculty
-        fields = ["id", "faculty", "faculty_name", "course", "role", "assigned_at"]
-        read_only_fields = ["id", "assigned_at", "course"]
+        fields = ["id", "faculty", "faculty_name", "course", "academic_year", "semester", "is_active"]
+        read_only_fields = ["id", "course"]

@@ -8,73 +8,105 @@ from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 
-from courses.models import Course, Enrollment
-from courses.views.course_v2 import get_eligible_courses
+from django.db.models import Q
+from courses.models import Course, Enrollment, Curriculum
 
 
-def _fetch_department_courses(dept):
-    courses = Course.objects.filter(department=dept, is_active=True).prefetch_related("prerequisites").order_by("course_code")
-    course_info = []
-    for course in courses:
-        course_info.append({
-            "course_code": course.course_code,
-            "name": course.course_name,
-            "credits": course.credit_hours,
-            "prerequisites": [p.course_code for p in course.prerequisites.all()]
-        })
-    return courses, course_info
+from common.eligibility import (
+    calculate_student_level,
+    get_eligible_required_slots,
+    get_eligible_elective_slots,
+)
+from common.formatters import (
+    format_required_slots,
+    format_elective_slots,
+)
 
 
-def _fetch_enrollment_summary(profile):
-    enrollments = Enrollment.objects.filter(student=profile).select_related("course")
-    completed_courses = []
-    current_courses = []
-    for e in enrollments:
-        if e.status == "active":
-            current_courses.append(e.course.course_code)
-        elif e.status == "completed":
-            completed_courses.append({
-                "course_code": e.course.course_code,
-                "grade": e.grade if e.grade is not None else "Pass"
-            })
-    return enrollments, current_courses, completed_courses
+def _fetch_completed_enrollments(profile) -> list[dict]:
+    """Return completed enrollments as {course_code, grade} dicts."""
+    return list(
+        Enrollment.objects.filter(student=profile, status="completed")
+        .select_related("course_slot__course")
+        .values("course_slot__course__course_code", "grade")
+    )
 
 
-def build_academic_context(user):
-    """Builds a JSON string representing the student's academic context."""
+def _fetch_active_enrollments(profile) -> list[str]:
+    """Return course codes of currently active enrollments."""
+    return list(
+        Enrollment.objects.filter(student=profile, status="active")
+        .select_related("course_slot__course")
+        .values_list("course_slot__course__course_code", flat=True)
+    )
+
+
+def _build_graduation_audit(profile, curriculum) -> dict:
+    """Return graduation audit counts. Returns empty dict if no curriculum."""
+    if not curriculum:
+        return {}
+    from courses.models import CourseSlot
+    all_req = CourseSlot.objects.filter(
+        curriculum_level__curriculum=curriculum, type="REQUIRED"
+    ).count()
+    completed_req = Enrollment.objects.filter(
+        student=profile, status="completed", course_slot__type="REQUIRED"
+    ).count()
+    return {
+        "required_completed": completed_req,
+        "required_remaining": max(0, all_req - completed_req),
+        "credits_completed": profile.total_hours,
+        "credits_remaining": max(0, curriculum.graduation_min_credits - profile.total_hours)
+        if curriculum else 0,
+    }
+
+
+def _serialize_curriculum(curriculum) -> dict | None:
+    if not curriculum:
+        return None
+    return {"id": curriculum.id, "name": curriculum.name, "catalog_year": curriculum.catalog_year}
+
+
+def _serialize_required_slots(slots) -> list[dict]:
+    return format_required_slots(slots)
+
+
+def _serialize_elective_slots(slot_dicts) -> list[dict]:
+    return format_elective_slots(slot_dicts)
+
+
+def build_academic_context(user) -> str:
+    """Build a JSON string of the student's academic context for the AI advisor."""
     if not hasattr(user, "student_profile"):
         return "{}"
 
     profile = user.student_profile
-    dept = user.department
+    curriculum = profile.curriculum
 
-    dept_courses_qs, course_info = _fetch_department_courses(dept)
-    enrollments_qs, current_courses, completed_courses = _fetch_enrollment_summary(profile)
+    try:
+        eligible_required = get_eligible_required_slots(profile)
+        eligible_elective = get_eligible_elective_slots(profile)
+    except ValueError:
+        eligible_required = []
+        eligible_elective = []
 
-    # Calculate eligible courses using pre-fetched data to avoid duplicate queries
-    eligible_course_objects = get_eligible_courses(
-        profile, 
-        department_courses=dept_courses_qs, 
-        enrollments=enrollments_qs
-    )
-    eligible_courses = [course.course_code for course in eligible_course_objects]
+    current_level = calculate_student_level(profile, curriculum) if curriculum else None
 
     context_data = {
-        "student_profile": {
+        "student": {
             "college_id": user.college_id,
-            "join_year": profile.join_date_year
+            "name": user.get_full_name(),
+            "gpa": float(profile.gpa),
+            "total_hours": profile.total_hours,
+            "current_level": current_level,
         },
-        "department": {
-            "code": dept.code,
-            "name": dept.name
-        },
-        "gpa": float(profile.gpa),
-        "completed_courses": completed_courses,
-        "current_courses": current_courses,
-        "eligible_courses": eligible_courses,
-        "department_courses": course_info
+        "curriculum": _serialize_curriculum(curriculum),
+        "completed_courses": _fetch_completed_enrollments(profile),
+        "active_enrollments": _fetch_active_enrollments(profile),
+        "eligible_required_courses": format_required_slots(eligible_required),
+        "eligible_elective_slots": format_elective_slots(eligible_elective),
+        "graduation_audit": _build_graduation_audit(profile, curriculum),
     }
-    
     return json.dumps(context_data, indent=2)
 
 

@@ -37,6 +37,7 @@ django-types==0.23.0
 djangorestframework==3.16.1
 djangorestframework-simplejwt==5.5.1
 djangorestframework-stubs==3.16.8
+drf-nested-routers==0.95.0
 drf-spectacular==0.29.0
 filelock==3.29.4
 filetype==1.2.0

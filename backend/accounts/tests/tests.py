@@ -270,6 +270,11 @@ class StudentDetailTests(APITestCase):
         ):
             self.assertIn(field, response.data)
 
+    def test_student_profile_curriculum_field_is_nullable_initially(self):
+        response = self.client.get(self.detail_url, **auth_header(self.admin))
+        self.assertIn("curriculum", response.data["student_profile"])
+        self.assertIsNone(response.data["student_profile"]["curriculum"])
+
     def test_retrieve_student_unauthenticated_returns_401(self):
         response = self.client.get(self.detail_url)
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)

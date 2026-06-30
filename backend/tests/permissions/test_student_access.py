@@ -49,4 +49,5 @@ class StudentAccessTests(BasePermissionTestCase):
         self.assertNotEqual(response.status_code, status.HTTP_500_INTERNAL_SERVER_ERROR)
         
         # Verify student2 is only enrolled in CS102 still
-        self.assertEqual(self.course2.enrollments.filter(student=self.student2).count(), 1)
+        from courses.models import Enrollment
+        self.assertEqual(Enrollment.objects.filter(course_slot__course=self.course2, student=self.student2).count(), 1)

@@ -43,7 +43,7 @@ from accounts.tests import (
     make_student,
 )
 from contents.models import Material
-from courses.models import Course, CourseFaculty, Enrollment
+from courses.models import Course, CourseFaculty, Enrollment, Curriculum, CurriculumLevel, CourseSlot
 
 COURSE_CODE = "cs101"
 
@@ -60,23 +60,51 @@ def make_course(admin, dept, course_code: str = COURSE_CODE) -> Course:
         course_name="Intro to CS",
         description="",
         credit_hours=3,
-        department=dept,
-        semester=1,
     )
 
 
-def assign_faculty(course: Course, faculty, role: str = "lecturer") -> CourseFaculty:
+def assign_faculty(course: Course, faculty) -> CourseFaculty:
     return CourseFaculty.objects.create(
         course=course,
         faculty=faculty.faculty_profile,
-        role=role,
+        academic_year="2025/2026",
+        semester="1",
     )
 
 
 def enroll_student(course: Course, student) -> Enrollment:
-    return Enrollment.objects.create(
+    from courses.models import Curriculum, CurriculumLevel, CourseSlot
+    dept = student.student_profile.user.department
+    curriculum, _ = Curriculum.objects.get_or_create(
+        department=dept,
+        catalog_year=2025,
+        defaults={
+            "name": "Test Curriculum",
+            "graduation_min_credits": 120,
+            "max_credits_per_semester": 18,
+            "max_credits_per_summer": 6,
+        }
+    )
+    level, _ = CurriculumLevel.objects.get_or_create(
+        curriculum=curriculum,
+        level_number=1,
+        defaults={"min_credits": 0}
+    )
+    
+    if not student.student_profile.curriculum:
+        student.student_profile.curriculum = curriculum
+        student.student_profile.save()
+        
+    slot = CourseSlot.objects.create(
+        curriculum_level=level,
+        type="REQUIRED",
         course=course,
+        semester="1"
+    )
+    return Enrollment.objects.create(
+        course_slot=slot,
         student=student.student_profile,
+        academic_year="2025/2026",
     )
 
 
@@ -184,7 +212,9 @@ class MaterialListTests(APITestCase):
 
         self.material = make_material(self.course, self.faculty, "Week 1 Notes")
 
-        self.list_url = reverse("v1:material-list", kwargs={"course_code": self.COURSE_CODE})
+        self.list_url = reverse(
+            "v1:material-list", kwargs={"course_code": self.COURSE_CODE}
+        )
 
     # ---- enrolled student → 200, sees the material ----
 
@@ -317,7 +347,9 @@ class MaterialCreateTests(APITestCase):
         assign_faculty(self.course, self.faculty)
         enroll_student(self.course, self.student)
 
-        self.list_url = reverse("v1:material-list", kwargs={"course_code": self.COURSE_CODE})
+        self.list_url = reverse(
+            "v1:material-list", kwargs={"course_code": self.COURSE_CODE}
+        )
 
     def _post_pdf(self, user, title: str = "Lecture 1", file=None):
         if file is None:
@@ -660,7 +692,9 @@ class MaterialPartialUpdateTests(APITestCase):
     # ---- unauthenticated → 401 ----
 
     def test_patch_unauthenticated_returns_401(self):
-        response = self.client.patch(self.detail_url, {"title": "X"}, format="multipart")
+        response = self.client.patch(
+            self.detail_url, {"title": "X"}, format="multipart"
+        )
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
     # ---- enrolled student → 403 ----
@@ -753,7 +787,9 @@ class MaterialDeleteTests(APITestCase):
     # ---- unassigned faculty → 403 ----
 
     def test_delete_as_unassigned_faculty_returns_403(self):
-        response = self.client.delete(self.detail_url, **auth_header(self.other_faculty))
+        response = self.client.delete(
+            self.detail_url, **auth_header(self.other_faculty)
+        )
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     # ---- nonexistent material → 404 ----

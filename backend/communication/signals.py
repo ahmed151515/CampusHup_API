@@ -28,7 +28,9 @@ def add_student_to_chat_group(sender, instance: Enrollment, created: bool, **kwa
         from communication.models import ChatGroup, ChatMember
 
         try:
-            group = ChatGroup.objects.get(course=instance.course)
+            if not instance.course_slot.course:
+                return
+            group = ChatGroup.objects.get(course=instance.course_slot.course)
         except ChatGroup.DoesNotExist:
             return
 

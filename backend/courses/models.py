@@ -16,12 +16,7 @@ class Course(models.Model):
     course_name = models.CharField(max_length=255)
     description = models.TextField(blank=True)
     credit_hours = models.PositiveIntegerField()
-    department = models.ForeignKey(
-        "accounts.Department", on_delete=models.CASCADE, related_name="courses"
-    )
-    semester = models.PositiveIntegerField(
-        validators=[MinValueValidator(1), MaxValueValidator(14)]
-    )
+
     is_active = models.BooleanField(default=True)
     prerequisites = models.ManyToManyField(
         "self",
@@ -59,10 +54,6 @@ class Course(models.Model):
 
 
 class CourseFaculty(models.Model):
-    ROLE_CHOICES = [
-        ("lecturer", "Lecturer"),
-        ("assistant", "Assistant"),
-    ]
     course = models.ForeignKey(
         Course, on_delete=models.CASCADE, related_name="faculty_assignments"
     )
@@ -71,15 +62,19 @@ class CourseFaculty(models.Model):
         on_delete=models.CASCADE,
         related_name="course_assignments",
     )
-    role = models.CharField(max_length=20, choices=ROLE_CHOICES)
-    assigned_at = models.DateTimeField(auto_now_add=True)
+    academic_year = models.CharField(max_length=9)
+    semester = models.CharField(
+        max_length=10,
+        choices=[("1", "Semester 1"), ("2", "Semester 2"), ("SUMMER", "Summer")],
+    )
+    is_active = models.BooleanField(default=True)
 
     class Meta:
-        unique_together = ("course", "faculty")
+        unique_together = ("course", "faculty", "academic_year", "semester")
         verbose_name_plural = "Course faculty"
 
     def __str__(self):
-        return f"{self.faculty} - {self.course} ({self.role})"
+        return f"{self.faculty} - {self.course} ({self.academic_year} {self.semester})"
 
 
 class Enrollment(models.Model):
@@ -93,9 +88,10 @@ class Enrollment(models.Model):
         on_delete=models.CASCADE,
         related_name="enrollments",
     )
-    course = models.ForeignKey(
-        Course, on_delete=models.CASCADE, related_name="enrollments"
+    course_slot = models.ForeignKey(
+        "courses.CourseSlot", on_delete=models.CASCADE, related_name="enrollments"
     )
+    academic_year = models.CharField(max_length=9)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default="active")
     grade = models.PositiveSmallIntegerField(
         null=True,
@@ -105,43 +101,21 @@ class Enrollment(models.Model):
     enrolled_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:
-        unique_together = ("student", "course")
+        unique_together = ("student", "course_slot")
 
     def clean(self):
-        """Enforce prerequisite completion at the domain layer.
-
-        v1 remains unaffected because its serializer/view path does not call
-        full_clean() or clean() explicitly. v2 invokes this rule on create.
-        """
         super().clean()
-
-        if not self.student_id or not self.course_id:
+        if not self.student_id or not self.course_slot_id:
             return
+        # Local import is intentional: eligibility.py is created in Step 3,
+        # after models in Step 1. The import is deferred so it never fails
+        # at module load time, only at call time (when the service exists).
+        from common.eligibility import validate_enrollment_prerequisites
 
-        unmet = []
-        completed_prerequisite_ids = set(
-            Enrollment.objects.filter(
-                student=self.student,
-                status="completed",
-                course__in=self.course.prerequisites.all(),
-            ).values_list("course_id", flat=True)
-        )
-
-        for prerequisite in self.course.prerequisites.all():
-            if prerequisite.course_code not in completed_prerequisite_ids:
-                unmet.append(prerequisite.course_code)
-
-        if unmet:
-            raise ValidationError(
-                {
-                    "course": [
-                        f"Missing prerequisite: {course_code}" for course_code in unmet
-                    ]
-                }
-            )
+        validate_enrollment_prerequisites(self.student, self.course_slot)
 
     def __str__(self):
-        return f"{self.student} enrolled in {self.course}"
+        return f"{self.student} enrolled in {self.course_slot}"
 
 
 class Timetable(models.Model):
@@ -167,3 +141,58 @@ class Timetable(models.Model):
 
     def __str__(self):
         return f"{self.course} schedule on {self.day_of_week}"
+
+
+class Curriculum(models.Model):
+    department = models.ForeignKey(
+        "accounts.Department", on_delete=models.CASCADE, related_name="curricula"
+    )
+    name = models.CharField(max_length=255)
+    catalog_year = models.PositiveSmallIntegerField()
+    graduation_min_credits = models.PositiveSmallIntegerField()
+    max_credits_per_semester = models.PositiveSmallIntegerField()
+    max_credits_per_summer = models.PositiveSmallIntegerField()
+    is_active = models.BooleanField(default=True)
+
+    def __str__(self):
+        return f"{self.name} ({self.catalog_year})"
+
+
+class CurriculumLevel(models.Model):
+    curriculum = models.ForeignKey(
+        Curriculum, on_delete=models.CASCADE, related_name="levels"
+    )
+    level_number = models.PositiveSmallIntegerField()
+    min_credits = models.PositiveSmallIntegerField()
+
+    class Meta:
+        unique_together = ("curriculum", "level_number")
+        ordering = ["level_number"]
+
+    def __str__(self):
+        return f"Level {self.level_number} — {self.curriculum.name}"
+
+
+class CourseSlot(models.Model):
+    SLOT_TYPE_CHOICES = [("REQUIRED", "Required"), ("ELECTIVE", "Elective")]
+    SEMESTER_CHOICES = [("1", "Semester 1"), ("2", "Semester 2"), ("SUMMER", "Summer")]
+
+    curriculum_level = models.ForeignKey(
+        CurriculumLevel, on_delete=models.CASCADE, related_name="slots"
+    )
+    type = models.CharField(max_length=10, choices=SLOT_TYPE_CHOICES)
+    course = models.ForeignKey(
+        "Course",
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="required_slots",
+    )
+    eligible_courses = models.ManyToManyField(
+        "Course", blank=True, related_name="elective_slots"
+    )
+    semester = models.CharField(max_length=10, choices=SEMESTER_CHOICES)
+    is_active = models.BooleanField(default=True)
+
+    def __str__(self):
+        return f"{self.type} slot — {self.curriculum_level}"

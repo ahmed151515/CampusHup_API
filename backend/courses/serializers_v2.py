@@ -13,7 +13,7 @@ Plan reference: plan.md § Tasks 8-9
 from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
-from .models import Course, Enrollment
+from .models import Course, CourseSlot, Enrollment, Curriculum, CurriculumLevel
 from .serializers import CourseSerializer
 
 
@@ -34,20 +34,19 @@ class EnrollmentSerializerV2(serializers.ModelSerializer):
 
     Accepted payload:
         {
-            "student": <student_profile_pk>,   # same as v1
-            "course":  "<course_code>"         # same as v1 (read_only in v1, writable here)
+            "student":     <student_profile_pk>,   # required for admin; injected for students
+            "course_slot": <course_slot_pk>        # integer PK of the target CourseSlot
         }
 
-    Raises 400 with:
-        {"course": ["Missing prerequisite: <code>"]}
-    when the student has not completed all prerequisites of the target course.
+    Raises 400 with {"course_slot": ["Missing prerequisite: <code>"]}
+    when the student has not completed all prerequisites of the target slot's course.
     """
 
     student_name = serializers.CharField(
         source="student.user.get_full_name", read_only=True
     )
-    course = LowercasePrimaryKeyRelatedField(
-        queryset=Course.objects.all(),
+    course_slot = serializers.PrimaryKeyRelatedField(
+        queryset=CourseSlot.objects.all(),
     )
 
     class Meta:
@@ -56,7 +55,7 @@ class EnrollmentSerializerV2(serializers.ModelSerializer):
             "id",
             "student",
             "student_name",
-            "course",
+            "course_slot",
             "status",
             "grade",
             "enrolled_at",
@@ -74,7 +73,7 @@ class EnrollmentSerializerV2(serializers.ModelSerializer):
         if self.instance is not None:
             instance_data = {
                 "student": self.instance.student,
-                "course": self.instance.course,
+                "course_slot": self.instance.course_slot,
                 "status": self.instance.status,
                 "grade": self.instance.grade,
             }
@@ -112,4 +111,23 @@ class CourseSerializerV2(CourseSerializer):
 
     class Meta(CourseSerializer.Meta):
         fields = CourseSerializer.Meta.fields + ["prerequisites"]
+
+
+class CurriculumSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Curriculum
+        fields = ["id", "department", "name", "catalog_year", "graduation_min_credits", "max_credits_per_semester", "max_credits_per_summer", "is_active"]
+
+
+class CurriculumLevelSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CurriculumLevel
+        fields = ["id", "curriculum", "level_number", "min_credits"]
+
+
+class CourseSlotSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = CourseSlot
+        fields = ["id", "curriculum_level", "type", "course", "eligible_courses", "semester", "is_active"]
+
 
