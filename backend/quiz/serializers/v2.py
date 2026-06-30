@@ -105,11 +105,44 @@ class SubmissionAnswerSerializerV2(serializers.ModelSerializer):
         fields = ["question_id", "selected_choice", "text_answer", "score", "feedback", "graded_at", "is_correct"]
 
 class QuizSubmissionSerializerV2(serializers.ModelSerializer):
-    answers = SubmissionAnswerSerializerV2(many=True, read_only=True)
     student = serializers.StringRelatedField()
     class Meta:
         model = QuizSubmission
-        fields = ["id", "student", "score", "started_at", "submitted_at", "answers"]
+        fields = ["id", "student", "score", "started_at", "submitted_at"]
+
+class SubmissionAnswerDetailSerializerV2(serializers.ModelSerializer):
+    question = QuestionSerializerV2(read_only=True)
+    is_correct = serializers.BooleanField(read_only=True)
+    class Meta:
+        model = SubmissionAnswer
+        fields = [
+            "question_id",
+            "question",
+            "selected_choice",
+            "text_answer",
+            "score",
+            "feedback",
+            "graded_at",
+            "is_correct",
+        ]
+
+class QuizSubmissionDetailSerializerV2(serializers.ModelSerializer):
+    answers = SubmissionAnswerDetailSerializerV2(many=True, read_only=True)
+    student = serializers.StringRelatedField()
+    quiz_title = serializers.CharField(source="quiz.title", read_only=True)
+    class Meta:
+        model = QuizSubmission
+        fields = [
+            "id",
+            "quiz",
+            "quiz_title",
+            "student",
+            "score",
+            "started_at",
+            "submitted_at",
+            "answers",
+        ]
+
 
 class MyGradeSerializerV2(serializers.ModelSerializer):
     total_questions = serializers.SerializerMethodField()

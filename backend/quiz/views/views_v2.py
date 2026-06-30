@@ -19,7 +19,10 @@ from quiz.serializers.v2 import (
     QuizSubmissionSerializerV2,
     MyGradeSerializerV2,
     GradeEssaySerializerV2,
+    QuizSubmissionDetailSerializerV2,
 )
+from .docs import submission_detail_schema
+
 
 
 @extend_schema_view(
@@ -58,6 +61,8 @@ class QuizViewSetV2(QuizViewSet):
                 return QuizFacultyDetailSerializerV2
         if self.action == "grade":
             return GradeEssaySerializerV2
+        if self.action == "submission_detail":
+            return QuizSubmissionDetailSerializerV2
         return QuizDetailSerializerV2
 
     def get_permissions(self):
@@ -68,7 +73,7 @@ class QuizViewSetV2(QuizViewSet):
                 perms = [IsAuthenticated, IsFacultyOfCourse]
             case "submit" | "my_grade":
                 perms = [IsAuthenticated, IsEnroll]
-            case "submissions":
+            case "submissions" | "submission_detail":
                 perms = [IsAuthenticated, IsFacultyOrAdmin]
             case _:
                 perms = [DenyAll]
@@ -195,3 +200,18 @@ class QuizViewSetV2(QuizViewSet):
             },
             status=status.HTTP_200_OK,
         )
+
+    @submission_detail_schema
+    @action(methods=["GET"], detail=True, url_path=r"submissions/(?P<submission_id>\d+)")
+    def submission_detail(self, request, course_code, pk=None, submission_id=None):
+        quiz = self.get_object()
+        try:
+            submission = quiz.submissions.select_related("student").prefetch_related(
+                "answers__question"
+            ).get(id=submission_id)
+        except QuizSubmission.DoesNotExist:
+            raise NotFound("Submission not found for this quiz.")
+
+        serializer = self.get_serializer(submission)
+        return Response(serializer.data)
+

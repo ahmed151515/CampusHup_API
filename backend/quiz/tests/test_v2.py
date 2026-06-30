@@ -147,3 +147,46 @@ class QuizV2Tests(QuizTestBase):
         # By design, submit view strictly uses request.user.student_profile
         # We verify that attempting to submit without being the logged in user fails.
         pass
+
+    def test_faculty_list_submissions_no_answers(self):
+        self._create_submission_with_essay()
+        submissions_url = quiz_action_url_v2(self.course.course_code, self.quiz.pk, "submissions")
+        r = self.client.get(submissions_url, **auth_header(self.faculty_user))
+        self.assertEqual(r.status_code, status.HTTP_200_OK)
+        self.assertEqual(len(r.data), 1)
+        # Verify that 'answers' key is NOT in the response list item
+        self.assertNotIn("answers", r.data[0])
+
+    def test_faculty_retrieve_submission_detail(self):
+        sub = self._create_submission_with_essay()
+        detail_url = f"/api/v2/{self.course.course_code}/quiz/{self.quiz.pk}/submissions/{sub.pk}/"
+        r = self.client.get(detail_url, **auth_header(self.faculty_user))
+        self.assertEqual(r.status_code, status.HTTP_200_OK)
+        # Check metadata
+        self.assertEqual(r.data["id"], sub.pk)
+        self.assertEqual(r.data["quiz"], self.quiz.pk)
+        self.assertEqual(r.data["quiz_title"], self.quiz.title)
+        # Check answers and full question details nested inside
+        self.assertIn("answers", r.data)
+        self.assertEqual(len(r.data["answers"]), 1)
+        ans_data = r.data["answers"][0]
+        self.assertEqual(ans_data["question_id"], self.q_essay.pk)
+        self.assertEqual(ans_data["text_answer"], "This is an essay.")
+        # Ensure question details are nested
+        self.assertIn("question", ans_data)
+        self.assertEqual(ans_data["question"]["id"], self.q_essay.pk)
+        self.assertEqual(ans_data["question"]["text"], self.q_essay.text)
+        self.assertEqual(ans_data["question"]["question_type"], "essay")
+
+    def test_student_cannot_retrieve_submission_detail(self):
+        sub = self._create_submission_with_essay()
+        detail_url = f"/api/v2/{self.course.course_code}/quiz/{self.quiz.pk}/submissions/{sub.pk}/"
+        r = self.client.get(detail_url, **auth_header(self.student_user))
+        self.assertEqual(r.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_retrieve_invalid_submission_detail_returns_404(self):
+        # Submission id that doesn't exist
+        detail_url = f"/api/v2/{self.course.course_code}/quiz/{self.quiz.pk}/submissions/99999/"
+        r = self.client.get(detail_url, **auth_header(self.faculty_user))
+        self.assertEqual(r.status_code, status.HTTP_404_NOT_FOUND)
+
