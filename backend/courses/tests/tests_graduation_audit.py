@@ -50,7 +50,7 @@ class GraduationAuditTests(TestCase):
         self.student_profile.curriculum = None
         self.student_profile.save()
         self.client.force_authenticate(user=self.student_user)
-        url = reverse("v2:v2-student-my-graduation-audit")
+        url = reverse("v1:student-my-graduation-audit")
         response = self.client.get(url)
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
@@ -58,7 +58,7 @@ class GraduationAuditTests(TestCase):
         self.student_profile.curriculum = self.curriculum
         self.student_profile.save()
         self.client.force_authenticate(user=self.student_user)
-        url = reverse("v2:v2-student-my-graduation-audit")
+        url = reverse("v1:student-my-graduation-audit")
         response = self.client.get(url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["required_completed"], 0)
@@ -79,7 +79,7 @@ class GraduationAuditTests(TestCase):
             grade=85,
         )
         self.client.force_authenticate(user=self.student_user)
-        url = reverse("v2:v2-student-my-graduation-audit")
+        url = reverse("v1:student-my-graduation-audit")
         response = self.client.get(url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["required_completed"], 1)
@@ -94,7 +94,7 @@ class GraduationAuditTests(TestCase):
         self.student_profile.total_hours = 10
         self.student_profile.save()
         self.client.force_authenticate(user=self.student_user)
-        url = reverse("v2:v2-student-my-graduation-audit")
+        url = reverse("v1:student-my-graduation-audit")
         response = self.client.get(url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["credits_completed"], 10)
@@ -102,6 +102,6 @@ class GraduationAuditTests(TestCase):
 
     def test_non_student_returns_403(self):
         self.client.force_authenticate(user=self.admin_user)
-        url = reverse("v2:v2-student-my-graduation-audit")
+        url = reverse("v1:student-my-graduation-audit")
         response = self.client.get(url)
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)

@@ -7,58 +7,38 @@ from rest_framework_simplejwt.views import (
     TokenRefreshView,
     TokenBlacklistView,
 )
-from rest_framework_simplejwt.serializers import (
-    TokenObtainPairSerializer,
-    TokenRefreshSerializer,
-    TokenBlacklistSerializer,
-)
 from rest_framework_simplejwt.token_blacklist.models import (
     OutstandingToken,
     BlacklistedToken,
 )
-from drf_spectacular.utils import extend_schema
 from django.contrib.auth import get_user_model
 from accounts.service import send_rest_password_email
 from uuid import uuid4
 from django.core.cache import cache
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError
+from .docs.auth import auth_view_schema
 
 User = get_user_model()
 
 
+@auth_view_schema
 class AuthViewSet(ViewSet):
-    @extend_schema(
-        tags=["auth"],
-        request=TokenObtainPairSerializer,
-        responses={200: TokenObtainPairSerializer},
-    )
     @action(detail=False, methods=["post"], url_path="login")
     def login(self, request):
         view = TokenObtainPairView.as_view()
         return view(request._request)
 
-    @extend_schema(
-        tags=["auth"],
-        request=TokenRefreshSerializer,
-        responses={200: TokenRefreshSerializer},
-    )
     @action(detail=False, methods=["post"], url_path="refresh")
     def refresh(self, request):
         view = TokenRefreshView.as_view()
         return view(request._request)
 
-    @extend_schema(
-        tags=["auth"],
-        request=TokenBlacklistSerializer,
-        responses={200: None},
-    )
     @action(detail=False, methods=["post"], url_path="logout")
     def logout(self, request):
         view = TokenBlacklistView.as_view()
         return view(request._request)
 
-    @extend_schema(tags=["auth"])
     @action(
         detail=False,
         methods=["post"],
@@ -79,7 +59,6 @@ class AuthViewSet(ViewSet):
 
         return self._password_reset_response()
 
-    @extend_schema(tags=["auth"])
     @action(
         detail=False,
         methods=["post"],

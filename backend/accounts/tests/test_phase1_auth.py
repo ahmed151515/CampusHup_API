@@ -49,7 +49,7 @@ def auth_header(user: User) -> dict:
     return {"HTTP_AUTHORIZATION": f"Bearer {token}"}
 
 class AuthLoginTests(APITestCase):
-    url = reverse("v2:v2-auth-login")
+    url = reverse("v1:auth-login")
 
     def setUp(self):
         self.admin = make_admin()
@@ -78,8 +78,8 @@ class AuthLoginTests(APITestCase):
 
 
 class AuthRefreshLogoutTests(APITestCase):
-    refresh_url = reverse("v2:v2-auth-refresh")
-    logout_url = reverse("v2:v2-auth-logout")
+    refresh_url = reverse("v1:auth-refresh")
+    logout_url = reverse("v1:auth-logout")
 
     def setUp(self):
         self.admin = make_admin()
@@ -109,7 +109,7 @@ class AuthRefreshLogoutTests(APITestCase):
 
 
 class PasswordResetTests(APITestCase):
-    url = reverse("v2:v2-auth-password-reset")
+    url = reverse("v1:auth-password-reset")
 
     def setUp(self):
         self.admin = make_admin()
@@ -150,7 +150,7 @@ class PasswordResetTests(APITestCase):
 
 
 class PasswordResetConfirmTests(APITestCase):
-    url = reverse("v2:v2-auth-password-reset-confirm")
+    url = reverse("v1:auth-password-reset-confirm")
 
     def setUp(self):
         self.admin = make_admin()
@@ -165,7 +165,7 @@ class PasswordResetConfirmTests(APITestCase):
 
     def test_confirm_updates_password(self):
         self.client.post(self.url, self.valid_payload, format="json")
-        login_url = reverse("v2:v2-auth-login")
+        login_url = reverse("v1:auth-login")
         response = self.client.post(login_url, {
             "college_id": self.admin.college_id, 
             "password": "NewStrongPassword123!"
@@ -181,7 +181,7 @@ class PasswordResetConfirmTests(APITestCase):
         refresh_payload = {"refresh": tokens["refresh"]}
         
         # Verify token works first
-        refresh_url = reverse("v2:v2-auth-refresh")
+        refresh_url = reverse("v1:auth-refresh")
         resp = self.client.post(refresh_url, refresh_payload, format="json")
         self.assertEqual(resp.status_code, status.HTTP_200_OK)
 

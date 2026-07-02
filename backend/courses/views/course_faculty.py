@@ -1,24 +1,26 @@
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from drf_spectacular.utils import extend_schema
 
 from common.permissions import IsAdmin
 from courses.models import CourseFaculty, Course
 from courses.serializers import CourseFacultySerializer
+from .docs.course_faculty import course_faculty_view_schema
 
-class CourseFacultyViewSetV2(viewsets.ModelViewSet):
+
+@course_faculty_view_schema
+class CourseFacultyViewSet(viewsets.ModelViewSet):
     serializer_class = CourseFacultySerializer
     permission_classes = [IsAdmin]
 
     def get_queryset(self):
-        course_pk = self.kwargs.get("course_pk")
+        course_pk = self.kwargs.get("course_course_code") or self.kwargs.get("course_pk")
         if course_pk:
             return CourseFaculty.objects.filter(course__course_code__iexact=course_pk)
         return CourseFaculty.objects.all()
 
     def create(self, request, *args, **kwargs):
-        course_pk = self.kwargs.get("course_pk")
+        course_pk = self.kwargs.get("course_course_code") or self.kwargs.get("course_pk")
         try:
             course = Course.objects.get(course_code__iexact=course_pk)
         except Course.DoesNotExist:
@@ -55,7 +57,6 @@ class CourseFacultyViewSetV2(viewsets.ModelViewSet):
         serializer.save(course=course)
         return Response(serializer.data, status=status.HTTP_201_CREATED)
 
-    @extend_schema(summary="Deactivate a faculty assignment")
     @action(detail=True, methods=["patch"], url_path="deactivate")
     def deactivate(self, request, course_pk=None, pk=None):
         cf = self.get_object()

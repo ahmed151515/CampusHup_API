@@ -1,66 +1,14 @@
-"""
-courses/views/enrollment_v2.py — Task 8
-=========================================
-
-v2 EnrollmentViewSet.  Rules:
-  • Student  → self-enrolls (student field auto-filled from request.user)
-  • Admin    → can enroll any student (must supply student in payload)
-  • Faculty  → 403
-
-Prerequisite gate is enforced for ALL callers via EnrollmentSerializerV2.
-The v1 CourseViewSet.enroll_student action is never modified.
-
-Plan reference: plan.md § Task 8
-"""
-
 from rest_framework import viewsets, status
-from rest_framework.permissions import BasePermission
 from rest_framework.response import Response
-from drf_spectacular.utils import extend_schema_view, extend_schema, OpenApiResponse
 
 from common.permissions import IsAdmin, IsAdminOrStudent
 from courses.models import Enrollment
-from courses.serializers_v2 import EnrollmentSerializerV2
+from courses.serializers import EnrollmentSerializer
+from .docs.enrollment import enrollment_view_schema
 
 
-@extend_schema_view(
-    list=extend_schema(
-        tags=["Enrollments V2"],
-        summary="List enrollments (v2)",
-        description="Returns list of enrollments. Students see only their own enrollments. Admins see all."
-    ),
-    create=extend_schema(
-        tags=["Enrollments V2"],
-        summary="Create enrollment (v2)",
-        description="Enrolls a student in a course. Enforces prerequisite check. Students can self-enroll; admins can enroll any student.",
-        responses={
-            201: EnrollmentSerializerV2,
-            400: OpenApiResponse(description="Validation error: missing prerequisite, duplicate enrollment, or bad request."),
-            403: OpenApiResponse(description="Permission denied."),
-        }
-    ),
-    retrieve=extend_schema(
-        tags=["Enrollments V2"],
-        summary="Retrieve enrollment (v2)",
-        description="Returns the details of a single enrollment record."
-    ),
-    update=extend_schema(
-        tags=["Enrollments V2"],
-        summary="Update enrollment (v2)",
-        description="Full update of enrollment. Requires Admin."
-    ),
-    partial_update=extend_schema(
-        tags=["Enrollments V2"],
-        summary="Update enrollment partially (v2)",
-        description="Partial update of enrollment. Requires Admin."
-    ),
-    destroy=extend_schema(
-        tags=["Enrollments V2"],
-        summary="Delete enrollment (v2)",
-        description="Deletes an enrollment record. Requires Admin."
-    ),
-)
-class EnrollmentViewSetV2(viewsets.ModelViewSet):
+@enrollment_view_schema
+class EnrollmentViewSet(viewsets.ModelViewSet):
     """v2 enrollment with prerequisite gate.
 
     POST /api/v2/courses/enrollments/
@@ -68,7 +16,7 @@ class EnrollmentViewSetV2(viewsets.ModelViewSet):
       - Admin payload:    {"student": <pk>, "course": "<code>"}
     """
 
-    serializer_class = EnrollmentSerializerV2
+    serializer_class = EnrollmentSerializer
     permission_classes = [IsAdminOrStudent]
 
     def get_permissions(self):

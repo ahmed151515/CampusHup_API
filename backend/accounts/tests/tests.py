@@ -751,6 +751,15 @@ class MeEndpointTests(APITestCase):
         response = self.client.get(self.me_url, **auth_header(self.admin))
         self.assertEqual(response.data["college_id"], self.admin.college_id)
 
+    def test_me_as_admin_response_contains_admin_profile(self):
+        response = self.client.get(self.me_url, **auth_header(self.admin))
+        self.assertIn("admin_profile", response.data)
+
+    def test_me_as_admin_response_does_not_contain_student_or_faculty_profile(self):
+        response = self.client.get(self.me_url, **auth_header(self.admin))
+        self.assertNotIn("student_profile", response.data)
+        self.assertNotIn("faculty_profile", response.data)
+
     # ---- only GET is allowed ----
 
     def test_me_write_methods_not_allowed(self):

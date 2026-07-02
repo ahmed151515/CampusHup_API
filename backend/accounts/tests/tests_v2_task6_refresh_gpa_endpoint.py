@@ -37,7 +37,7 @@ def make_course(admin, dept, code: str, credit_hours: int = 3) -> Course:
 
 
 def refresh_gpa_url(college_id: str) -> str:
-    return f"/api/v2/accounts/students/{college_id}/refresh-gpa/"
+    return f"/api/v1/accounts/students/{college_id}/refresh-gpa/"
 
 
 # ---------------------------------------------------------------------------
@@ -214,27 +214,23 @@ class TestV2RefreshGpaNonAdmin(TestCase):
         self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
 
 
-# ---------------------------------------------------------------------------
-# plan_test: test_v1_refresh_gpa_endpoint_not_found
-# ---------------------------------------------------------------------------
-
-
-class TestV1RefreshGpaEndpointNotFound(TestCase):
-    """plan_test: test_v1_refresh_gpa_endpoint_not_found
-    POST /api/v1/accounts/students/{id}/refresh-gpa/ must return 404
-    because the action does not exist on the v1 viewset.
-    """
-
-    def setUp(self):
-        self.admin = make_admin()
-        self.student = make_student("202706005")
-        self.client = APIClient()
-
-    def test_v1_refresh_gpa_returns_404(self):
-        """plan_test: test_v1_refresh_gpa_endpoint_not_found"""
-        v1_url = f"/api/v1/accounts/students/{self.student.college_id}/refresh-gpa/"
-        response = self.client.post(v1_url, **auth_header(self.admin))
-        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+# Retired as part of v1/v2 consolidation — kept for rollback reference
+# class TestV1RefreshGpaEndpointNotFound(TestCase):
+#     """plan_test: test_v1_refresh_gpa_endpoint_not_found
+#     POST /api/v1/accounts/students/{id}/refresh-gpa/ must return 404
+#     because the action does not exist on the v1 viewset.
+#     """
+# 
+#     def setUp(self):
+#         self.admin = make_admin()
+#         self.student = make_student("202706005")
+#         self.client = APIClient()
+# 
+#     def test_v1_refresh_gpa_returns_404(self):
+#         """plan_test: test_v1_refresh_gpa_endpoint_not_found"""
+#         v1_url = f"/api/v1/accounts/students/{self.student.college_id}/refresh-gpa/"
+#         response = self.client.post(v1_url, **auth_header(self.admin))
+#         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
 
 # ---------------------------------------------------------------------------
@@ -272,9 +268,10 @@ class TestV1StudentEndpointsUnchangedAfterTask6(TestCase):
         )
         self.assertNotIn("refresh_gpa", response.data)
 
-    def test_v2_student_list_also_works(self):
-        """v2 inherits v1 list — it should also list students."""
-        response = self.client.get(
-            "/api/v2/accounts/students/", **auth_header(self.admin)
-        )
-        self.assertEqual(response.status_code, status.HTTP_200_OK)
+    # Retired as part of v1/v2 consolidation — kept for rollback reference
+    # def test_v2_student_list_also_works(self):
+    #     """v2 inherits v1 list — it should also list students."""
+    #     response = self.client.get(
+    #         "/api/v2/accounts/students/", **auth_header(self.admin)
+    #     )
+    #     self.assertEqual(response.status_code, status.HTTP_200_OK)

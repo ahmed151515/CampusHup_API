@@ -1,10 +1,3 @@
-from drf_spectacular.utils import (
-    OpenApiParameter,
-    OpenApiResponse,
-    extend_schema,
-    extend_schema_view,
-)
-from drf_spectacular.types import OpenApiTypes
 from rest_framework import serializers as drf_serializers
 from rest_framework import status, viewsets
 from rest_framework.decorators import action
@@ -17,7 +10,7 @@ from courses.models import CourseFaculty, Enrollment
 from rest_framework.exceptions import PermissionDenied
 
 from .models import Assignment, Submission
-from .permissions import IsAssignedFaculty, IsEnrolledStudent, IsSubmissionOwner
+from .permissions import IsAssignedFaculty, IsEnrolledStudent
 from .serializers import (
     AssignmentSerializer,
     AssignmentWriteSerializer,
@@ -25,124 +18,10 @@ from .serializers import (
     SubmissionCreateSerializer,
     SubmissionSerializer,
 )
+from .docs import assignment_view_schema, submission_view_schema
 
 
-_COURSE_CODE_PARAM = OpenApiParameter(
-    name="course_code",
-    location=OpenApiParameter.PATH,
-    description="The unique code of the course (e.g. CS301).",
-    required=True,
-    type=OpenApiTypes.STR,
-)
-
-# Swagger multipart schemas that render a real file-picker widget.
-_ASSIGNMENT_UPLOAD_SCHEMA = {
-    "multipart/form-data": {
-        "type": "object",
-        "properties": {
-            "title": {"type": "string", "maxLength": 200},
-            "description": {"type": "string"},
-            "due_date": {"type": "string", "format": "date-time"},
-            "max_grade": {"type": "number"},
-            "file": {"type": "string", "format": "binary"},
-        },
-        "required": ["title", "description", "due_date", "max_grade"],
-    }
-}
-
-_SUBMISSION_UPLOAD_SCHEMA = {
-    "multipart/form-data": {
-        "type": "object",
-        "properties": {
-            "file": {"type": "string", "format": "binary"},
-        },
-        "required": ["file"],
-    }
-}
-
-
-
-@extend_schema_view(
-    list=extend_schema(
-        summary="List course assignments",
-        description=(
-            "Returns all assignments for the course. "
-            "**Access:** Enrolled students or faculty assigned to this course."
-        ),
-        parameters=[_COURSE_CODE_PARAM],
-        responses={
-            200: AssignmentSerializer(many=True),
-            403: OpenApiResponse(description="Forbidden."),
-        },
-        tags=["Assignments"],
-    ),
-    retrieve=extend_schema(
-        summary="Retrieve an assignment",
-        description=(
-            "Returns a single assignment. "
-            "**Access:** Enrolled students or faculty assigned to this course."
-        ),
-        parameters=[_COURSE_CODE_PARAM],
-        responses={
-            200: AssignmentSerializer(),
-            403: OpenApiResponse(description="Forbidden."),
-            404: OpenApiResponse(description="Assignment not found."),
-        },
-        tags=["Assignments"],
-    ),
-    create=extend_schema(
-        summary="Create an assignment",
-        description=(
-            "Create a new assignment for this course. "
-            "**Access:** Faculty assigned to this course only."
-        ),
-        parameters=[_COURSE_CODE_PARAM],
-        request=_ASSIGNMENT_UPLOAD_SCHEMA,
-        responses={
-            201: AssignmentSerializer(),
-            400: OpenApiResponse(description="Validation error."),
-            403: OpenApiResponse(description="Forbidden – not faculty of this course."),
-        },
-        tags=["Assignments"],
-    ),
-    update=extend_schema(
-        summary="Update an assignment (full)",
-        description="Full replacement of the assignment. **Access:** Faculty of this course.",
-        parameters=[_COURSE_CODE_PARAM],
-        request=_ASSIGNMENT_UPLOAD_SCHEMA,
-        responses={
-            200: AssignmentSerializer(),
-            400: OpenApiResponse(description="Validation error."),
-            403: OpenApiResponse(description="Forbidden."),
-            404: OpenApiResponse(description="Not found."),
-        },
-        tags=["Assignments"],
-    ),
-    partial_update=extend_schema(
-        summary="Partially update an assignment",
-        description="Update one or more fields. **Access:** Faculty of this course.",
-        parameters=[_COURSE_CODE_PARAM],
-        request=_ASSIGNMENT_UPLOAD_SCHEMA,
-        responses={
-            200: AssignmentSerializer(),
-            400: OpenApiResponse(description="Validation error."),
-            403: OpenApiResponse(description="Forbidden."),
-            404: OpenApiResponse(description="Not found."),
-        },
-        tags=["Assignments"],
-    ),
-    destroy=extend_schema(
-        summary="Delete an assignment",
-        description="Permanently deletes the assignment and all its submissions. **Access:** Faculty of this course.",
-        parameters=[_COURSE_CODE_PARAM],
-        responses={
-            204: OpenApiResponse(description="Deleted successfully."),
-            403: OpenApiResponse(description="Forbidden."),
-            404: OpenApiResponse(description="Not found."),
-        },
-        tags=["Assignments"],
-    ),
-)
+@assignment_view_schema
 class AssignmentViewSet(viewsets.ModelViewSet):
     """
     CRUD for course assignments.
@@ -225,65 +104,7 @@ class AssignmentViewSet(viewsets.ModelViewSet):
         return obj
 
 
-
-@extend_schema_view(
-    list=extend_schema(
-        summary="List submissions",
-        description=(
-            "Students see only their own submission. "
-            "Faculty see all submissions for this assignment. "
-            "**Access:** Enrolled students or faculty of the course."
-        ),
-        parameters=[_COURSE_CODE_PARAM],
-        responses={200: SubmissionSerializer(many=True)},
-        tags=["Submissions"],
-    ),
-    retrieve=extend_schema(
-        summary="Retrieve a submission",
-        parameters=[_COURSE_CODE_PARAM],
-        responses={
-            200: SubmissionSerializer(),
-            403: OpenApiResponse(description="Forbidden."),
-            404: OpenApiResponse(description="Not found."),
-        },
-        tags=["Submissions"],
-    ),
-    create=extend_schema(
-        summary="Submit an assignment",
-        description=(
-            "Upload a file as a submission for this assignment. "
-            "Submitting after the due date marks the submission as **late**. "
-            "Each student may submit only once. "
-            "**Access:** Enrolled students only."
-        ),
-        parameters=[_COURSE_CODE_PARAM],
-        request=_SUBMISSION_UPLOAD_SCHEMA,
-        responses={
-            201: SubmissionSerializer(),
-            400: OpenApiResponse(description="Validation error (already submitted, etc.)."),
-            403: OpenApiResponse(description="Forbidden – not an enrolled student."),
-        },
-        tags=["Submissions"],
-    ),
-    grade=extend_schema(
-        summary="Grade a submission",
-        description=(
-            "Set a grade (and optional feedback) for a submission. "
-            "Grade must not exceed the assignment's max_grade. "
-            "**Access:** Faculty assigned to this course only."
-        ),
-        parameters=[_COURSE_CODE_PARAM],
-        request=GradeSubmissionSerializer,
-        responses={
-            200: SubmissionSerializer(),
-            400: OpenApiResponse(description="Grade exceeds max_grade."),
-            403: OpenApiResponse(description="Forbidden."),
-            404: OpenApiResponse(description="Not found."),
-        },
-        tags=["Submissions"],
-        methods=["PATCH"],
-    ),
-)
+@submission_view_schema
 class SubmissionViewSet(viewsets.ModelViewSet):
     """
     Manage submissions for a specific assignment.

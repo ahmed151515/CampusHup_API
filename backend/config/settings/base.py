@@ -177,7 +177,8 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "Campus Hub API",
     "DESCRIPTION": "Campus Hub Backend API",
     "VERSION": "1.0.0",
-    "DEFAULT_GENERATOR_CLASS": "config.swagger.AllVersionsSchemaGenerator",
+    # Removed as part of v1/v2 consolidation — fallback to default spectacular generator
+    # "DEFAULT_GENERATOR_CLASS": "config.swagger.AllVersionsSchemaGenerator",
     "SERVERS": [
         {"url": "http://127.0.0.1:8000", "description": "Development"},
     ],
@@ -191,6 +192,10 @@ SPECTACULAR_SETTINGS = {
             }
         }
     },
+    "POSTPROCESSING_HOOKS": [
+        "drf_spectacular.hooks.postprocess_schema_enums",
+        "communication.docs.add_websocket_paths",
+    ],
 }
 
 

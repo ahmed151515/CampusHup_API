@@ -41,7 +41,7 @@ def setup_curriculum(dept):
 
 
 def v2_enroll_url():
-    return "/api/v2/courses/enrollments/"
+    return "/api/v1/courses/enrollments/"
 
 
 def v1_enroll_course_url(course_code: str) -> str:
@@ -367,7 +367,7 @@ class TestStudentSelfEnrollment(TestCase):
             academic_year="2025/2026"
         )
         response = self.client.patch(
-            f"/api/v2/courses/enrollments/{enrollment.pk}/",
+            f"/api/v1/courses/enrollments/{enrollment.pk}/",
             {"status": "completed", "grade": 95},
             format="json",
             **auth_header(self.student),
@@ -383,39 +383,40 @@ class TestStudentSelfEnrollment(TestCase):
             academic_year="2025/2026"
         )
         response = self.client.delete(
-            f"/api/v2/courses/enrollments/{enrollment.pk}/",
+            f"/api/v1/courses/enrollments/{enrollment.pk}/",
             **auth_header(self.student),
         )
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
 
-class TestV1EnrollmentUnaffectedByTask8(TestCase):
-    def setUp(self):
-        self.dept = make_department()
-        self.admin = make_admin()
-        self.student = make_student("202708004")
-        self.client = APIClient()
-        self.algo = make_course(self.admin, "ALGO104")
-        self.ai = make_course(self.admin, "AI204")
-        self.ai.prerequisites.add(self.algo)
-
-    def test_v1_enrollment_ignores_prerequisites(self):
-        response = self.client.post(
-            v1_enroll_course_url(self.ai.course_code),
-            {"student": self.student.student_profile.pk},
-            format="json",
-            **auth_header(self.admin),
-        )
-        self.assertIn(
-            response.status_code,
-            (status.HTTP_200_OK, status.HTTP_201_CREATED),
-        )
-
-    def test_v1_enrollment_endpoint_still_accessible(self):
-        response = self.client.post(
-            v1_enroll_course_url(self.ai.course_code),
-            {},
-            format="json",
-            **auth_header(self.admin),
-        )
-        self.assertNotEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+# Retired as part of v1/v2 consolidation — kept for rollback reference
+# class TestV1EnrollmentUnaffectedByTask8(TestCase):
+#     def setUp(self):
+#         self.dept = make_department()
+#         self.admin = make_admin()
+#         self.student = make_student("202708004")
+#         self.client = APIClient()
+#         self.algo = make_course(self.admin, "ALGO104")
+#         self.ai = make_course(self.admin, "AI204")
+#         self.ai.prerequisites.add(self.algo)
+# 
+#     def test_v1_enrollment_ignores_prerequisites(self):
+#         response = self.client.post(
+#             v1_enroll_course_url(self.ai.course_code),
+#             {"student": self.student.student_profile.pk},
+#             format="json",
+#             **auth_header(self.admin),
+#         )
+#         self.assertIn(
+#             response.status_code,
+#             (status.HTTP_200_OK, status.HTTP_201_CREATED),
+#         )
+# 
+#     def test_v1_enrollment_endpoint_still_accessible(self):
+#         response = self.client.post(
+#             v1_enroll_course_url(self.ai.course_code),
+#             {},
+#             format="json",
+#             **auth_header(self.admin),
+#         )
+#         self.assertNotEqual(response.status_code, status.HTTP_404_NOT_FOUND)

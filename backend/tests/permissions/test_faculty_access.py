@@ -30,9 +30,10 @@ class FacultyAccessTests(BasePermissionTestCase):
                 self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_faculty_cannot_assign_faculty_to_course(self):
-        url = reverse("v1:course-assign-faculty", args=["CS101"])
+        url = reverse("v1:faculty-list", kwargs={"course_course_code": "CS101"})
         response = self.faculty1_client.post(url, {
             "faculty": self.faculty2.pk,
-            "role": "assistant"
+            "academic_year": "2025/2026",
+            "semester": "1"
         })
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)

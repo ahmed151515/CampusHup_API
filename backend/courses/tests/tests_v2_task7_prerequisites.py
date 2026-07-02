@@ -186,59 +186,55 @@ class TestSelfPrerequisiteRejected(TestCase):
 # ---------------------------------------------------------------------------
 
 
-class TestV1CourseResponseShapeUnchanged(TestCase):
-    """plan_test: test_v1_course_response_shape_unchanged
-    The v1 course list/detail endpoints must not expose `prerequisites`.
-    The v1 serializer must remain identical.
-    """
-
-    def setUp(self):
-        from rest_framework.test import APIClient
-        from accounts.tests import auth_header
-
-        self.dept = make_department()
-        self.admin = make_admin()
-        self.course = make_course(self.admin, self.dept, "CS_T7_V1")
-        self.client = APIClient()
-        self._auth = auth_header(self.admin)
-
-    def test_v1_course_list_does_not_include_prerequisites_field(self):
-        """plan_test: test_v1_course_response_shape_unchanged"""
-        response = self.client.get("/api/v1/courses/", **self._auth)
-        assert response.status_code == 200
-        results = response.data
-        if isinstance(results, dict):
-            results = results.get("results", [])
-        assert len(results) >= 1
-        assert "prerequisites" not in results[0], (
-            "v1 course response must NOT expose 'prerequisites' field"
-        )
-
-    def test_v1_course_detail_does_not_include_prerequisites_field(self):
-        response = self.client.get(
-            f"/api/v1/courses/{self.course.course_code}/", **self._auth
-        )
-        assert response.status_code == 200
-        assert "prerequisites" not in response.data, (
-            "v1 course detail must NOT expose 'prerequisites' field"
-        )
-
-    def test_v1_course_create_still_works(self):
-        """Creating a course via v1 must still work without prerequisites."""
-        from accounts.models import Department
-        dept = Department.objects.first()
-        response = self.client.post(
-            "/api/v1/courses/",
-            {
-                "course_code": "CS_T7_NEW",
-                "course_name": "New Course",
-                "description": "",
-                "credit_hours": 3,
-                "department": dept.code,
-                "semester": 1,
-            },
-            format="json",
-            **self._auth,
-        )
-        assert response.status_code == 201
-        assert "prerequisites" not in response.data
+# Retired as part of v1/v2 consolidation — kept for rollback reference
+# class TestV1CourseResponseShapeUnchanged(TestCase):
+#     def setUp(self):
+#         from rest_framework.test import APIClient
+#         from accounts.tests import auth_header
+# 
+#         self.dept = make_department()
+#         self.admin = make_admin()
+#         self.course = make_course(self.admin, self.dept, "CS_T7_V1")
+#         self.client = APIClient()
+#         self._auth = auth_header(self.admin)
+# 
+#     def test_v1_course_list_does_not_include_prerequisites_field(self):
+#         """plan_test: test_v1_course_response_shape_unchanged"""
+#         response = self.client.get("/api/v1/courses/", **self._auth)
+#         assert response.status_code == 200
+#         results = response.data
+#         if isinstance(results, dict):
+#             results = results.get("results", [])
+#         assert len(results) >= 1
+#         assert "prerequisites" not in results[0], (
+#             "v1 course response must NOT expose 'prerequisites' field"
+#         )
+# 
+#     def test_v1_course_detail_does_not_include_prerequisites_field(self):
+#         response = self.client.get(
+#             f"/api/v1/courses/{self.course.course_code}/", **self._auth
+#         )
+#         assert response.status_code == 200
+#         assert "prerequisites" not in response.data, (
+#             "v1 course detail must NOT expose 'prerequisites' field"
+#         )
+# 
+#     def test_v1_course_create_still_works(self):
+#         """Creating a course via v1 must still work without prerequisites."""
+#         from accounts.models import Department
+#         dept = Department.objects.first()
+#         response = self.client.post(
+#             "/api/v1/courses/",
+#             {
+#                 "course_code": "CS_T7_NEW",
+#                 "course_name": "New Course",
+#                 "description": "",
+#                 "credit_hours": 3,
+#                 "department": dept.code,
+#                 "semester": 1,
+#             },
+#             format="json",
+#             **self._auth,
+#         )
+#         assert response.status_code == 201
+#         assert "prerequisites" not in response.data

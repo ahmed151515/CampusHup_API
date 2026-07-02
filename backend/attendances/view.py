@@ -27,8 +27,13 @@ from rest_framework.permissions import IsAuthenticated
 from drf_spectacular.types import OpenApiTypes
 from rest_framework import serializers as drf_serializers
 from django.db.models import Q, F, Count, ExpressionWrapper, DecimalField
+from attendances.docs import attendance_view_schema
+from drf_spectacular.utils import extend_schema, OpenApiExample
+from attendances.serializers import AttendanceSessionSerializer
+from attendances.docs import MessageSerializer
 
 
+@attendance_view_schema
 class AttendanceViewSet(viewsets.GenericViewSet):
     def get_permissions(self):
 
@@ -192,6 +197,40 @@ class AttendanceViewSet(viewsets.GenericViewSet):
         serializer = self.get_serializer(session)
         return Response(serializer.data)
 
+    @extend_schema(
+        summary="Create attendance session",
+        description="Creates a new attendance session. Business rules: duration is 10 minutes, generates a six-character code, only one active session may exist per course. If an active session already exists, returns the existing active session. Requires teaching faculty or admin privileges.",
+        tags=["Attendance"],
+        request=None,
+        responses={
+            201: AttendanceSessionSerializer,
+            200: AttendanceSessionSerializer,
+            403: MessageSerializer,
+        },
+        examples=[
+            OpenApiExample(
+                "Session created successfully",
+                value={
+                    "id": 1,
+                    "start_at": "2023-10-01T10:00:00Z",
+                    "end_at": "2023-10-01T10:10:00Z",
+                    "is_active": True,
+                    "total_students": 50,
+                    "present_count": 0,
+                    "absent_count": 50,
+                    "code": "3f8a1b"
+                },
+                response_only=True,
+                status_codes=["201"],
+            ),
+            OpenApiExample(
+                "Permission denied",
+                value={"message": "You do not have permission to perform this action."},
+                response_only=True,
+                status_codes=["403"],
+            )
+        ]
+    )
     @list_session.mapping.post
     def create_session(self, request, **kwargs):
         session = None

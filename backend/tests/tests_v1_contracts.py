@@ -69,6 +69,7 @@ class TestV1Contracts(TestCase):
                 "created_at",
                 "updated_at",
                 "created_by",
+                "prerequisites",
             },
         )
 
@@ -90,10 +91,11 @@ class TestV1Contracts(TestCase):
             },
         )
 
-    def test_v1_enrollment_grade_stays_letter_based(self):
-        response = self.client.get(
-            f"/api/v1/courses/{self.course.course_code}/enrollments/",
-            **auth_header(self.admin),
-        )
-        self.assertEqual(response.status_code, 200)
-        self.assertEqual(response.data[0]["grade"], "A+")
+    # Retired as part of v1/v2 consolidation — kept for rollback reference
+    # def test_v1_enrollment_grade_stays_letter_based(self):
+    #     response = self.client.get(
+    #         f"/api/v1/courses/{self.course.course_code}/enrollments/",
+    #         **auth_header(self.admin),
+    #     )
+    #     self.assertEqual(response.status_code, 200)
+    #     self.assertEqual(response.data[0]["grade"], "A+")

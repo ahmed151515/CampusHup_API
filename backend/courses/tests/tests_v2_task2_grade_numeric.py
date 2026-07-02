@@ -217,50 +217,51 @@ class TestGradeRejectsOutOfRange(TestCase):
 # ---------------------------------------------------------------------------
 
 
-class TestV1EnrollmentGradeFieldInResponse(TestCase):
-    def setUp(self):
-        from rest_framework.test import APIClient
-        from accounts.tests import auth_header
-
-        self.dept = make_department()
-        self.admin = make_admin()
-        self.student = make_student("202702007")
-        self.course = make_course(self.admin, "CS_TASK2_V1")
-        self.curriculum, self.level = setup_curriculum(self.dept)
-        self.slot = CourseSlot.objects.create(curriculum_level=self.level, type="REQUIRED", course=self.course, semester="1")
-        
-        self.enrollment = make_enrollment(
-            self.slot, self.student, grade=85, status="completed"
-        )
-        self.client = APIClient()
-        self._auth = auth_header(self.admin)
-
-    def test_v1_list_enrollments_grade_is_letter(self):
-        from django.urls import reverse
-        url = reverse("v1:course-list-enrollments", kwargs={"course_code": self.course.course_code})
-        response = self.client.get(url, **self._auth)
-        assert response.status_code == 200
-        data = response.data
-        assert len(data) >= 1
-        grade_value = data[0]["grade"]
-        assert isinstance(grade_value, str) or grade_value is None, (
-            f"Expected letter grade in v1 response, got {grade_value!r} ({type(grade_value).__name__})"
-        )
-        assert grade_value == "B+"
-
-    def test_v1_enrollment_response_grade_null_when_not_graded(self):
-        from django.urls import reverse
-        student2 = make_student("202702008")
-        enrollment2 = Enrollment.objects.create(
-            course_slot=self.slot,
-            student=student2.student_profile,
-            academic_year="2025/2026"
-        )
-        url = reverse("v1:course-list-enrollments", kwargs={"course_code": self.course.course_code})
-        response = self.client.get(url, **self._auth)
-        assert response.status_code == 200
-        for item in response.data:
-            if item["student"] == student2.college_id:
-                assert item["grade"] is None
-                return
-        pytest.fail("Ungraded enrollment not found in response")
+# Retired as part of v1/v2 consolidation — kept for rollback reference
+# class TestV1EnrollmentGradeFieldInResponse(TestCase):
+#     def setUp(self):
+#         from rest_framework.test import APIClient
+#         from accounts.tests import auth_header
+# 
+#         self.dept = make_department()
+#         self.admin = make_admin()
+#         self.student = make_student("202702007")
+#         self.course = make_course(self.admin, "CS_TASK2_V1")
+#         self.curriculum, self.level = setup_curriculum(self.dept)
+#         self.slot = CourseSlot.objects.create(curriculum_level=self.level, type="REQUIRED", course=self.course, semester="1")
+#         
+#         self.enrollment = make_enrollment(
+#             self.slot, self.student, grade=85, status="completed"
+#         )
+#         self.client = APIClient()
+#         self._auth = auth_header(self.admin)
+# 
+#     def test_v1_list_enrollments_grade_is_letter(self):
+#         from django.urls import reverse
+#         url = reverse("v1:course-list-enrollments", kwargs={"course_code": self.course.course_code})
+#         response = self.client.get(url, **self._auth)
+#         assert response.status_code == 200
+#         data = response.data
+#         assert len(data) >= 1
+#         grade_value = data[0]["grade"]
+#         assert isinstance(grade_value, str) or grade_value is None, (
+#             f"Expected letter grade in v1 response, got {grade_value!r} ({type(grade_value).__name__})"
+#         )
+#         assert grade_value == "B+"
+# 
+#     def test_v1_enrollment_response_grade_null_when_not_graded(self):
+#         from django.urls import reverse
+#         student2 = make_student("202702008")
+#         enrollment2 = Enrollment.objects.create(
+#             course_slot=self.slot,
+#             student=student2.student_profile,
+#             academic_year="2025/2026"
+#         )
+#         url = reverse("v1:course-list-enrollments", kwargs={"course_code": self.course.course_code})
+#         response = self.client.get(url, **self._auth)
+#         assert response.status_code == 200
+#         for item in response.data:
+#             if item["student"] == student2.college_id:
+#                 assert item["grade"] is None
+#                 return
+#         pytest.fail("Ungraded enrollment not found in response")

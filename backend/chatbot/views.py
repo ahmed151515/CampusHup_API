@@ -2,8 +2,7 @@
 import json
 from AI import chat_bot, advisor_request
 
-from drf_spectacular.utils import extend_schema, inline_serializer
-from rest_framework import serializers, status
+from rest_framework import status
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
@@ -21,6 +20,7 @@ from common.formatters import (
     format_required_slots,
     format_elective_slots,
 )
+from .docs import chat_bot_schema, advisor_schema
 
 
 def _fetch_completed_enrollments(profile) -> list[dict]:
@@ -110,31 +110,7 @@ def build_academic_context(user) -> str:
     return json.dumps(context_data, indent=2)
 
 
-@extend_schema(
-    tags=["chatbot"],
-    summary="Interact with AI chatbot",
-    description="Sends a query to the AI chatbot and returns the response.",
-    request=inline_serializer(
-        name="ChatBotRequest",
-        fields={
-            "message": serializers.CharField(help_text="The query/message to the chatbot")
-        },
-    ),
-    responses={
-        200: inline_serializer(
-            name="ChatBotResponse",
-            fields={
-                "response": serializers.CharField(help_text="The chatbot's reply")
-            },
-        ),
-        400: inline_serializer(
-            name="ChatBotErrorResponse",
-            fields={
-                "detail": serializers.CharField()
-            }
-        )
-    },
-)
+@chat_bot_schema
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def chat_bot_view(request):
@@ -146,31 +122,7 @@ def chat_bot_view(request):
     return Response({"response": response})
 
 
-@extend_schema(
-    tags=["chatbot"],
-    summary="Interact with AI Academic Advisor",
-    description="Sends a query to the AI Advisor along with student academic context and returns the response.",
-    request=inline_serializer(
-        name="AdvisorRequest",
-        fields={
-            "message": serializers.CharField(help_text="The query/message to the advisor")
-        },
-    ),
-    responses={
-        200: inline_serializer(
-            name="AdvisorResponse",
-            fields={
-                "response": serializers.CharField(help_text="The advisor's reply")
-            },
-        ),
-        403: inline_serializer(
-            name="AdvisorErrorResponse",
-            fields={
-                "detail": serializers.CharField()
-            }
-        )
-    },
-)
+@advisor_schema
 @api_view(["POST"])
 @permission_classes([IsAuthenticated])
 def advisor_view(request):

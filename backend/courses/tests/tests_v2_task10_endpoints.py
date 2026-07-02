@@ -35,15 +35,15 @@ def setup_curriculum(dept):
 
 
 def add_prereq_url(course_code: str) -> str:
-    return f"/api/v2/courses/{course_code}/add-prerequisite/"
+    return f"/api/v1/courses/{course_code}/add-prerequisite/"
 
 
 def remove_prereq_url(course_code: str) -> str:
-    return f"/api/v2/courses/{course_code}/remove-prerequisite/"
+    return f"/api/v1/courses/{course_code}/remove-prerequisite/"
 
 
 def list_prereq_url(course_code: str) -> str:
-    return f"/api/v2/courses/{course_code}/prerequisites/"
+    return f"/api/v1/courses/{course_code}/prerequisites/"
 
 
 # ---------------------------------------------------------------------------
@@ -66,7 +66,7 @@ class TestV2CourseDetailEndpoint(TestCase):
 
     def test_v2_course_detail_contains_prerequisites(self):
         response = self.client.get(
-            f"/api/v2/courses/{self.ai.course_code}/",
+            f"/api/v1/courses/{self.ai.course_code}/",
             **auth_header(self.admin),
         )
         self.assertEqual(response.status_code, 200)
@@ -79,7 +79,7 @@ class TestV2CourseDetailEndpoint(TestCase):
         student.student_profile.save()
         
         response = self.client.post(
-            "/api/v2/courses/enrollments/",
+            "/api/v1/courses/enrollments/",
             {"course_slot": self.slot_ai.pk, "student": student.student_profile.pk, "academic_year": "2025/2026"},
             format="json",
             **auth_header(self.admin),
@@ -96,7 +96,7 @@ class TestV2CourseDetailEndpoint(TestCase):
             grade=80, status="completed", academic_year="2025/2026"
         )
         response = self.client.post(
-            "/api/v2/courses/enrollments/",
+            "/api/v1/courses/enrollments/",
             {"course_slot": self.slot_ai.pk, "student": student.student_profile.pk, "academic_year": "2025/2026"},
             format="json",
             **auth_header(self.admin),
@@ -105,7 +105,7 @@ class TestV2CourseDetailEndpoint(TestCase):
 
 
 # ---------------------------------------------------------------------------
-# New: POST /api/v2/courses/{code}/add-prerequisite/
+# New: POST /api/v1/courses/{code}/add-prerequisite/
 # ---------------------------------------------------------------------------
 
 
@@ -176,7 +176,7 @@ class TestAddPrerequisiteAction(TestCase):
 
 
 # ---------------------------------------------------------------------------
-# New: DELETE /api/v2/courses/{code}/remove-prerequisite/
+# New: DELETE /api/v1/courses/{code}/remove-prerequisite/
 # ---------------------------------------------------------------------------
 
 
@@ -232,7 +232,7 @@ class TestRemovePrerequisiteAction(TestCase):
 
 
 # ---------------------------------------------------------------------------
-# New: GET /api/v2/courses/{code}/prerequisites/
+# New: GET /api/v1/courses/{code}/prerequisites/
 # ---------------------------------------------------------------------------
 
 
@@ -274,40 +274,112 @@ class TestListPrerequisitesAction(TestCase):
 
     def test_student_can_view_prerequisites(self):
         student = make_student("202710012")
+        curriculum, level = setup_curriculum(self.dept)
+        student.student_profile.curriculum = curriculum
+        student.student_profile.save()
+        
+        slot_ai = CourseSlot.objects.create(
+            curriculum_level=level, type="REQUIRED", course=self.ai, semester="1"
+        )
+        Enrollment.objects.create(
+            course_slot=slot_ai,
+            student=student.student_profile,
+            status="active",
+            academic_year="2025/2026"
+        )
         response = self.client.get(
             list_prereq_url(self.ai.course_code),
-            **auth_header(self.admin),
+            **auth_header(student),
         )
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
 
-# ---------------------------------------------------------------------------
-# v1 contract
-# ---------------------------------------------------------------------------
-
-
-class TestV1CourseHasNoPrerequisiteActions(TestCase):
+class TestEligibleCoursesEndpoint(TestCase):
     def setUp(self):
         self.dept = make_department()
         self.admin = make_admin()
         self.client = APIClient()
-        self.algo = make_course(self.admin, "ALGO_T10_E")
-        self.ai = make_course(self.admin, "AI_T10_E")
-
-    def test_v1_add_prerequisite_action_not_found(self):
-        response = self.client.post(
-            f"/api/v1/courses/{self.ai.course_code}/add-prerequisite/",
-            {"prerequisite": self.algo.course_code},
-            format="json",
-            **auth_header(self.admin),
+        self.student = make_student("202800001")
+        
+        self.curriculum, self.level = setup_curriculum(self.dept)
+        self.student.student_profile.curriculum = self.curriculum
+        self.student.student_profile.save()
+        
+        # Prerequisites
+        self.algo = make_course(self.admin, "ALGO_T10_Z")
+        self.ai = make_course(self.admin, "AI_T10_Z")
+        self.ai.prerequisites.add(self.algo)
+        
+        # Course slots
+        self.slot_algo = CourseSlot.objects.create(
+            curriculum_level=self.level, type="REQUIRED", course=self.algo, semester="1"
         )
-        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
-
-    def test_v1_remove_prerequisite_action_not_found(self):
-        response = self.client.delete(
-            f"/api/v1/courses/{self.ai.course_code}/remove-prerequisite/",
-            {"prerequisite": self.algo.course_code},
-            format="json",
-            **auth_header(self.admin),
+        self.slot_ai = CourseSlot.objects.create(
+            curriculum_level=self.level, type="REQUIRED", course=self.ai, semester="2"
         )
-        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_eligible_courses_returns_detailed_information(self):
+        # Student is eligible for ALGO since it has no prerequisites.
+        # Student is NOT eligible for AI since they haven't passed ALGO.
+        url = "/api/v1/courses/eligible-courses/"
+        response = self.client.get(url, **auth_header(self.student))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        
+        req_slots = response.data["eligible_required"]
+        self.assertEqual(len(req_slots), 1)
+        
+        slot_data = req_slots[0]
+        self.assertEqual(slot_data["slot_id"], self.slot_algo.pk)
+        self.assertEqual(slot_data["course_code"], self.algo.course_code)
+        self.assertEqual(slot_data["course_name"], self.algo.course_name)
+        self.assertEqual(slot_data["credit_hours"], self.algo.credit_hours)
+        self.assertEqual(slot_data["description"], self.algo.description)
+        self.assertEqual(slot_data["prerequisites"], [])
+        
+        # Now complete ALGO and check if AI is eligible and displays prerequisites
+        Enrollment.objects.create(
+            course_slot=self.slot_algo,
+            student=self.student.student_profile,
+            status="completed",
+            grade=90,
+            academic_year="2025/2026"
+        )
+        self.student.student_profile.refresh_gpa()
+        
+        response = self.client.get(url, **auth_header(self.student))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        req_slots = response.data["eligible_required"]
+        self.assertEqual(len(req_slots), 1)
+        
+        slot_data = req_slots[0]
+        self.assertEqual(slot_data["slot_id"], self.slot_ai.pk)
+        self.assertEqual(slot_data["course_code"], self.ai.course_code)
+        self.assertEqual(slot_data["prerequisites"], [self.algo.course_code])
+
+
+# Retired as part of v1/v2 consolidation — kept for rollback reference
+# class TestV1CourseHasNoPrerequisiteActions(TestCase):
+#     def setUp(self):
+#         self.dept = make_department()
+#         self.admin = make_admin()
+#         self.client = APIClient()
+#         self.algo = make_course(self.admin, "ALGO_T10_E")
+#         self.ai = make_course(self.admin, "AI_T10_E")
+# 
+#     def test_v1_add_prerequisite_action_not_found(self):
+#         response = self.client.post(
+#             f"/api/v1/courses/{self.ai.course_code}/add-prerequisite/",
+#             {"prerequisite": self.algo.course_code},
+#             format="json",
+#             **auth_header(self.admin),
+#         )
+#         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
+# 
+#     def test_v1_remove_prerequisite_action_not_found(self):
+#         response = self.client.delete(
+#             f"/api/v1/courses/{self.ai.course_code}/remove-prerequisite/",
+#             {"prerequisite": self.algo.course_code},
+#             format="json",
+#             **auth_header(self.admin),
+#         )
+#         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)

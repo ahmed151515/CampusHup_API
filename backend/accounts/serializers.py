@@ -1,5 +1,5 @@
 from rest_framework import serializers
-from .models import User, StudentProfile, FacultyProfile, Department
+from .models import User, StudentProfile, FacultyProfile, AdminProfile, Department
 
 
 class DepartmentSerializer(serializers.ModelSerializer):
@@ -22,6 +22,12 @@ class StudentProfileSerializer(serializers.ModelSerializer):
 class FacultyProfileSerializer(serializers.ModelSerializer):
     class Meta:
         model = FacultyProfile
+        fields = ""
+
+
+class AdminProfileSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = AdminProfile
         fields = ""
 
 
@@ -100,18 +106,39 @@ class FacultySerializer(UserSerializer):
         return instance
 
 
-class DepartmentCourseSerializerV2(serializers.ModelSerializer):
-    """v2 — Department course list representation.
+class AdminSerializer(UserSerializer):
+    admin_profile = AdminProfileSerializer(required=False)
+
+    class Meta(UserSerializer.Meta):
+        model = User
+        fields = UserSerializer.Meta.fields + ["admin_profile"]
+
+    def update(self, instance, validated_data):
+        profile_data = validated_data.pop("admin_profile", None)
+
+        instance = super().update(instance, validated_data)
+
+        if profile_data:
+            profile = instance.admin_profile
+            for attr, value in profile_data.items():
+                setattr(profile, attr, value)
+            profile.save()
+
+        return instance
+
+
+class DepartmentCourseSerializer(serializers.ModelSerializer):
+    """Department course list representation.
 
     Returns exactly: course_code, course_name, credit_hours, semester, and prerequisites.
     """
-
 
     prerequisites = serializers.SlugRelatedField(
         many=True,
         read_only=True,
         slug_field="course_code",
     )
+    semester = serializers.SerializerMethodField()
 
     class Meta:
         from courses.models import Course
@@ -123,3 +150,12 @@ class DepartmentCourseSerializerV2(serializers.ModelSerializer):
             "semester",
             "prerequisites",
         ]
+
+    def get_semester(self, obj) -> str:
+        slot = obj.required_slots.first()
+        if slot:
+            return slot.semester
+        slot_elec = obj.elective_slots.first()
+        if slot_elec:
+            return slot_elec.semester
+        return "1"

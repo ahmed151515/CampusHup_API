@@ -5,7 +5,10 @@ from .submission import (
     QuizSubmitSerializer,
     SubmissionAnswerSerializer,
     QuizSubmissionSerializer,
+    SubmissionAnswerDetailSerializer,
+    QuizSubmissionDetailSerializer,
     MyGradeSerializer,
+    GradeEssaySerializer,
 )
 
 __all__ = [
@@ -19,5 +22,8 @@ __all__ = [
     "QuizSubmitSerializer",
     "SubmissionAnswerSerializer",
     "QuizSubmissionSerializer",
+    "SubmissionAnswerDetailSerializer",
+    "QuizSubmissionDetailSerializer",
     "MyGradeSerializer",
+    "GradeEssaySerializer",
 ]

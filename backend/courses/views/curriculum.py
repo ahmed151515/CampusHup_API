@@ -1,17 +1,25 @@
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
-from drf_spectacular.utils import extend_schema
 
 from common.permissions import IsAdmin
 from courses.models import Curriculum, CurriculumLevel, CourseSlot, Course
-from courses.serializers_v2 import CurriculumSerializer, CurriculumLevelSerializer, CourseSlotSerializer
+from courses.serializers import CurriculumSerializer, CurriculumLevelSerializer, CourseSlotSerializer
+from .docs.curriculum import (
+    curriculum_view_schema,
+    curriculum_level_view_schema,
+    course_slot_view_schema,
+)
 
+
+@curriculum_view_schema
 class CurriculumViewSet(viewsets.ModelViewSet):
     queryset = Curriculum.objects.all()
     serializer_class = CurriculumSerializer
     permission_classes = [IsAdmin]
 
+
+@curriculum_level_view_schema
 class CurriculumLevelViewSet(viewsets.ModelViewSet):
     serializer_class = CurriculumLevelSerializer
     permission_classes = [IsAdmin]
@@ -26,6 +34,8 @@ class CurriculumLevelViewSet(viewsets.ModelViewSet):
         curriculum_id = self.kwargs.get("curriculum_pk")
         serializer.save(curriculum_id=curriculum_id)
 
+
+@course_slot_view_schema
 class CourseSlotViewSet(viewsets.ModelViewSet):
     serializer_class = CourseSlotSerializer
     permission_classes = [IsAdmin]
@@ -40,10 +50,6 @@ class CourseSlotViewSet(viewsets.ModelViewSet):
         level_id = self.kwargs.get("level_pk")
         serializer.save(curriculum_level_id=level_id)
 
-    @extend_schema(
-        summary="Add an eligible course to a slot",
-        description="Requires Admin permissions."
-    )
     @action(detail=True, methods=["post"], url_path="eligible-courses")
     def add_eligible_course(self, request, **kwargs):
         slot = self.get_object()
@@ -58,10 +64,6 @@ class CourseSlotViewSet(viewsets.ModelViewSet):
         except Course.DoesNotExist:
             return Response({"detail": "Course not found."}, status=status.HTTP_404_NOT_FOUND)
 
-    @extend_schema(
-        summary="Remove an eligible course from a slot",
-        description="Requires Admin permissions."
-    )
     @action(detail=True, methods=["delete"], url_path=r"eligible-courses/(?P<course_code>[^/.]+)")
     def remove_eligible_course(self, request, course_code=None, **kwargs):
         slot = self.get_object()

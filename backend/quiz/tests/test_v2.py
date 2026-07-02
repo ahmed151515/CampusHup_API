@@ -5,10 +5,10 @@ from quiz.models import Question, QuizSubmission, SubmissionAnswer
 from accounts.tests import auth_header
 
 def quiz_list_url_v2(course_code):
-    return f"/api/v2/{course_code}/quiz/"
+    return f"/api/v1/{course_code}/quiz/"
 
 def quiz_action_url_v2(course_code, quiz_id, action):
-    return f"/api/v2/{course_code}/quiz/{quiz_id}/{action}/"
+    return f"/api/v1/{course_code}/quiz/{quiz_id}/{action}/"
 
 class QuizV2Tests(QuizTestBase):
     def setUp(self):
@@ -30,7 +30,7 @@ class QuizV2Tests(QuizTestBase):
         )
 
         # Start the quiz for the student
-        retrieve_url = f"/api/v2/{self.course.course_code}/quiz/{self.quiz.pk}/"
+        retrieve_url = f"/api/v1/{self.course.course_code}/quiz/{self.quiz.pk}/"
         self.client.get(retrieve_url, **auth_header(self.student_user))
 
     def test_faculty_create_essay_question(self):
@@ -159,7 +159,7 @@ class QuizV2Tests(QuizTestBase):
 
     def test_faculty_retrieve_submission_detail(self):
         sub = self._create_submission_with_essay()
-        detail_url = f"/api/v2/{self.course.course_code}/quiz/{self.quiz.pk}/submissions/{sub.pk}/"
+        detail_url = f"/api/v1/{self.course.course_code}/quiz/{self.quiz.pk}/submissions/{sub.pk}/"
         r = self.client.get(detail_url, **auth_header(self.faculty_user))
         self.assertEqual(r.status_code, status.HTTP_200_OK)
         # Check metadata
@@ -180,13 +180,13 @@ class QuizV2Tests(QuizTestBase):
 
     def test_student_cannot_retrieve_submission_detail(self):
         sub = self._create_submission_with_essay()
-        detail_url = f"/api/v2/{self.course.course_code}/quiz/{self.quiz.pk}/submissions/{sub.pk}/"
+        detail_url = f"/api/v1/{self.course.course_code}/quiz/{self.quiz.pk}/submissions/{sub.pk}/"
         r = self.client.get(detail_url, **auth_header(self.student_user))
         self.assertEqual(r.status_code, status.HTTP_403_FORBIDDEN)
 
     def test_retrieve_invalid_submission_detail_returns_404(self):
         # Submission id that doesn't exist
-        detail_url = f"/api/v2/{self.course.course_code}/quiz/{self.quiz.pk}/submissions/99999/"
+        detail_url = f"/api/v1/{self.course.course_code}/quiz/{self.quiz.pk}/submissions/99999/"
         r = self.client.get(detail_url, **auth_header(self.faculty_user))
         self.assertEqual(r.status_code, status.HTTP_404_NOT_FOUND)
 

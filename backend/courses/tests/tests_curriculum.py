@@ -27,7 +27,7 @@ class CurriculumAPITests(TestCase):
 
     def test_admin_can_create_curriculum_returns_201(self):
         self.client.force_authenticate(user=self.admin_user)
-        url = reverse("v2:v2-curriculum-list")
+        url = reverse("v1:curriculum-list")
         data = {
             "name": "Software Engineering 2026",
             "department": self.dept.pk,
@@ -44,7 +44,7 @@ class CurriculumAPITests(TestCase):
 
     def test_non_admin_cannot_create_curriculum_returns_403(self):
         self.client.force_authenticate(user=self.student_user)
-        url = reverse("v2:v2-curriculum-list")
+        url = reverse("v1:curriculum-list")
         response = self.client.post(url, {})
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
@@ -58,7 +58,7 @@ class CurriculumAPITests(TestCase):
             max_credits_per_summer=6,
         )
         self.client.force_authenticate(user=self.admin_user)
-        url = reverse("v2:v2-curriculum-list")
+        url = reverse("v1:curriculum-list")
         response = self.client.get(url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data), 1)
@@ -73,7 +73,7 @@ class CurriculumAPITests(TestCase):
             max_credits_per_summer=6,
         )
         self.client.force_authenticate(user=self.admin_user)
-        url = reverse("v2:v2-curriculum-detail", kwargs={"pk": curriculum.pk})
+        url = reverse("v1:curriculum-detail", kwargs={"pk": curriculum.pk})
         response = self.client.get(url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["name"], "SE")
@@ -88,7 +88,7 @@ class CurriculumAPITests(TestCase):
             max_credits_per_summer=6,
         )
         self.client.force_authenticate(user=self.admin_user)
-        url = reverse("v2:v2-curriculum-detail", kwargs={"pk": curriculum.pk})
+        url = reverse("v1:curriculum-detail", kwargs={"pk": curriculum.pk})
         response = self.client.patch(url, {"name": "SE 2025"})
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         curriculum.refresh_from_db()
@@ -104,7 +104,7 @@ class CurriculumAPITests(TestCase):
             max_credits_per_summer=6,
         )
         self.client.force_authenticate(user=self.admin_user)
-        url = reverse("v2:v2-level-list", kwargs={"curriculum_pk": curriculum.pk})
+        url = reverse("v1:level-list", kwargs={"curriculum_pk": curriculum.pk})
         response = self.client.post(url, {"level_number": 1, "min_credits": 0, "curriculum": curriculum.pk})
         if response.status_code != status.HTTP_201_CREATED:
             print("CREATE LEVEL ERROR:", response.data)
@@ -122,7 +122,7 @@ class CurriculumAPITests(TestCase):
         )
         CurriculumLevel.objects.create(curriculum=curriculum, level_number=1, min_credits=0)
         self.client.force_authenticate(user=self.admin_user)
-        url = reverse("v2:v2-level-list", kwargs={"curriculum_pk": curriculum.pk})
+        url = reverse("v1:level-list", kwargs={"curriculum_pk": curriculum.pk})
         response = self.client.get(url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(len(response.data), 1)
@@ -139,7 +139,7 @@ class CurriculumAPITests(TestCase):
         level = CurriculumLevel.objects.create(curriculum=curriculum, level_number=1, min_credits=0)
         self.client.force_authenticate(user=self.admin_user)
         url = reverse(
-            "v2:v2-level-detail",
+            "v1:level-detail",
             kwargs={"curriculum_pk": curriculum.pk, "pk": level.pk},
         )
         response = self.client.patch(url, {"min_credits": 30})
@@ -159,7 +159,7 @@ class CurriculumAPITests(TestCase):
         level = CurriculumLevel.objects.create(curriculum=curriculum, level_number=1, min_credits=0)
         self.client.force_authenticate(user=self.admin_user)
         url = reverse(
-            "v2:v2-slot-list",
+            "v1:slot-list",
             kwargs={"curriculum_pk": curriculum.pk, "level_pk": level.pk},
         )
         data = {"type": "REQUIRED", "semester": "1", "course": self.course1.pk, "curriculum_level": level.pk}
@@ -182,7 +182,7 @@ class CurriculumAPITests(TestCase):
         slot = CourseSlot.objects.create(curriculum_level=level, type="ELECTIVE", semester="1")
         self.client.force_authenticate(user=self.admin_user)
         url = reverse(
-            "v2:v2-slot-add-eligible-course",
+            "v1:slot-add-eligible-course",
             kwargs={"curriculum_pk": curriculum.pk, "level_pk": level.pk, "pk": slot.pk},
         )
         response = self.client.post(url, {"course_code": self.course1.course_code})
@@ -203,7 +203,7 @@ class CurriculumAPITests(TestCase):
         slot.eligible_courses.add(self.course1)
         self.client.force_authenticate(user=self.admin_user)
         url = reverse(
-            "v2:v2-slot-remove-eligible-course",
+            "v1:slot-remove-eligible-course",
             kwargs={"curriculum_pk": curriculum.pk, "level_pk": level.pk, "pk": slot.pk, "course_code": self.course1.course_code},
         )
         response = self.client.delete(url)

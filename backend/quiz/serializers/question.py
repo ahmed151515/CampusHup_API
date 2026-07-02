@@ -10,7 +10,7 @@ class QuestionSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Question
-        fields = ["id", "text", "order", "marks", "choice_1", "choice_2", "choice_3", "choice_4"]
+        fields = ["id", "text", "order", "marks", "question_type", "choice_1", "choice_2", "choice_3", "choice_4"]
 
 
 class QuestionWriteSerializer(serializers.ModelSerializer):
@@ -26,6 +26,7 @@ class QuestionWriteSerializer(serializers.ModelSerializer):
             "text",
             "order",
             "marks",
+            "question_type",
             "choice_1",
             "choice_2",
             "choice_3",

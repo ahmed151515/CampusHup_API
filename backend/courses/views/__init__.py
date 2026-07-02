@@ -1,15 +1,13 @@
 from .course import CourseViewSet
-from .enrollment_v2 import EnrollmentViewSetV2
-from .course_v2 import CourseViewSetV2
+from .enrollment import EnrollmentViewSet
 from .curriculum import CurriculumViewSet, CurriculumLevelViewSet, CourseSlotViewSet
-from .course_faculty_v2 import CourseFacultyViewSetV2
+from .course_faculty import CourseFacultyViewSet
 
 __all__ = [
     "CourseViewSet",
-    "EnrollmentViewSetV2",
-    "CourseViewSetV2",
+    "EnrollmentViewSet",
     "CurriculumViewSet",
     "CurriculumLevelViewSet",
     "CourseSlotViewSet",
-    "CourseFacultyViewSetV2",
+    "CourseFacultyViewSet",
 ]

@@ -36,18 +36,22 @@ class StudentAccessTests(BasePermissionTestCase):
         self.assertEqual(response.data["email"], self.student1_user.email)
 
     def test_student_cannot_enroll_others(self):
-        url = reverse("v2:v2-enrollment-list")
+        # Student1 must have curriculum assigned to enroll
+        self.student1.curriculum = self.curriculum
+        self.student1.save()
+
+        url = reverse("v1:enrollment-list")
         response = self.student1_client.post(url, {
-            "course": "cs102",
+            "course_slot": self.slot2.pk,
             "student": self.student2.pk
         })
         # Student1 tries to enroll Student2 in CS102.
-        # But enrollment_v2 forces `student` to be `request.user.student_profile.pk`.
-        # So it will attempt to enroll Student1 into CS102. Let's see what happens.
-        # It shouldn't crash, it should just enroll student1 in cs102 (or 400 if prerequisite fails, but no prereq here).
-        # Actually wait, let's just assert it doesn't enroll student2.
-        self.assertNotEqual(response.status_code, status.HTTP_500_INTERNAL_SERVER_ERROR)
+        # But enrollment forces `student` to be `request.user.student_profile.pk`.
+        # So it will attempt to enroll Student1 into CS102.
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
         
-        # Verify student2 is only enrolled in CS102 still
+        # Verify student2 is only enrolled in CS102 still (original setup enrollment)
         from courses.models import Enrollment
-        self.assertEqual(Enrollment.objects.filter(course_slot__course=self.course2, student=self.student2).count(), 1)
+        self.assertEqual(Enrollment.objects.filter(course_slot=self.slot2, student=self.student2).count(), 1)
+        # Verify student1 got enrolled instead of student2
+        self.assertTrue(Enrollment.objects.filter(course_slot=self.slot2, student=self.student1).exists())

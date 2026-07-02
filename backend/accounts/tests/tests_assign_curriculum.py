@@ -33,7 +33,7 @@ class AssignCurriculumTests(TestCase):
     def test_admin_assigns_curriculum_to_student_returns_200(self):
         self.client.force_authenticate(user=self.admin_user)
         url = reverse(
-            "v2:v2-student-assign-curriculum",
+            "v1:student-assign-curriculum",
             kwargs={"college_id": self.student_user.college_id},
         )
         response = self.client.patch(url, {"curriculum": self.curriculum.id})
@@ -42,7 +42,7 @@ class AssignCurriculumTests(TestCase):
     def test_assign_curriculum_sets_student_profile_curriculum_fk(self):
         self.client.force_authenticate(user=self.admin_user)
         url = reverse(
-            "v2:v2-student-assign-curriculum",
+            "v1:student-assign-curriculum",
             kwargs={"college_id": self.student_user.college_id},
         )
         self.client.patch(url, {"curriculum": self.curriculum.id})
@@ -52,7 +52,7 @@ class AssignCurriculumTests(TestCase):
     def test_assign_nonexistent_curriculum_returns_404(self):
         self.client.force_authenticate(user=self.admin_user)
         url = reverse(
-            "v2:v2-student-assign-curriculum",
+            "v1:student-assign-curriculum",
             kwargs={"college_id": self.student_user.college_id},
         )
         response = self.client.patch(url, {"curriculum": 9999})
@@ -61,7 +61,7 @@ class AssignCurriculumTests(TestCase):
     def test_assign_curriculum_without_curriculum_field_returns_400(self):
         self.client.force_authenticate(user=self.admin_user)
         url = reverse(
-            "v2:v2-student-assign-curriculum",
+            "v1:student-assign-curriculum",
             kwargs={"college_id": self.student_user.college_id},
         )
         response = self.client.patch(url, {})
@@ -70,7 +70,7 @@ class AssignCurriculumTests(TestCase):
     def test_non_admin_cannot_assign_curriculum_returns_403(self):
         self.client.force_authenticate(user=self.student_user)
         url = reverse(
-            "v2:v2-student-assign-curriculum",
+            "v1:student-assign-curriculum",
             kwargs={"college_id": self.student_user.college_id},
         )
         response = self.client.patch(url, {"curriculum": self.curriculum.id})

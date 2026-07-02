@@ -1,4 +1,4 @@
-from .student import StudentViewSet, StudentViewSetV2
+from .student import StudentViewSet
 from .faculty import FacultyViewSet
 from .me import me
 from .department import DepartmentViewSet
@@ -10,5 +10,4 @@ __all__ = [
     "me",
     "DepartmentViewSet",
     "AuthViewSet",
-    "StudentViewSetV2",
 ]

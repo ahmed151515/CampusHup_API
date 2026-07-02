@@ -43,14 +43,14 @@ class TestV2CaseNormalization(TestCase):
 
     def test_v2_course_lookup_is_case_insensitive(self):
         response = self.client.get(
-            f"/api/v2/courses/ALGO101/",
+            f"/api/v1/courses/ALGO101/",
             **auth_header(self.admin),
         )
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["course_code"], "algo101")
 
         response = self.client.get(
-            f"/api/v2/courses/algo101/",
+            f"/api/v1/courses/algo101/",
             **auth_header(self.admin),
         )
         self.assertEqual(response.status_code, 200)
@@ -58,7 +58,7 @@ class TestV2CaseNormalization(TestCase):
 
     def test_v2_course_create_normalizes_casing(self):
         response = self.client.post(
-            "/api/v2/courses/",
+            "/api/v1/courses/",
             {
                 "course_code": "  DS202  ",
                 "course_name": "Data Structures V2",
@@ -71,7 +71,7 @@ class TestV2CaseNormalization(TestCase):
         self.assertEqual(response.data["course_code"], "ds202")
 
         response_dup = self.client.post(
-            "/api/v2/courses/",
+            "/api/v1/courses/",
             {
                 "course_code": "DS202",
                 "course_name": "Data Structures Duplicate",
@@ -84,7 +84,7 @@ class TestV2CaseNormalization(TestCase):
 
     def test_v2_prerequisite_actions_normalize_payload(self):
         response = self.client.post(
-            f"/api/v2/courses/AI101/add-prerequisite/",
+            f"/api/v1/courses/AI101/add-prerequisite/",
             {"prerequisite": "ALGO101"},
             format="json",
             **auth_header(self.admin),
@@ -93,7 +93,7 @@ class TestV2CaseNormalization(TestCase):
         self.assertIn("algo101", response.data["prerequisites"])
 
         response_self = self.client.post(
-            f"/api/v2/courses/AI101/add-prerequisite/",
+            f"/api/v1/courses/AI101/add-prerequisite/",
             {"prerequisite": "ai101"},
             format="json",
             **auth_header(self.admin),
@@ -101,7 +101,7 @@ class TestV2CaseNormalization(TestCase):
         self.assertEqual(response_self.status_code, status.HTTP_400_BAD_REQUEST)
 
         response_del = self.client.delete(
-            f"/api/v2/courses/AI101/remove-prerequisite/",
+            f"/api/v1/courses/AI101/remove-prerequisite/",
             {"prerequisite": "ALGO101"},
             format="json",
             **auth_header(self.admin),
@@ -123,7 +123,7 @@ class TestV2CaseNormalization(TestCase):
         )
 
         response = self.client.post(
-            "/api/v2/courses/enrollments/",
+            "/api/v1/courses/enrollments/",
             {"course_slot": slot_ai.pk, "student": student.student_profile.pk, "academic_year": "2025/2026"},
             format="json",
             **auth_header(self.admin),

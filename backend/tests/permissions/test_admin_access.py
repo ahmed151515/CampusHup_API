@@ -28,7 +28,7 @@ class AdminAccessTests(BasePermissionTestCase):
                 self.assertEqual(response.status_code, status.HTTP_200_OK)
 
     def test_admin_can_assign_faculty_to_course(self):
-        url = reverse("v1:course-assign-faculty", args=[self.course2.pk])
+        url = reverse("v1:faculty-list", kwargs={"course_course_code": self.course2.course_code})
         response = self.admin_client.post(url, {
             "faculty": self.faculty1.pk,
             "academic_year": "2025/2026",

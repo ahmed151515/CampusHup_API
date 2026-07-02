@@ -1,72 +1,43 @@
-from drf_spectacular.utils import extend_schema, extend_schema_view
 from rest_framework import viewsets, status
 from rest_framework.decorators import action
 from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
+from common.permissions import IsAdmin, IsStudent
 from ..permissions import CourseAccessPermission
 from ..models import Course, Enrollment, CourseSlot
-from ..serializers import (
-    CourseSerializer,
-    EnrollmentSerializer,
-    CourseFacultySerializer,
+from ..serializers import CourseSerializer
+from common.eligibility import (
+    get_eligible_required_slots,
+    get_eligible_elective_slots,
 )
-
-_V1_LEGACY_CURRICULUM_NAME = "__v1_legacy_dummy__"
-
-
-@extend_schema_view(
-    list=extend_schema(
-        tags=["courses"],
-        summary="List all courses (v1)",
-        description="DEPRECATED: A newer version of this endpoint is available in v2. Returns a list of all courses.",
-        deprecated=True,
-    ),
-    create=extend_schema(
-        tags=["courses"],
-        summary="Create a course (v1)",
-        description="DEPRECATED: A newer version of this endpoint is available in v2. Creates a new course.",
-        deprecated=True,
-    ),
-    retrieve=extend_schema(
-        tags=["courses"],
-        summary="Retrieve a course (v1)",
-        description="DEPRECATED: A newer version of this endpoint is available in v2. Retrieves a single course.",
-        deprecated=True,
-    ),
-    update=extend_schema(
-        tags=["courses"],
-        summary="Update a course (v1)",
-        description="DEPRECATED: A newer version of this endpoint is available in v2. Fully updates a course.",
-        deprecated=True,
-    ),
-    partial_update=extend_schema(
-        tags=["courses"],
-        summary="Update a course partially (v1)",
-        description="DEPRECATED: A newer version of this endpoint is available in v2. Partially updates a course.",
-        deprecated=True,
-    ),
-    destroy=extend_schema(
-        tags=["courses"],
-        summary="Delete a course (v1)",
-        description="DEPRECATED: A newer version of this endpoint is available in v2. Deletes a course.",
-        deprecated=True,
-    ),
+from common.formatters import (
+    format_required_slots,
+    format_elective_slots,
 )
+from .docs.course import course_view_schema
+
+@course_view_schema
 class CourseViewSet(viewsets.ModelViewSet):
     """
     CRUD operations for courses.
-
-    * GET /api/v1/courses/         → list all active courses
-    * POST /api/v1/courses/        → create a new course
-    * GET /api/v1/courses/{id}/    → retrieve a single course
-    * PUT/PATCH /api/v1/courses/{id}/ → update a course
-    * DELETE /api/v1/courses/{id}/ → delete a course
     """
 
     serializer_class = CourseSerializer
     permission_classes = [CourseAccessPermission]
     lookup_field = "course_code"
+
+    def get_permissions(self):
+        match self.action:
+            case "eligible_courses":
+                perms = [IsStudent]
+            case "prerequisites":
+                perms = [IsAuthenticated]
+            case "add_prerequisite" | "remove_prerequisite":
+                perms = [IsAdmin]
+            case _:
+                perms = super().get_permissions()
+        return [p() for p in perms] if isinstance(perms[0], type) else perms
 
     def get_queryset(self):
         user = self.request.user
@@ -98,113 +69,95 @@ class CourseViewSet(viewsets.ModelViewSet):
     def perform_create(self, serializer):
         serializer.save(created_by=self.request.user)
 
-    @extend_schema(
-        tags=["courses"],
-        summary="Enroll a student in this course (v1)",
-        description="DEPRECATED: Use /api/v2/enrollments/ for v2 enrollment instead. Enroll a student into the course.",
-        deprecated=True,
-        request=EnrollmentSerializer,
-        responses={201: EnrollmentSerializer, 400: "Bad Request"},
-    )
-    @action(detail=True, methods=["post"], url_path="enroll")
-    def enroll_student(self, request, course_code=None):
+    def get_object(self):
+        lookup_url_kwarg = self.lookup_url_kwarg or self.lookup_field
+        if lookup_url_kwarg in self.kwargs:
+            self.kwargs[lookup_url_kwarg] = (
+                self.kwargs[lookup_url_kwarg].strip().lower()
+            )
+        return super().get_object()
+
+    @action(detail=True, methods=["post"], url_path="add-prerequisite")
+    def add_prerequisite(self, request, course_code=None):
         course = self.get_object()
-        serializer = EnrollmentSerializer(data=request.data)
-        if serializer.is_valid():
-            student = serializer.validated_data.get("student")
-            if Enrollment.objects.filter(course_slot__course=course, student=student).exists():
-                return Response(
-                    {"detail": "This student is already enrolled in this course."},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-            
-            # v1 legacy support: get or create a dummy slot
-            slot = self._get_or_create_v1_dummy_slot(course)
-            serializer.save(course_slot=slot, academic_year="2025/2026")
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+        prereq_code = request.data.get("prerequisite")
 
-    @extend_schema(
-        tags=["courses"],
-        summary="List all students enrolled in this course",
-        responses={200: EnrollmentSerializer(many=True)},
-    )
-    @action(detail=True, methods=["get"], url_path="enrollments")
-    def list_enrollments(self, request, course_code=None):
+        if not prereq_code:
+            return Response(
+                {"prerequisite": ["This field is required."]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        prereq_code = prereq_code.strip().lower()
+
+        if prereq_code == course.course_code:
+            return Response(
+                {"prerequisite": ["A course cannot be its own prerequisite."]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        try:
+            prereq = Course.objects.get(course_code=prereq_code)
+        except Course.DoesNotExist:
+            return Response(
+                {"prerequisite": [f"Course '{prereq_code}' does not exist."]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        course.prerequisites.add(prereq)
+        serializer = self.get_serializer(course)
+        return Response(serializer.data, status=status.HTTP_200_OK)
+
+    @action(detail=True, methods=["delete"], url_path="remove-prerequisite")
+    def remove_prerequisite(self, request, course_code=None):
         course = self.get_object()
-        enrollments = Enrollment.objects.filter(course_slot__course=course)
-        serializer = EnrollmentSerializer(enrollments, many=True)
-        return Response(serializer.data)
+        prereq_code = request.data.get("prerequisite")
 
-    def _get_or_create_v1_dummy_slot(self, course):
-        """Legacy v1 compatibility shim — maps old course-FK enrollments to the new slot structure.
+        if not prereq_code:
+            return Response(
+                {"prerequisite": ["This field is required."]},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-        v1 enrollment is deprecated. All new enrollment must use v2 with a real CourseSlot.
-        This method must NEVER be called from v2 code.
-        """
-        from courses.models import CourseSlot, CurriculumLevel, Curriculum
-        from accounts.models import Department
+        prereq_code = prereq_code.strip().lower()
 
-        slot = CourseSlot.objects.filter(course=course).first()
-        if slot:
-            return slot
+        try:
+            prereq = course.prerequisites.get(course_code=prereq_code)
+        except Course.DoesNotExist:
+            return Response(
+                {
+                    "prerequisite": [
+                        f"'{prereq_code}' is not a prerequisite of this course."
+                    ]
+                },
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
-        dept = course.created_by.department if course.created_by else Department.objects.first()
-        curriculum, _ = Curriculum.objects.get_or_create(
-            name=_V1_LEGACY_CURRICULUM_NAME,
-            defaults={
-                "department": dept,
-                "catalog_year": 0,
-                "graduation_min_credits": 0,
-                "max_credits_per_semester": 0,
-                "max_credits_per_summer": 0,
-            },
-        )
-        level, _ = CurriculumLevel.objects.get_or_create(
-            curriculum=curriculum, level_number=1, defaults={"min_credits": 0}
-        )
-        return CourseSlot.objects.create(
-            curriculum_level=level, type="REQUIRED", course=course, semester="1"
-        )
+        course.prerequisites.remove(prereq)
+        serializer = self.get_serializer(course)
+        return Response(serializer.data, status=status.HTTP_200_OK)
 
-    @extend_schema(
-        tags=["courses"],
-        summary="Assign a faculty member to this course",
-        description="DEPRECATED: Use /api/v2/courses/{course_code}/faculty/ instead. Assign a lecturer or assistant to the course. Requires Admin permissions.",
-        deprecated=True,
-        request=CourseFacultySerializer,
-        responses={201: CourseFacultySerializer, 400: "Bad Request"},
-    )
-    @action(detail=True, methods=["post"], url_path="assign-faculty")
-    def assign_faculty(self, request, course_code=None):
+    @action(detail=True, methods=["get"], url_path="prerequisites")
+    def prerequisites(self, request, course_code=None):
         course = self.get_object()
-        serializer = CourseFacultySerializer(data=request.data)
-        if serializer.is_valid():
-            faculty = serializer.validated_data.get("faculty")
-            academic_year = serializer.validated_data.get("academic_year")
-            semester = serializer.validated_data.get("semester")
+        codes = list(course.prerequisites.values_list("course_code", flat=True))
+        return Response({"prerequisites": codes}, status=status.HTTP_200_OK)
 
-            if course.faculty_assignments.filter(
-                faculty=faculty,
-                academic_year=academic_year,
-                semester=semester
-            ).exists():
-                return Response(
-                    {"detail": "This faculty member is already assigned to this course for this term."},
-                    status=status.HTTP_400_BAD_REQUEST,
-                )
-            serializer.save(course=course)
-            return Response(serializer.data, status=status.HTTP_201_CREATED)
-        return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)
+    @action(detail=False, methods=["get"], url_path="eligible-courses")
+    def eligible_courses(self, request):
+        user = request.user
 
-    @extend_schema(
-        tags=["courses"],
-        summary="List all faculty assigned to this course",
-        responses={200: CourseFacultySerializer(many=True)},
-    )
-    @action(detail=True, methods=["get"], url_path="faculty")
-    def list_faculty(self, request, course_code=None):
-        course = self.get_object()
-        faculty = course.faculty_assignments.all()
-        serializer = CourseFacultySerializer(faculty, many=True)
-        return Response(serializer.data)
+        student_profile = user.student_profile
+        if not student_profile.curriculum:
+            return Response(
+                {"detail": "Student has no assigned curriculum."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        req_slots = get_eligible_required_slots(student_profile)
+        elec_slots = get_eligible_elective_slots(student_profile)
+        
+        return Response({
+            "eligible_required": format_required_slots(req_slots),
+            "eligible_elective": format_elective_slots(elec_slots),
+        }, status=status.HTTP_200_OK)
