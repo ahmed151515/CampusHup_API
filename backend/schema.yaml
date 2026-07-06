@@ -2016,37 +2016,6 @@ paths:
           description: Permission denied. Requires administrator privileges.
         '404':
           description: No department found with the given code.
-  /api/v1/accounts/departments/{code}/courses/:
-    get:
-      operationId: api_v1_accounts_departments_courses_list
-      description: Returns all active academic courses belonging to the specified
-        department. Accessible by any authenticated user.
-      summary: List department courses
-      parameters:
-      - in: path
-        name: code
-        schema:
-          type: string
-        description: The unique department code (e.g. 'CS').
-        required: true
-      tags:
-      - Departments
-      security:
-      - jwtAuth: []
-      - BearerAuth: []
-      responses:
-        '200':
-          content:
-            application/json:
-              schema:
-                type: array
-                items:
-                  $ref: '#/components/schemas/DepartmentCourse'
-          description: ''
-        '401':
-          description: Authentication credentials were not provided.
-        '404':
-          description: No department found with the given code.
   /api/v1/accounts/faculty/:
     get:
       operationId: api_v1_accounts_faculty_list
@@ -4826,6 +4795,9 @@ components:
         course:
           type: string
           nullable: true
+        course_name:
+          type: string
+          readOnly: true
         eligible_courses:
           type: array
           items:
@@ -4835,6 +4807,7 @@ components:
         is_active:
           type: boolean
       required:
+      - course_name
       - curriculum_level
       - id
       - semester
@@ -4917,38 +4890,6 @@ components:
       required:
       - code
       - name
-    DepartmentCourse:
-      type: object
-      description: |-
-        Department course list representation.
-
-        Returns exactly: course_code, course_name, credit_hours, semester, and prerequisites.
-      properties:
-        course_code:
-          type: string
-          maxLength: 20
-        course_name:
-          type: string
-          maxLength: 255
-        credit_hours:
-          type: integer
-          maximum: 9223372036854775807
-          minimum: 0
-          format: int64
-        semester:
-          type: string
-          readOnly: true
-        prerequisites:
-          type: array
-          items:
-            type: string
-          readOnly: true
-      required:
-      - course_code
-      - course_name
-      - credit_hours
-      - prerequisites
-      - semester
     EligibleCoursesResponse:
       type: object
       properties:
@@ -4979,6 +4920,12 @@ components:
           readOnly: true
         course_slot:
           type: integer
+        course_name:
+          type: string
+          readOnly: true
+        course_code:
+          type: string
+          readOnly: true
         status:
           $ref: '#/components/schemas/EnrollmentStatusEnum'
         grade:
@@ -4989,6 +4936,8 @@ components:
           format: date-time
           readOnly: true
       required:
+      - course_code
+      - course_name
       - course_slot
       - enrolled_at
       - grade
@@ -5354,6 +5303,9 @@ components:
         course:
           type: string
           nullable: true
+        course_name:
+          type: string
+          readOnly: true
         eligible_courses:
           type: array
           items:
@@ -5438,6 +5390,12 @@ components:
           readOnly: true
         course_slot:
           type: integer
+        course_name:
+          type: string
+          readOnly: true
+        course_code:
+          type: string
+          readOnly: true
         status:
           $ref: '#/components/schemas/EnrollmentStatusEnum'
         grade:
@@ -5542,6 +5500,9 @@ components:
         student:
           type: string
           description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+          readOnly: true
+        student_name:
+          type: string
           readOnly: true
         file:
           type: string
@@ -6026,8 +5987,7 @@ components:
         slots:
           type: array
           items:
-            type: object
-            additionalProperties: {}
+            $ref: '#/components/schemas/StudyPlanSlot'
       required:
       - level
       - slots
@@ -6037,13 +5997,63 @@ components:
         curriculum:
           type: string
           description: Name of the curriculum
+        curriculum_name:
+          type: string
+          description: Name of the curriculum
         levels:
           type: array
           items:
             $ref: '#/components/schemas/StudyPlanLevel'
       required:
       - curriculum
+      - curriculum_name
       - levels
+    StudyPlanSlot:
+      type: object
+      properties:
+        id:
+          type: integer
+          description: Slot ID
+        type:
+          type: string
+          description: REQUIRED or ELECTIVE
+        semester:
+          type: string
+          description: Semester number
+        course_code:
+          type: string
+          nullable: true
+          description: Course code (e.g. cs101)
+        course_name:
+          type: string
+          nullable: true
+          description: Course name
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StudyPlanSlotStatusEnum'
+          description: |-
+            Status of the slot for the student
+
+            * `completed` - completed
+            * `active` - active
+            * `remaining` - remaining
+      required:
+      - course_code
+      - course_name
+      - id
+      - semester
+      - status
+      - type
+    StudyPlanSlotStatusEnum:
+      enum:
+      - completed
+      - active
+      - remaining
+      type: string
+      description: |-
+        * `completed` - completed
+        * `active` - active
+        * `remaining` - remaining
     Submission:
       type: object
       description: |-
@@ -6059,6 +6069,9 @@ components:
         student:
           type: string
           description: 'Student: 202603001 | Faculty: DR001 | Admin: ADMIN01'
+          readOnly: true
+        student_name:
+          type: string
           readOnly: true
         file:
           type: string
@@ -6095,6 +6108,7 @@ components:
       - id
       - status
       - student
+      - student_name
       - submitted_at
     SubmissionAnswerDetail:
       type: object

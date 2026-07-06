@@ -142,6 +142,7 @@ class DepartmentCourseSerializer(serializers.ModelSerializer):
 
     class Meta:
         from courses.models import Course
+
         model = Course
         fields = [
             "course_code",

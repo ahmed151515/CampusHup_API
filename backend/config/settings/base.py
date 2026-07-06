@@ -16,6 +16,7 @@ from pathlib import Path
 from os import getenv
 import os
 from dotenv import load_dotenv
+from corsheaders.defaults import default_headers
 
 load_dotenv()
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -171,6 +172,7 @@ SIMPLE_JWT = {
     "AUTH_HEADER_NAME": "HTTP_AUTHORIZATION",
     "USER_ID_FIELD": "college_id",
     "USER_ID_CLAIM": "college_id",
+    "TOKEN_OBTAIN_SERIALIZER": "accounts.serializers_jwt.RoleTokenObtainPairSerializer",
 }
 
 SPECTACULAR_SETTINGS = {
@@ -239,3 +241,7 @@ STORAGES = {
         "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
     },
 }
+
+CORS_ALLOW_HEADERS = list(default_headers) + [
+    "x-skip-error-route",
+]

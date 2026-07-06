@@ -70,6 +70,12 @@ class EnrollmentSerializer(serializers.ModelSerializer):
     course_slot = serializers.PrimaryKeyRelatedField(
         queryset=CourseSlot.objects.all(),
     )
+    course_name = serializers.CharField(
+        source="course_slot.course.course_name", read_only=True
+    )
+    course_code = serializers.CharField(
+        source="course_slot.course.course_code", read_only=True
+    )
 
     class Meta:
         model = Enrollment
@@ -78,6 +84,8 @@ class EnrollmentSerializer(serializers.ModelSerializer):
             "student",
             "student_name",
             "course_slot",
+            "course_name",
+            "course_code",
             "status",
             "grade",
             "enrolled_at",
@@ -130,6 +138,18 @@ class CurriculumLevelSerializer(serializers.ModelSerializer):
         fields = ["id", "curriculum", "level_number", "min_credits"]
 
 class CourseSlotSerializer(serializers.ModelSerializer):
+    course_name = serializers.CharField(source="course.course_name", read_only=True)
+
     class Meta:
         model = CourseSlot
-        fields = ["id", "curriculum_level", "type", "course", "eligible_courses", "semester", "is_active"]
+        fields = [
+            "id",
+            "curriculum_level",
+            "type",
+            "course",
+            "course_name",
+            "eligible_courses",
+            "semester",
+            "is_active",
+        ]
+

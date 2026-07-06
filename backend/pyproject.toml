@@ -62,6 +62,7 @@ dependencies = [
     "pyyaml==6.0.3",
     "redis>=7.4.0",
     "referencing==0.37.0",
+    "reportlab>=5.0.0",
     "rpds-py==0.30.0",
     "sentence-transformers>=5.5.1",
     "sqlparse==0.5.5",

@@ -61,6 +61,9 @@ class SubmissionSerializer(serializers.ModelSerializer):
     Full read serializer for Submission.
     Students see their own; faculty see all for their course assignments.
     """
+    student_name = serializers.CharField(
+        source="student.user.get_full_name", read_only=True
+    )
 
     class Meta:
         model = Submission
@@ -68,6 +71,7 @@ class SubmissionSerializer(serializers.ModelSerializer):
             "id",
             "assignment",
             "student",
+            "student_name",
             "file",
             "submitted_at",
             "grade",

@@ -119,12 +119,25 @@ student_view_schema = extend_schema_view(
                 name="StudyPlanResponse",
                 fields={
                     "curriculum": serializers.CharField(help_text="Name of the curriculum"),
+                    "curriculum_name": serializers.CharField(help_text="Name of the curriculum"),
                     "levels": serializers.ListField(
                         child=inline_serializer(
                             name="StudyPlanLevel",
                             fields={
                                 "level": serializers.IntegerField(help_text="Level number"),
-                                "slots": serializers.ListField(child=serializers.DictField())
+                                "slots": serializers.ListField(
+                                    child=inline_serializer(
+                                        name="StudyPlanSlot",
+                                        fields={
+                                            "id": serializers.IntegerField(help_text="Slot ID"),
+                                            "type": serializers.CharField(help_text="REQUIRED or ELECTIVE"),
+                                            "semester": serializers.CharField(help_text="Semester number"),
+                                            "course_code": serializers.CharField(help_text="Course code (e.g. cs101)", allow_null=True),
+                                            "course_name": serializers.CharField(help_text="Course name", allow_null=True),
+                                            "status": serializers.ChoiceField(choices=["completed", "active", "remaining"], help_text="Status of the slot for the student"),
+                                        }
+                                    )
+                                )
                             }
                         )
                     )

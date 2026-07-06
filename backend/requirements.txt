@@ -130,6 +130,7 @@ realtime==2.30.0
 redis==8.0.0
 referencing==0.37.0
 regex==2026.5.9
+reportlab==5.0.0
 requests==2.34.2
 requests-toolbelt==1.0.0
 rich==14.3.4

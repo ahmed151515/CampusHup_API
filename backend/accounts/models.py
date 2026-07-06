@@ -172,20 +172,30 @@ class StudentProfile(models.Model):
         if not curriculum:
             raise ValueError("No curriculum assigned.")
 
+        enrollment_map = {e.course_slot_id: e.status for e in self.enrollments.all()}
+
         levels = []
         for level in curriculum.levels.prefetch_related("slots__course"):
-            slots = [
-                {
+            slots = []
+            for slot in level.slots.all():
+                status_choice = enrollment_map.get(slot.id, "remaining")
+                if status_choice not in ("completed", "active"):
+                    status_choice = "remaining"
+                slots.append({
                     "id": slot.id,
                     "type": slot.type,
                     "semester": slot.semester,
                     "course_code": slot.course.course_code if slot.course else None,
-                }
-                for slot in level.slots.all()
-            ]
+                    "course_name": slot.course.course_name if slot.course else None,
+                    "status": status_choice,
+                })
             levels.append({"level": level.level_number, "slots": slots})
 
-        return {"curriculum_name": curriculum.name, "levels": levels}
+        return {
+            "curriculum": curriculum.name,
+            "curriculum_name": curriculum.name,
+            "levels": levels,
+        }
 
     def graduation_audit(self) -> dict:
         """Return completed/remaining slot counts and credit progress.

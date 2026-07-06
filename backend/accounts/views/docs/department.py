@@ -107,23 +107,23 @@ department_view_schema = extend_schema_view(
         },
         tags=["Departments"],
     ),
-    courses=extend_schema(
-        tags=["Departments"],
-        summary="List department courses",
-        description="Returns all active academic courses belonging to the specified department. Accessible by any authenticated user.",
-        parameters=[
-            OpenApiParameter(
-                name="code",
-                location=OpenApiParameter.PATH,
-                description="The unique department code (e.g. 'CS').",
-                required=True,
-                type=OpenApiTypes.STR,
-            )
-        ],
-        responses={
-            200: DepartmentCourseSerializer(many=True),
-            401: OpenApiResponse(description="Authentication credentials were not provided."),
-            404: OpenApiResponse(description="No department found with the given code."),
-        },
-    ),
+    # courses=extend_schema(
+    #     tags=["Departments"],
+    #     summary="List department courses",
+    #     description="Returns all active academic courses belonging to the specified department. Accessible by any authenticated user.",
+    #     parameters=[
+    #         OpenApiParameter(
+    #             name="code",
+    #             location=OpenApiParameter.PATH,
+    #             description="The unique department code (e.g. 'CS').",
+    #             required=True,
+    #             type=OpenApiTypes.STR,
+    #         )
+    #     ],
+    #     responses={
+    #         200: DepartmentCourseSerializer(many=True),
+    #         401: OpenApiResponse(description="Authentication credentials were not provided."),
+    #         404: OpenApiResponse(description="No department found with the given code."),
+    #     },
+    # ),
 )

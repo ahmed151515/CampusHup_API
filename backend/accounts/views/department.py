@@ -21,17 +21,25 @@ class DepartmentViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdminOrReadOnly]
     lookup_field = "code"
 
-    @action(detail=True, methods=["get"], url_path="courses")
-    def courses(self, request, code=None):
-        try:
-            department = Department.objects.get(code__iexact=code.strip())
-        except Department.DoesNotExist:
-            return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
+    # @action(detail=True, methods=["get"], url_path="courses")
+    # def courses(self, request, code=None):
+    #     try:
+    #         department = Department.objects.get(code__iexact=code.strip())
+    #     except Department.DoesNotExist:
+    #         return Response({"detail": "Not found."}, status=status.HTTP_404_NOT_FOUND)
 
-        courses = (
-            department.courses.prefetch_related("prerequisites")
-            .filter(is_active=True)
-            .order_by("course_code")
-        )
-        serializer = DepartmentCourseSerializer(courses, many=True)
-        return Response(serializer.data, status=status.HTTP_200_OK)
+    #     from courses.models import Course
+    #     from django.db.models import Q
+        
+    #     courses = (
+    #         Course.objects.filter(
+    #             Q(required_slots__curriculum_level__curriculum__department=department) |
+    #             Q(elective_slots__curriculum_level__curriculum__department=department)
+    #         )
+    #         .distinct()
+    #         .prefetch_related("prerequisites")
+    #         .filter(is_active=True)
+    #         .order_by("course_code")
+    #     )
+    #     serializer = DepartmentCourseSerializer(courses, many=True)
+    #     return Response(serializer.data, status=status.HTTP_200_OK)
