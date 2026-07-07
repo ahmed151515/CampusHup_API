@@ -275,6 +275,21 @@ class AttendanceViewSet(viewsets.GenericViewSet):
             {"message": "Session extended successfully"}, status=status.HTTP_200_OK
         )
 
+    @action(
+        detail=False, methods=["patch"], url_path=r"sessions/(?P<session_id>\d+)/bulk-present"
+    )
+    def bulk_mark_present(self, request, session_id, **kwargs):
+        session = get_object_or_404(AttendanceSession, pk=session_id)
+        
+        updated_count = session.attendances.filter(is_present=False).update(is_present=True)
+        # session.present_count += updated_count
+        session.save()
+        
+        return Response(
+            {"message": f"Successfully marked {updated_count} students as present"}, 
+            status=status.HTTP_200_OK
+        )
+
     @action(detail=False, methods=["post"])
     def mark_attendance(self, request, **kwargs):
         code = request.data.get("code")
