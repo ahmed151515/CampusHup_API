@@ -23,3 +23,7 @@ frontend/.env.local
 frontend/.env.development.local
 frontend/.env.test.local
 frontend/.env.production.local
+stitch_campushub_frontend_implementation_plan/*
+backend_endpoints.md
+
+plan.md

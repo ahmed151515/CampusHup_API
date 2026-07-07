@@ -1,0 +1,49 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-07-07T22:20:00Z",
+  "title": "Design System: CampusHub",
+  "extensions": {
+    "colorMeta": {
+      "primary": { "role": "primary", "displayName": "Deep Teal", "canonical": "#006D77", "tonalRamp": ["#004D54", "#006D77", "#83C5BE"] },
+      "accent": { "role": "secondary", "displayName": "Mint Accent", "canonical": "#14B8A6", "tonalRamp": ["#14B8A6", "#9ADDE3"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Hero headlines and major page titles." }
+    },
+    "shadows": [
+      { "name": "modal-shadow", "value": "0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1)", "purpose": "Modals, dropdowns, and popovers." }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Used for the primary action on a page.",
+      "html": "<button class=\"ds-btn-primary\">CONTINUE</button>",
+      "css": ".ds-btn-primary { background: #006D77; color: #FFFFFF; padding: 12px 24px; font-family: Inter, sans-serif; font-weight: 500; font-size: 14px; border: none; border-radius: 8px; cursor: pointer; transition: background 0.2s; } .ds-btn-primary:hover { background: #004D54; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Academic Anchor",
+    "overview": "CampusHub's visual language is clean, structured, and friendly, taking direct inspiration from the mobile app's light theme. It prioritizes clarity over density, ensuring that both students and faculty can navigate complex academic workflows without feeling overwhelmed. The system explicitly rejects the dense, cluttered aesthetics of legacy academic portals and generic corporate templates.",
+    "keyCharacteristics": [
+      "Teal and crisp white surfaces.",
+      "Highly legible, structural typography.",
+      "Tonal layering over heavy shadows."
+    ],
+    "rules": [
+      { "name": "The Flat-By-Default Rule", "body": "Surfaces sit flat on the background by default. Distinction is created through border colors or tonal background shifts (neutral-surface vs neutral-bg).", "section": "elevation" }
+    ],
+    "dos": [
+      "Do rely on the Mobile Light Theme's exact color values (Teal and Mint) for all new Vue components.",
+      "Do use Text Primary (#1C2B33) instead of pure black for better reading comfort.",
+      "Do prioritize spacing and tonal shifts over lines and shadows to separate content."
+    ],
+    "donts": [
+      "Don't build outdated, cluttered academic portals (avoid tiny text and dense, unreadable tables).",
+      "Don't use generic corporate bootstrap templates or their default blue color schemes.",
+      "Don't use heavy, dark drop-shadows on standard content cards."
+    ]
+  }
+}
