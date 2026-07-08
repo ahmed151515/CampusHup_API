@@ -1,9 +1,9 @@
 <!-- Sync Impact Report
-- Version change: 1.0.0 → 1.1.0
-- Modified principles: 11 principles added/updated
-- Added sections: Core Principles, Framework & Standards
-- Removed sections: SECTION_2_NAME, SECTION_3_NAME
-- Templates requiring updates: ✅ None required (templates are generic)
+- Version change: 1.2.0 → 1.3.0
+- Modified principles: Principle VI renamed to Endpoint Discovery and Usage; added backend_endpoints_index.md mandate
+- Added sections: None
+- Removed sections: None
+- Templates requiring updates: ✅ AGENTS.md rule synchronized
 - Follow-up TODOs: None
 -->
 
@@ -26,8 +26,8 @@ The user's role (Admin / Faculty / Student) MUST be read from the JWT token — 
 ### V. Code Location
 All frontend code lives in the `frontend` folder of the repo. Nothing frontend-related is placed at the repo root or mixed into backend folders.
 
-### VI. Endpoint Usage
-Endpoint usage is flexible, not phase-locked to a fixed list. The frontend can use any available endpoint in `backend_endpoints.md` to build a page — phases describe what page/feature is being built, not a rigid pre-approved endpoint whitelist. If the backend exposes something useful for a page that wasn't anticipated, use it.
+### VI. Endpoint Discovery and Usage
+Endpoint usage is flexible, not phase-locked to a fixed list. The frontend can use any available endpoint to build a page. **Crucially, the LLM MUST fully load and read the `backend_endpoints_index.md` file to discover available endpoints before assuming an endpoint does not exist.** The LLM should use the index to locate the relevant routes, and then consult `backend_endpoints.md` for specific payload details.
 
 ### VII. Mandatory Skill Read
 Any LLM running `/speckit.implement` MUST read the `frontend-design` skill first, before writing any UI code — this applies to every phase, every time, not just once at project start.
@@ -46,8 +46,11 @@ Vue is the chosen framework, with routing/state decisions made once in Phase 1 a
 ### XI. Dropped Screens
 Known duplicates are dropped and not carried forward: `unauthorized_403_2` (duplicate of _1) and `course_dashboard_faculty` (superseded by _v2).
 
+### XII. API Configuration & Verification
+The frontend MUST save the backend base URL in an environment variable (e.g., `.env`) so it can be easily edited in the future without modifying code. The local backend URL is `http://127.0.0.1:8000/`. When implementing features, the LLM MUST verify/check if the backend is running at this port to properly test the integration.
+
 ## Governance
 
 This Constitution supersedes all other practices. All LLMs generating plans, specifications, or implementing tasks MUST adhere to these rules. Any changes to the UI must follow the mandatory skill reading and verification steps.
 
-**Version**: 1.1.0 | **Ratified**: 2026-07-08 | **Last Amended**: 2026-07-08
+**Version**: 1.3.0 | **Ratified**: 2026-07-08 | **Last Amended**: 2026-07-08

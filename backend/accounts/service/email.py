@@ -16,7 +16,7 @@ RESET_PASSWORD_TEMPLATE = """
 
 
 def send_rest_password_email(user, code):
-    reset_link = f"{settings.FRONTEND_URL}/password-reset/confirm?code={code}"
+    reset_link = f"{settings.FRONTEND_URL}/reset-password/confirm?code={code}"
 
     send_mail(
         subject="CampusHub Password Reset",
