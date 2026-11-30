@@ -1,17 +1,19 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { authService } from '../services/auth'
+import { useApiV1AccountsAuthPasswordResetCreate } from '../api/auth/auth'
 
 const college_id = ref('')
 const message = ref('')
 const errorMsg = ref('')
 const isLoading = ref(false)
 
+const { mutateAsync: resetPassword } = useApiV1AccountsAuthPasswordResetCreate()
+
 const handleSubmit = async () => {
   errorMsg.value = ''
   isLoading.value = true
   try {
-    await authService.resetPassword(college_id.value)
+    await resetPassword({ data: { college_id: college_id.value } })
     message.value = 'If that College ID exists, we sent a password reset link to your registered email.'
   } catch (err: any) {
     errorMsg.value = err.response?.data?.detail || 'An error occurred. Please try again.'

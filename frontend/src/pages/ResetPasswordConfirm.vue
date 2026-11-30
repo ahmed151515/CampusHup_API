@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
 import { useRoute } from 'vue-router'
-import { authService } from '../services/auth'
+import { useApiV1AccountsAuthPasswordResetConfirmCreate } from '../api/auth/auth'
 
 const route = useRoute()
 const code = ref('')
@@ -11,6 +11,8 @@ const confirmPassword = ref('')
 const message = ref('')
 const errorMsg = ref('')
 const isLoading = ref(false)
+
+const { mutateAsync: confirmResetPassword } = useApiV1AccountsAuthPasswordResetConfirmCreate()
 
 onMounted(() => {
   if (route.query.code) {
@@ -28,10 +30,12 @@ const handleSubmit = async () => {
   isLoading.value = true
   
   try {
-    await authService.confirmResetPassword({
-      code: code.value,
-      password: password.value,
-      password_confirm: confirmPassword.value
+    await confirmResetPassword({
+      data: {
+        code: code.value,
+        password: password.value,
+        password_confirm: confirmPassword.value
+      } as any
     })
     message.value = 'Your password has been successfully reset.'
   } catch (err: any) {

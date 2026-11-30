@@ -35,4 +35,14 @@ import TopNavBar from './TopNavBar.vue'
   overflow-y: auto;
   background-color: var(--color-neutral-surface-variant);
 }
+
+@media (max-width: 768px) {
+  .layout-wrapper {
+    flex-direction: column;
+  }
+  
+  .page-content {
+    padding: var(--spacing-md);
+  }
+}
 </style>

@@ -31,22 +31,100 @@ const router = createRouter({
     },
     // Admin Routes
     {
-      path: '/users',
-      name: 'AdminUsers',
-      component: () => import('../components/StubComponent.vue'),
+      path: '/admin/dashboard',
+      name: 'AdminDashboard',
+      component: () => import('../pages/AdminDashboard.vue'),
       meta: { requiresAuth: true, role: 'admin' }
     },
     {
-      path: '/courses',
+      path: '/admin/departments',
+      name: 'AdminDepartments',
+      component: () => import('../pages/ManageDepartments.vue'),
+      meta: { requiresAuth: true, role: 'admin' }
+    },
+    {
+      path: '/admin/faculty',
+      name: 'AdminFaculty',
+      component: () => import('../pages/ManageFaculty.vue'),
+      meta: { requiresAuth: true, role: 'admin' }
+    },
+    {
+      path: '/admin/students',
+      name: 'AdminStudents',
+      component: () => import('../pages/ManageStudents.vue'),
+      meta: { requiresAuth: true, role: 'admin' }
+    },
+    {
+      path: '/admin/courses',
       name: 'AdminCourses',
-      component: () => import('../components/StubComponent.vue'),
+      component: () => import('../pages/ManageCourses.vue'),
+      meta: { requiresAuth: true, role: 'admin' }
+    },
+    {
+      path: '/admin/courses/:courseCode/faculty',
+      name: 'AdminCourseFaculty',
+      component: () => import('../pages/CourseFacultyAssignments.vue'),
+      meta: { requiresAuth: true, role: 'admin' }
+    },
+    {
+      path: '/admin/courses/:courseCode/assignments',
+      name: 'AdminCourseAssignments',
+      component: () => import('../pages/ManageAssignments.vue'),
+      meta: { requiresAuth: true, role: 'admin' }
+    },
+    {
+      path: '/admin/courses/:courseCode/assignments/:assignmentId/submissions',
+      name: 'AdminAssignmentSubmissions',
+      component: () => import('../pages/AssignmentSubmissions.vue'),
+      meta: { requiresAuth: true, role: 'admin' }
+    },
+    {
+      path: '/admin/curriculum',
+      name: 'AdminCurriculum',
+      component: () => import('../pages/CurriculumPlanner.vue'),
       meta: { requiresAuth: true, role: 'admin' }
     },
     // Faculty Routes
     {
+      path: '/faculty/dashboard',
+      name: 'FacultyDashboard',
+      component: () => import('../pages/FacultyDashboard.vue'),
+      meta: { requiresAuth: true, role: 'faculty' }
+    },
+    {
       path: '/faculty/courses',
       name: 'FacultyCourses',
-      component: () => import('../components/StubComponent.vue'),
+      component: () => import('../pages/FacultyCourses.vue'),
+      meta: { requiresAuth: true, role: 'faculty' }
+    },
+    {
+      path: '/faculty/courses/:courseCode',
+      name: 'FacultyCourseDashboard',
+      component: () => import('../pages/FacultyCourseDashboard.vue'),
+      meta: { requiresAuth: true, role: 'faculty' }
+    },
+    {
+      path: '/faculty/courses/:courseCode/materials',
+      name: 'ManageCourseMaterials',
+      component: () => import('../pages/ManageCourseMaterials.vue'),
+      meta: { requiresAuth: true, role: 'faculty' }
+    },
+    {
+      path: '/faculty/courses/:courseCode/quizzes',
+      name: 'ManageQuizzes',
+      component: () => import('../pages/ManageQuizzes.vue'),
+      meta: { requiresAuth: true, role: 'faculty' }
+    },
+    {
+      path: '/faculty/courses/:courseCode/quizzes/create',
+      name: 'CreateQuiz',
+      component: () => import('../pages/EditQuizQuestions.vue'),
+      meta: { requiresAuth: true, role: 'faculty' }
+    },
+    {
+      path: '/faculty/courses/:courseCode/quizzes/:quizId/edit',
+      name: 'EditQuizQuestions',
+      component: () => import('../pages/EditQuizQuestions.vue'),
       meta: { requiresAuth: true, role: 'faculty' }
     },
     {
@@ -100,8 +178,8 @@ router.beforeEach((to, _from, next) => {
   } else if (to.path === '/login' && isAuthenticated) {
     next('/')
   } else if (to.path === '/' && isAuthenticated) {
-    if (authStore.userRole === 'admin') return next('/users')
-    if (authStore.userRole === 'faculty') return next('/faculty/courses')
+    if (authStore.userRole === 'admin') return next('/admin/dashboard')
+    if (authStore.userRole === 'faculty') return next('/faculty/dashboard')
     return next('/student/courses')
   } else if (to.meta.role && authStore.userRole !== to.meta.role) {
     next('/403')

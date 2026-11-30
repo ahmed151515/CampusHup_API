@@ -1,8 +1,9 @@
 <!-- SPECKIT START -->
 For additional context about technologies to be used, project structure,
 shell commands, and other important information, read the current plan at:
-specs/001-phase1-foundation/plan.md
+specs/005-faculty-dashboards-instruction/plan.md
 <!-- SPECKIT END -->
+
 
 ## CampusHub Ground Rules
 
@@ -17,7 +18,9 @@ specs/001-phase1-foundation/plan.md
 - **Framework:** Vue, with routing/state decisions made once in Phase 1 and applied consistently after.
 - **Naming:** "CampusHub" everywhere — no "EduPortal" strings anywhere in the app.
 - **Dropped Screens:** `unauthorized_403_2` (duplicate of _1) and `course_dashboard_faculty` (superseded by _v2) are dropped and not carried forward.
-
+- **Soft Delete for Active Models:** Any model that has an `active` attribute must not be hard-deleted. Instead, delete operations must simply patch the model's status to `active=False`.
+- **Backend-Driven UI:** When creating pages that display backend data, the UI must depend on the backend and must not be built with mock data. The LLM MUST read the backend index (`backend_endpoints_index.md`) to understand what is needed before creating the pages.
+- **API Client Generation & Hooks:** The UI code MUST rely exclusively on the Orval-generated Vue Query hooks located in `frontend/src/api/` as the first choice for all API calls. Manual Axios or Fetch calls should be avoided unless an endpoint does not exist in the OpenAPI spec.
 ## Design Context (from PRODUCT.md)
 - **Register:** Product
 - **Strategic Principles:** 

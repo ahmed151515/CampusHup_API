@@ -17,15 +17,21 @@ const portalTitle = computed(() => {
 // Dynamic navigation items based on role
 const navItems = computed(() => {
   const role = authStore.userRole
-  const items = [{ name: 'Dashboard', path: '/' }]
+  const items = []
   
   if (role === 'admin') {
-    items.push({ name: 'Manage Users', path: '/users' })
-    items.push({ name: 'Manage Courses', path: '/courses' })
+    items.push({ name: 'Dashboard', path: '/admin/dashboard' })
+    items.push({ name: 'Departments', path: '/admin/departments' })
+    items.push({ name: 'Faculty', path: '/admin/faculty' })
+    items.push({ name: 'Students', path: '/admin/students' })
+    items.push({ name: 'Courses', path: '/admin/courses' })
+    items.push({ name: 'Curriculum', path: '/admin/curriculum' })
   } else if (role === 'faculty') {
+    items.push({ name: 'Dashboard', path: '/faculty/dashboard' })
     items.push({ name: 'My Courses', path: '/faculty/courses' })
     items.push({ name: 'Assignments', path: '/faculty/assignments' })
   } else {
+    items.push({ name: 'Dashboard', path: '/' })
     items.push({ name: 'My Courses', path: '/student/courses' })
     items.push({ name: 'Assignments', path: '/student/assignments' })
   }
@@ -47,7 +53,7 @@ const navItems = computed(() => {
         :key="item.path" 
         :to="item.path"
         class="nav-link"
-        :class="{ 'active': route.path === item.path }"
+        :class="{ 'active': item.path === '/' ? route.path === '/' : route.path.startsWith(item.path) }"
       >
         {{ item.name }}
       </router-link>
@@ -109,5 +115,21 @@ const navItems = computed(() => {
 .nav-link.active {
   background-color: var(--color-primary-light);
   color: var(--color-primary-dark);
+}
+
+@media (max-width: 768px) {
+  .sidebar {
+    width: 100%;
+    height: auto;
+    border-right: none;
+    border-bottom: 1px solid var(--color-divider);
+  }
+
+  .sidebar-nav {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding-bottom: 16px;
+  }
 }
 </style>

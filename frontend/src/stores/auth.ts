@@ -1,5 +1,5 @@
 import { defineStore } from 'pinia'
-import { authService } from '../services/auth'
+import { apiV1AccountsAuthLoginCreate } from '../api/auth/auth'
 import { jwtDecode } from 'jwt-decode'
 
 interface AuthState {
@@ -18,27 +18,16 @@ export const useAuthStore = defineStore('auth', {
   actions: {
     async login(credentials: { college_id: string; password: string }) {
       try {
-        const response = await authService.login(credentials)
-        const token = response.data.access || response.data.token
+        const response = await apiV1AccountsAuthLoginCreate({
+          college_id: credentials.college_id,
+          password: credentials.password
+        })
+        const token = (response?.data as any)?.access || (response?.data as any)?.token
         this.token = token
         localStorage.setItem('token', token)
         this.extractRole()
         return true
       } catch (error) {
-        // Mock fallback for UI development if backend is not running
-        if (import.meta.env.DEV) {
-          console.warn('Backend unavailable or error occurred. Mocking successful login for development.')
-          // Infer role from college_id for dev purposes: a=admin, f=faculty, default=student
-          let inferredRole = 'student'
-          if (credentials.college_id.startsWith('a')) inferredRole = 'admin'
-          else if (credentials.college_id.startsWith('f')) inferredRole = 'faculty'
-          
-          const mockToken = btoa(JSON.stringify({ role: inferredRole, exp: Date.now() + 100000 }))
-          this.token = 'mock.' + mockToken + '.token'
-          localStorage.setItem('token', this.token)
-          this.extractRole()
-          return true
-        }
         throw error
       }
     },
