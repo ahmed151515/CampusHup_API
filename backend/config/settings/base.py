@@ -65,6 +65,7 @@ INSTALLED_APPS = [
     "quiz",
     "assignments",
     "communication",
+    "chatbot",
     "django_cleanup",
 ]
 

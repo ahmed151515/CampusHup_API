@@ -1,6 +1,11 @@
 import os
 from dotenv import load_dotenv
 from google import genai
+from AI.gemini_client import (
+    DEFAULT_GEMINI_MODEL,
+    DEFAULT_REQUEST_TIMEOUT_MS,
+    build_client_kwargs,
+)
 
 Prompt = """
 You are a professional university academic advisor AI for the Campus Hub system.
@@ -37,14 +42,11 @@ Your goal is to provide accurate and useful academic guidance.
 load_dotenv()
 
 
-def advisor_request(question, student_context):
-
-    GEMINI_API_KEY = os.getenv("GEMINI_API_KEY")
-
-    client = genai.Client(api_key=GEMINI_API_KEY)
+def advisor_request(question, student_context, timeout_ms: int = DEFAULT_REQUEST_TIMEOUT_MS):
+    client = genai.Client(**build_client_kwargs(timeout_ms=timeout_ms))
 
     response = client.models.generate_content(
-        model="gemini-3.1-flash-lite-preview",
+        model=DEFAULT_GEMINI_MODEL,
         contents=(
             Prompt
             + "\n\nStudent Question:\n"

@@ -1,17 +1,19 @@
 import os
 from dotenv import load_dotenv
 from google import genai
+from AI.gemini_client import (
+    DEFAULT_GEMINI_MODEL,
+    DEFAULT_REQUEST_TIMEOUT_MS,
+    build_client_kwargs,
+)
 
 load_dotenv()
 
 
-def chat_bot(first_request):
-    api_key = os.getenv("GEMINI_API_KEY")
-
-    client = genai.Client(api_key=api_key)
+def chat_bot(first_request, timeout_ms: int = DEFAULT_REQUEST_TIMEOUT_MS):
+    client = genai.Client(**build_client_kwargs(timeout_ms=timeout_ms))
 
     current_request = first_request
-    running = True
     SYSTEM_PROMPT = """
     You are Campus Hub AI, an academic assistant designed to help university students
     with academic planning and faculty-related guidance.
@@ -44,9 +46,9 @@ def chat_bot(first_request):
     """
 
     response = client.models.generate_content(
-            model="gemini-3.1-flash-lite-preview",
-            contents=SYSTEM_PROMPT + "\n\nStudent question:\n" + current_request,
-        )
+        model=DEFAULT_GEMINI_MODEL,
+        contents=SYSTEM_PROMPT + "\n\nStudent question:\n" + current_request,
+    )
 
 
 

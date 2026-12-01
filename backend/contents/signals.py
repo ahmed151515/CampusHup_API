@@ -44,6 +44,10 @@ def run_indexing(material_id: int):
         logger.warning("AI indexing rejected material %s: %s", material_id, e)
         material.indexing_status = Material.STATUS_FAILED
         material.indexing_error = str(e)
+    except Exception as e:
+        logger.exception("Unexpected error indexing material %s: %s", material_id, e)
+        material.indexing_status = Material.STATUS_FAILED
+        material.indexing_error = str(e)
         
     material.save(update_fields=['indexing_status', 'indexing_error', 'indexed_at'])
 

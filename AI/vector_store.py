@@ -12,11 +12,11 @@ def get_supabase_client() -> Client:
     
     return create_client(url, key)
 
-def insert_chunks(course_id: int, material_id: int, chunks_with_embeddings: List[Dict[str, Any]]) -> bool:
+def insert_chunks(course_id: str, material_id: int, chunks_with_embeddings: List[Dict[str, Any]]) -> bool:
     """
     Inserts a batch of document chunks with their embeddings into Supabase pgvector.
     
-    :param course_id: ID of the course
+    :param course_id: Course code / ID of the course
     :param material_id: ID of the material
     :param chunks_with_embeddings: List of dicts with 'file_name', 'page_number', 'chunk_text', 'embedding'
     """
@@ -46,7 +46,7 @@ def insert_chunks(course_id: int, material_id: int, chunks_with_embeddings: List
     
     return True
 
-def search_chunks(course_id: int, query_embedding: List[float], top_k: int = 5) -> List[Dict[str, Any]]:
+def search_chunks(course_id: str, query_embedding: List[float], top_k: int = 5) -> List[Dict[str, Any]]:
     """
     Searches for the most relevant document chunks within a specific course.
     Calls a PostgreSQL RPC function via Supabase to perform vector similarity search.

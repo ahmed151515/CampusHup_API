@@ -32,7 +32,7 @@ class EvaluationSchema(BaseModel):
     referenced_sources: List[str] = Field(description="List of exact document names and slide numbers used as evidence for the grading decision (e.g., ['Chapter-3-1.pdf - Slide 12']).")
     student_feedback: str = Field(description="Constructive advice telling the student how to fix their mistakes, explicitly naming which document name and slide number they need to review.")
 
-def grader(question: str, student_answer: str, course_id: int, max_grade: float = 10.0):
+def grader(question: str, student_answer: str, course_id: str, max_grade: float = 10.0):
     """
     Campus Hub Grading Core.
     Queries the Supabase pgvector index for professor material for the specific course,

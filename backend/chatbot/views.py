@@ -1,5 +1,8 @@
 # pyrefly: ignore [missing-import]
 import json
+import logging
+import httpx
+from google.genai import errors as genai_errors
 from AI import chat_bot, advisor_request
 
 from rest_framework import status
@@ -21,6 +24,45 @@ from common.formatters import (
     format_elective_slots,
 )
 from .docs import chat_bot_schema, advisor_schema
+
+logger = logging.getLogger(__name__)
+
+
+def _call_ai_service(fn, *args) -> Response:
+    """Invoke a Gemini helper and map upstream failures to DRF error responses."""
+    try:
+        reply = fn(*args)
+    except (TimeoutError, httpx.TimeoutException) as exc:
+        logger.warning("Gemini request timed out: %s", exc)
+        return Response(
+            {"detail": "AI service timed out. Please try again."},
+            status=status.HTTP_504_GATEWAY_TIMEOUT,
+        )
+    except (ValueError, genai_errors.ServerError) as exc:
+        logger.warning("Gemini service unavailable or misconfigured: %s", exc)
+        return Response(
+            {"detail": "AI service is currently unavailable."},
+            status=status.HTTP_503_SERVICE_UNAVAILABLE,
+        )
+    except genai_errors.APIError as exc:
+        logger.error("Gemini upstream API error: %s", exc)
+        return Response(
+            {"detail": "AI upstream service returned an error."},
+            status=status.HTTP_502_BAD_GATEWAY,
+        )
+    except Exception:
+        logger.exception("Unexpected error while calling Gemini service")
+        return Response(
+            {"detail": "AI service failed to process the request."},
+            status=status.HTTP_502_BAD_GATEWAY,
+        )
+
+    if not reply:
+        return Response(
+            {"detail": "AI service returned an empty response."},
+            status=status.HTTP_502_BAD_GATEWAY,
+        )
+    return Response({"response": reply})
 
 
 def _fetch_completed_enrollments(profile) -> list[dict]:
@@ -117,9 +159,8 @@ def chat_bot_view(request):
     message = request.data.get("message", "")
     if not message:
         return Response({"detail": "Message is required."}, status=status.HTTP_400_BAD_REQUEST)
-        
-    response = chat_bot(message)
-    return Response({"response": response})
+
+    return _call_ai_service(chat_bot, message)
 
 
 @advisor_schema
@@ -131,12 +172,10 @@ def advisor_view(request):
             {"detail": "Only students can consult the academic advisor."},
             status=status.HTTP_403_FORBIDDEN
         )
-        
+
     message = request.data.get("message", "")
     if not message:
         return Response({"detail": "Message is required."}, status=status.HTTP_400_BAD_REQUEST)
-        
+
     context_str = build_academic_context(request.user)
-    response = advisor_request(message, context_str)
-    
-    return Response({"response": response})
+    return _call_ai_service(advisor_request, message, context_str)

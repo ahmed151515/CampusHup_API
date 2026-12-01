@@ -74,7 +74,7 @@ class AssignmentViewSet(viewsets.ModelViewSet):
         if role == "student" and hasattr(user, "student_profile"):
             return Enrollment.objects.filter(
                 student=user.student_profile,
-                course_id=course_code,
+                course_slot__course_id=course_code,
                 status="active",
             ).exists()
 
@@ -172,7 +172,7 @@ class SubmissionViewSet(viewsets.ModelViewSet):
 
         if not Enrollment.objects.filter(
             student=student_profile,
-            course_id=assignment.course_id,
+            course_slot__course_id=assignment.course_id,
             status="active",
         ).exists():
             raise drf_serializers.ValidationError(

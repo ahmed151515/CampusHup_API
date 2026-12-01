@@ -27,10 +27,8 @@ from rest_framework.permissions import IsAuthenticated
 from drf_spectacular.types import OpenApiTypes
 from rest_framework import serializers as drf_serializers
 from django.db.models import Q, F, Count, ExpressionWrapper, DecimalField
-from attendances.docs import attendance_view_schema
+from attendances.docs import attendance_view_schema, MessageSerializer
 from drf_spectacular.utils import extend_schema, OpenApiExample
-from attendances.serializers import AttendanceSessionSerializer
-from attendances.docs import MessageSerializer
 
 
 @attendance_view_schema
@@ -42,7 +40,7 @@ class AttendanceViewSet(viewsets.GenericViewSet):
         match self.action:
             case "list_session" | "details_session" | "course_summary":
                 classes.append(IsFacultyOrAdmin)
-            case "create_session" | "extend_session":
+            case "create_session" | "extend_session" | "bulk_mark_present":
                 classes.append(IsFacultyOfCourse)
             case "mark_attendance" | "me":
                 classes.append(IsEnroll)
@@ -262,7 +260,9 @@ class AttendanceViewSet(viewsets.GenericViewSet):
         detail=False, methods=["patch"], url_path=r"sessions/(?P<session_id>\d+)/extend"
     )
     def extend_session(self, request, session_id, **kwargs):
-        session = get_object_or_404(AttendanceSession, pk=session_id)
+        session = get_object_or_404(
+            AttendanceSession, pk=session_id, course_id=self.course_code
+        )
 
         session.extend_session()
         cache.set(
@@ -279,7 +279,9 @@ class AttendanceViewSet(viewsets.GenericViewSet):
         detail=False, methods=["patch"], url_path=r"sessions/(?P<session_id>\d+)/bulk-present"
     )
     def bulk_mark_present(self, request, session_id, **kwargs):
-        session = get_object_or_404(AttendanceSession, pk=session_id)
+        session = get_object_or_404(
+            AttendanceSession, pk=session_id, course_id=self.course_code
+        )
         
         updated_count = session.attendances.filter(is_present=False).update(is_present=True)
         # session.present_count += updated_count

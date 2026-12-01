@@ -16,3 +16,5 @@ match ENV:
 
     case "test":
         from .test import *
+    case _:
+        from .dev import *

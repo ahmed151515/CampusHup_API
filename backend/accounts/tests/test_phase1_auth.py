@@ -244,3 +244,50 @@ class AdminProfileTests(APITestCase):
     def test_admin_role_is_set(self):
         admin = make_admin("A005")
         self.assertEqual(admin.role, "admin")
+
+
+class PasswordPreservationTests(APITestCase):
+    def setUp(self):
+        self.dept = Department.objects.create(code="CS", name="Computer Science")
+
+    def test_student_proxy_save_preserves_existing_password(self):
+        from accounts.models import Student
+
+        student = Student(
+            college_id="202609001",
+            first_name="Alice",
+            last_name="Smith",
+            email="alice@student.test.com",
+            department=self.dept,
+        )
+        student.save()
+        self.assertTrue(student.check_password("202609001"))
+
+        student.set_password("MyNewSecret123!")
+        student.save()
+        student.refresh_from_db()
+        self.assertTrue(student.check_password("MyNewSecret123!"))
+
+        # Subsequent profile/name update via proxy .save() must not reset password
+        student.first_name = "Alice-Updated"
+        student.save()
+        student.refresh_from_db()
+        self.assertTrue(student.check_password("MyNewSecret123!"))
+        self.assertFalse(student.check_password("202609001"))
+
+    def test_create_user_uses_explicit_password_or_defaults_to_college_id(self):
+        explicit = User.objects.create_user(
+            role="student",
+            college_id="202609002",
+            password="ExplicitPassword123!",
+            department=self.dept,
+        )
+        self.assertTrue(explicit.check_password("ExplicitPassword123!"))
+        self.assertFalse(explicit.check_password("202609002"))
+
+        default_pw = User.objects.create_user(
+            role="student",
+            college_id="202609003",
+            department=self.dept,
+        )
+        self.assertTrue(default_pw.check_password("202609003"))

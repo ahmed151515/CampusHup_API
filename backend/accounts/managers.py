@@ -5,11 +5,12 @@ from django.db import transaction
 
 class UserManager(BaseUserManager):
     def create_user(self, role, **extra) -> User:  # noqa: F821
-        if not extra["college_id"]:
+        if not extra.get("college_id"):
             raise ValueError("College ID is required")
 
+        password = extra.pop("password", None)
         user = self.model(role=role, **extra)
-        user.set_password(extra["college_id"])
+        user.set_password(password or extra["college_id"])
         user.save(using=self._db)
         return user
 

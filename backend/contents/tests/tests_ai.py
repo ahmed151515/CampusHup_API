@@ -51,3 +51,14 @@ class AIIndexingIntegrationTests(TestCase):
         material.refresh_from_db()
         self.assertEqual(material.indexing_status, Material.STATUS_FAILED)
         self.assertIn("Gemini", material.indexing_error)
+
+    @patch('AI.RAG.build_index.build_course_index_from_bytes', side_effect=RuntimeError("S3 read error"))
+    def test_run_indexing_unexpected_exception_marks_failed(self, _mock_build_index):
+        material = make_material(self.course, self.faculty, title="Broken Lecture")
+
+        from contents.signals import run_indexing
+        run_indexing(material.id)
+
+        material.refresh_from_db()
+        self.assertEqual(material.indexing_status, Material.STATUS_FAILED)
+        self.assertIn("S3 read error", material.indexing_error)

@@ -119,3 +119,53 @@ class SessionViewsTests(AttendanceAPITestCase):
         self.client.force_authenticate(user=self.faculty_user)
         response = self.client.patch(extend_url)
         self.assertEqual(response.status_code, status.HTTP_200_OK)
+
+    def test_bulk_mark_present_student_forbidden(self):
+        from attendances.models import Attendance
+
+        session = self.create_session()
+        bulk_url = f"{self.sessions_url}{session.id}/bulk-present/"
+
+        self.client.force_authenticate(user=self.student1_user)
+        response = self.client.patch(bulk_url)
+
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+        self.assertFalse(
+            Attendance.objects.filter(session=session, is_present=True).exists()
+        )
+
+    def test_bulk_mark_present_faculty_succeeds(self):
+        from attendances.models import Attendance
+
+        session = self.create_session()
+        bulk_url = f"{self.sessions_url}{session.id}/bulk-present/"
+
+        self.client.force_authenticate(user=self.faculty_user)
+        response = self.client.patch(bulk_url)
+
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(
+            Attendance.objects.filter(session=session, is_present=True).count(), 2
+        )
+
+    def test_bulk_mark_present_other_course_session_returns_404(self):
+        from courses.models import Course, CourseFaculty
+
+        other_course = Course.objects.create(
+            course_code="CS999", course_name="Other Course", credit_hours=3
+        )
+        CourseFaculty.objects.create(
+            course=other_course,
+            faculty=self.faculty_profile,
+            academic_year="2025/2026",
+            semester="1",
+        )
+        other_session = AttendanceSession.start_session(
+            course=other_course.course_code,
+            user=self.faculty_profile,
+        )
+        bulk_url = f"{self.sessions_url}{other_session.id}/bulk-present/"
+
+        self.client.force_authenticate(user=self.faculty_user)
+        response = self.client.patch(bulk_url)
+        self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)

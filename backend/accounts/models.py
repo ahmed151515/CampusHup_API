@@ -87,6 +87,11 @@ class User(AbstractUser):
             f"User '{self.college_id}' has role '{self.role}' \u2014 no profile"
         )
 
+    def _set_initial_password_if_missing(self) -> None:
+        """Set college_id as the default password only when creating a user without one."""
+        if self._state.adding and not self.password:
+            self.set_password(self.college_id)
+
     def __str__(self):
         return f"{self.college_id} ({self.role})"
 
@@ -270,7 +275,7 @@ class Student(User):
 
     def save(self, *args, **kwargs):
         self.role = "student"
-        self.set_password(self.college_id)
+        self._set_initial_password_if_missing()
         super().save(*args, **kwargs)
 
 
@@ -282,7 +287,7 @@ class Faculty(User):
 
     def save(self, *args, **kwargs):
         self.role = "faculty"
-        self.set_password(self.college_id)
+        self._set_initial_password_if_missing()
         super().save(*args, **kwargs)
 
 
@@ -294,7 +299,7 @@ class Admin(User):
 
     def save(self, *args, **kwargs):
         self.role = "admin"
-        self.set_password(self.college_id)
+        self._set_initial_password_if_missing()
         self.is_staff = True
         self.department_id = "05"
         super().save(*args, **kwargs)

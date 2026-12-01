@@ -3,8 +3,16 @@ import dj_database_url
 
 DEBUG = False
 
-ALLOWED_HOSTS = ["*"]  # change later
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in getenv("ALLOWED_HOSTS", "").split(",")
+    if host.strip()
+] or ["localhost", "127.0.0.1"]
 CSRF_TRUSTED_ORIGINS = [
+    origin.strip()
+    for origin in getenv("CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+] or [
     "https://campus-hup-api--ahmedarafa20044.replit.app",
     "https://neon-speculoos-9799ac.netlify.app",
 ]
@@ -58,81 +66,50 @@ CHANNEL_LAYERS = {
 }
 
 # Prod: restrict CORS to known front-end origins
-# CORS_ALLOWED_ORIGINS = [
-#     "https://campus-hup-api--ahmedarafa20044.replit.app",
-# ]
-CORS_ALLOW_ALL_ORIGINS = True
-DEBUG = True
+CORS_ALLOWED_ORIGINS = [
+    origin.strip()
+    for origin in getenv("CORS_ALLOWED_ORIGINS", "").split(",")
+    if origin.strip()
+] or ([FRONTEND_URL] if FRONTEND_URL else ["http://localhost:5173"])
 
-
-# # ---------------------------------------------------------------------------
-# # Logging
-# # ---------------------------------------------------------------------------
-# LOGS_DIR = BASE_DIR / "logs"
-# LOGS_DIR.mkdir(exist_ok=True)
-
-# IS_REPLIT = os.getenv("REPL_ID") is not None  # Replit always sets this env var
-
-# LOGGING = {
-#     "version": 1,
-#     "disable_existing_loggers": False,
-#     "formatters": {
-#         "verbose": {
-#             "format": "[{asctime}] {levelname} {name} {message}",
-#             "style": "{",
-#             "datefmt": "%Y-%m-%d %H:%M:%S",
-#         },
-#     },
-#     "handlers": {
-#         "console": {
-#             "class": "logging.StreamHandler",
-#             "formatter": "verbose",
-#         },
-#         **(
-#             {}
-#             if IS_REPLIT
-#             else {
-#                 "error_file": {
-#                     "class": "logging.handlers.RotatingFileHandler",
-#                     "filename": str(LOGS_DIR / "errors.log"),
-#                     "maxBytes": 5 * 1024 * 1024,
-#                     "backupCount": 5,
-#                     "level": "ERROR",
-#                     "formatter": "verbose",
-#                 },
-#                 "request_file": {
-#                     "class": "logging.handlers.RotatingFileHandler",
-#                     "filename": str(LOGS_DIR / "requests.log"),
-#                     "maxBytes": 10 * 1024 * 1024,
-#                     "backupCount": 5,
-#                     "level": "INFO",
-#                     "formatter": "verbose",
-#                 },
-#             }
-#         ),
-#     },
-#     "loggers": {
-#         "django": {
-#             "handlers": ["console"],
-#             "level": "WARNING",
-#             "propagate": False,
-#         },
-#         "django.db.backends": {
-#             "handlers": ["console"],
-#             "level": "ERROR",
-#             "propagate": False,
-#         },
-#         "api.requests": {
-#             "handlers": ["console"],
-#             "level": "INFO",
-#             "propagate": False,
-#         },
-#     },
-# }
-
-# # Add file handlers when not on Replit
-# if not IS_REPLIT:
-#     LOGGING["loggers"]["django"]["handlers"].append("error_file")
-#     LOGGING["loggers"]["django.db.backends"]["handlers"].append("error_file")
-#     LOGGING["loggers"]["api.requests"]["handlers"].append("request_file")
-# MIDDLEWARE += ["config.middleware.RequestLoggingMiddleware"]
+# ---------------------------------------------------------------------------
+# Logging (console-only for container / PaaS compatibility)
+# ---------------------------------------------------------------------------
+LOGGING = {
+    "version": 1,
+    "disable_existing_loggers": False,
+    "formatters": {
+        "verbose": {
+            "format": "[{asctime}] {levelname} {name} {message}",
+            "style": "{",
+            "datefmt": "%Y-%m-%d %H:%M:%S",
+        },
+    },
+    "handlers": {
+        "console": {
+            "class": "logging.StreamHandler",
+            "formatter": "verbose",
+        },
+    },
+    "root": {
+        "handlers": ["console"],
+        "level": "INFO",
+    },
+    "loggers": {
+        "django": {
+            "handlers": ["console"],
+            "level": "WARNING",
+            "propagate": False,
+        },
+        "django.request": {
+            "handlers": ["console"],
+            "level": "ERROR",
+            "propagate": False,
+        },
+        "AI": {
+            "handlers": ["console"],
+            "level": "INFO",
+            "propagate": False,
+        },
+    },
+}

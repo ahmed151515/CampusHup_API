@@ -29,3 +29,21 @@ class ChatbotPermissionTests(TestCase):
         response = self.client.post(self.url, {"message": "Hello"})
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response.data["response"], "Hello from AI")
+
+    @patch('chatbot.views.chat_bot', side_effect=TimeoutError("Gemini timeout"))
+    def test_chatbot_timeout_returns_504(self, _mock_chat_bot):
+        self.client.force_authenticate(user=self.user)
+        response = self.client.post(self.url, {"message": "Hello"})
+        self.assertEqual(response.status_code, 504)
+
+    @patch('chatbot.views.chat_bot', side_effect=ValueError("Missing key"))
+    def test_chatbot_missing_config_returns_503(self, _mock_chat_bot):
+        self.client.force_authenticate(user=self.user)
+        response = self.client.post(self.url, {"message": "Hello"})
+        self.assertEqual(response.status_code, 503)
+
+    @patch('chatbot.views.chat_bot', side_effect=RuntimeError("Upstream crash"))
+    def test_chatbot_unexpected_error_returns_502(self, _mock_chat_bot):
+        self.client.force_authenticate(user=self.user)
+        response = self.client.post(self.url, {"message": "Hello"})
+        self.assertEqual(response.status_code, 502)

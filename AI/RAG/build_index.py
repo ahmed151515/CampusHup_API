@@ -20,7 +20,7 @@ class IndexingError(Exception):
     """Raised when the AI indexing pipeline fails for a known, recoverable reason."""
 
 
-def build_course_index(document_path: str, course_id: int, material_id: int):
+def build_course_index(document_path: str, course_id: str, material_id: int):
     """
     Unified pipeline function for the Campus Hub backend.
     Automatically parses a PDF file, splits it into safe semantic chunks,
@@ -77,7 +77,7 @@ def build_course_index(document_path: str, course_id: int, material_id: int):
         raise IndexingError(error_msg)
 
 
-def build_course_index_from_bytes(pdf_bytes: bytes, file_name: str, course_id: int, material_id: int):
+def build_course_index_from_bytes(pdf_bytes: bytes, file_name: str, course_id: str, material_id: int):
     """
     Unified pipeline function for the Campus Hub backend.
     Accepts raw PDF bytes directly to support cloud storage (like S3).

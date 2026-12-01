@@ -15,6 +15,16 @@ Thumbs.db
 .vscode/
 .idea/
 
+# Python / Django artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+db.sqlite3
+db.sqlite3-journal
+*.bak
+seed_output.txt
+test_output.txt
+
 # Local Dev
 frontend/node_modules/
 frontend/dist/

@@ -113,6 +113,62 @@ class AssignmentsDataLeakageTests(TestCase):
         res = self.client.get(self.list_url)
         self.assertEqual(res.status_code, 403)
 
+    def test_enrolled_student_can_list_course_assignments(self):
+        url = reverse("v1:assignment-list", kwargs={"course_code": self.course1.course_code})
+        self.client.force_authenticate(user=self.student_user)
+        res = self.client.get(url)
+        self.assertEqual(res.status_code, 200)
+        self.assertEqual(len(res.data), 1)
+
+    def test_unenrolled_student_cannot_list_course_assignments_returns_403(self):
+        other_student = make_student("S_UNENROLLED")
+        url = reverse("v1:assignment-list", kwargs={"course_code": self.course1.course_code})
+        self.client.force_authenticate(user=other_student)
+        res = self.client.get(url)
+        self.assertEqual(res.status_code, 403)
+
+    def test_enrolled_student_can_submit_new_assignment(self):
+        new_assignment = Assignment.objects.create(
+            course=self.course1,
+            created_by=self.faculty1,
+            title="Assignment 2",
+            description="Submit test",
+            due_date=timezone.now() + datetime.timedelta(days=5),
+            max_grade=20.0,
+        )
+        submit_url = reverse(
+            "v1:submission-list",
+            kwargs={
+                "course_code": self.course1.course_code,
+                "assignment_pk": new_assignment.pk,
+            },
+        )
+        self.client.force_authenticate(user=self.student_user)
+        res = self.client.post(
+            submit_url,
+            {
+                "file": SimpleUploadedFile(
+                    "answer.pdf", b"%PDF-1.4 sample", content_type="application/pdf"
+                )
+            },
+            format="multipart",
+        )
+        self.assertEqual(res.status_code, 201)
+
+    def test_unenrolled_student_cannot_submit_assignment_returns_403(self):
+        other_student = make_student("S_OUTSIDER")
+        self.client.force_authenticate(user=other_student)
+        res = self.client.post(
+            self.list_url,
+            {
+                "file": SimpleUploadedFile(
+                    "answer.pdf", b"%PDF-1.4 sample", content_type="application/pdf"
+                )
+            },
+            format="multipart",
+        )
+        self.assertEqual(res.status_code, 403)
+
 
 class SubmissionModelTests(TestCase):
     def setUp(self):

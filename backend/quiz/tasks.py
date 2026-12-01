@@ -31,8 +31,8 @@ def run_essay_grading(answer_id: int):
             if hasattr(data, "model_dump"):
                 data = data.model_dump()
 
-            answer.score = data.get("score")
-            answer.feedback = data.get("feedback", "")
+            answer.score = data.get("assigned_score")
+            answer.feedback = data.get("student_feedback", "")
             answer.referenced_sources = data.get("referenced_sources", [])
 
             answer.grading_status = SubmissionAnswer.STATUS_GRADED

@@ -36,7 +36,7 @@ class IsEnrolledStudent(IsEnroll):
 
         return Enrollment.objects.filter(
             student=user.student_profile,
-            course_id=course_id,
+            course_slot__course_id=course_id,
             status="active",
         ).exists()
 

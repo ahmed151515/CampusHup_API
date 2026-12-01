@@ -92,8 +92,11 @@ plan_test.md
 # Added by code-review-graph
 .code-review-graph/
 
-# Scratch files
+# Scratch & output artifacts
 scratch_*.py
+*.bak
+seed_output.txt
+test_output.txt
 
 
 graphify-out/*
